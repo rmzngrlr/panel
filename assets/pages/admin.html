@@ -4,282 +4,477 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Yönetim</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --fg:#ffffff; --muted:#8899a6; --card-bg:#192734; --card-bd:#38444d;
-    --card-sh:0 10px 40px -12px rgba(0,0,0,0.6); --accent:#1d9bf0; --accent-h:#1a8cd8;
-    --ring:rgba(29,155,240,0.55); --ok:#00ba7c; --warn:#ffd400; --lock:#e0245e; --input-bg:#15202b;
     color-scheme:dark;
+    --bg-primary:#0a0e17; --bg-card:rgba(22,28,42,0.6);
+    --text-primary:#e7e9ea; --text-secondary:#8b98a5;
+    --accent:#1d9bf0; --accent-glow:rgba(29,155,240,0.15);
+    --border:rgba(255,255,255,0.08); --ok:#00ba7c; --err:#f4212e;
   }
+  /* [AÇIK TEMA] Panelle AYNI mekanizma: body.light-theme + localStorage 'theme'. Değişken override + */
+  /* dark-varsayan sabit beyaz-saydam yüzeyleri siyah-saydama çevir. */
+  body.light-theme{
+    color-scheme:light;
+    --bg-primary:#f5f8fa; --bg-card:#ffffff;
+    --text-primary:#0f1419; --text-secondary:#536471;
+    --accent-glow:rgba(29,155,240,0.10); --border:rgba(0,0,0,0.08);
+  }
+  body.light-theme .gx-profile{ background:rgba(0,0,0,0.04); }
+  body.light-theme .ayar-menu{ background:#ffffff; }
+  body.light-theme .ayar-menu .theme-toggle-btn{ background:rgba(0,0,0,0.04); }
+  body.light-theme .gx-prof-menu .js-ayar-gear:hover{ background:rgba(0,0,0,0.06); }
+  body.light-theme .xvdev{ background:rgba(0,0,0,0.05); }
+  body.light-theme .sl{ background:rgba(0,0,0,0.18); }
+  body.light-theme .gear{ background:rgba(0,0,0,0.04); }
+  body.light-theme .gmenu button:hover{ background:rgba(0,0,0,0.06); }
+  body.light-theme .axft .axno{ background:rgba(0,0,0,0.05); }
+  body.light-theme .axft .axno:hover{ background:rgba(0,0,0,0.1); }
   *{ box-sizing:border-box; }
-  html{ background-color:#15202b; }
-  body{
-    margin:0; min-height:100dvh; color:var(--fg);
-    font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    background-color:#15202b;
-    background-image:
-      radial-gradient(1100px 760px at 12% -12%, rgba(29,155,240,0.10) 0%, transparent 60%),
-      linear-gradient(180deg, #15202b 0%, #0e1621 100%);
-    background-attachment:fixed; background-repeat:no-repeat;
-    padding:0 max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left));
-  }
-  .top{ display:flex; align-items:center; justify-content:space-between; gap:16px;
-        max-width:1100px; width:100%; margin:0 auto; padding:18px 0; position:sticky; top:0;
-        background:linear-gradient(180deg,#15202b 70%, transparent); z-index:5; }
-  .brand{ display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.1rem; letter-spacing:-0.02em; }
-  .brand .dot{ width:11px; height:11px; border-radius:50%; background:var(--accent); box-shadow:0 0 14px var(--accent); }
-  .tactions{ display:flex; align-items:center; gap:8px; }
-  .btn{ display:inline-flex; align-items:center; gap:7px; padding:9px 14px; border-radius:10px; border:1px solid var(--card-bd);
-        background:var(--card-bg); color:var(--fg); font-size:14px; font-weight:600; cursor:pointer; text-decoration:none; }
-  .btn:hover{ border-color:var(--accent); }
-  .btn.primary{ background:var(--accent); border-color:var(--accent); }
-  .btn.primary:hover{ background:var(--accent-h); }
-  .btn.danger{ color:#ff9db4; }
-  .btn.danger:hover{ border-color:var(--lock); color:#fff; background:var(--lock); }
-  .wrap{ max-width:1100px; width:100%; margin:0 auto; }
-  h1{ font-size:1.5rem; margin:4px 0 2px; }
-  .sub{ color:var(--muted); margin:0 0 20px; font-size:14px; }
-  .msg{ padding:11px 14px; border-radius:10px; margin:0 0 16px; font-size:14px; display:none; }
-  .msg.ok{ display:block; background:rgba(0,186,124,0.14); color:#58e0b4; }
-  .msg.err{ display:block; background:rgba(224,36,94,0.14); color:#ff9db4; }
-  .list{ display:flex; flex-direction:column; gap:14px; }
-  .urow{ background:var(--card-bg); border:1px solid var(--card-bd); box-shadow:var(--card-sh); border-radius:14px; padding:16px 18px; }
-  .uhead{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-  .av{ width:40px; height:40px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
-       font-weight:800; color:#fff; background:linear-gradient(135deg, var(--accent), #0a6cb0); }
-  .uname{ font-weight:800; font-size:1.05rem; }
-  .badges{ display:flex; gap:6px; flex-wrap:wrap; }
-  .badge{ font-size:11px; font-weight:700; border-radius:999px; padding:2px 9px; }
-  .badge.admin{ background:rgba(29,155,240,0.18); color:#79c7f6; }
-  .badge.wait{ background:rgba(255,212,0,0.16); color:#ffd400; }
-  .badge.lock{ background:rgba(224,36,94,0.18); color:#ff9db4; }
-  .badge.seen{ background:rgba(136,153,166,0.14); color:var(--muted); }
-  .uspace{ flex:1; }
-  .toggles{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:10px 18px; margin-top:14px;
-            padding-top:14px; border-top:1px solid var(--card-bd); }
-  .tg{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
-  .tg span{ font-size:13.5px; color:var(--fg); }
-  .tg small{ display:block; color:var(--muted); font-size:11px; font-weight:400; }
-  .uactions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
-  /* switch */
-  .sw{ position:relative; width:42px; height:24px; flex:none; }
-  .sw input{ opacity:0; width:0; height:0; position:absolute; }
-  .sw .sl{ position:absolute; inset:0; background:#38444d; border-radius:999px; cursor:pointer; transition:background .15s; }
-  .sw .sl::before{ content:""; position:absolute; width:18px; height:18px; left:3px; top:3px; background:#fff; border-radius:50%; transition:transform .15s; }
+  body{ margin:0; min-height:100vh; padding:0 0 44px; background:var(--bg-primary); color:var(--text-primary); font-family:'Outfit',-apple-system,Segoe UI,Roboto,Arial,sans-serif; font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+  /* [GENISLIK] TAM GENISLIK; tablo + sag-ust profil aynen kalir */
+  .wrap{ margin:0; padding:28px max(32px,env(safe-area-inset-right)) 0 max(32px,env(safe-area-inset-left)); }
+  @media (max-width:720px){ .wrap{ padding:20px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left)); } }
+  .topbar{ display:flex; align-items:flex-start; gap:14px; margin-bottom:26px; }
+  .brand{ flex:1 1 auto; min-width:0; }
+  .brand h1{ margin:0 0 8px; font-size:30px; font-weight:700; display:flex; align-items:center; gap:12px; color:var(--text-primary); }
+  .brand p{ margin:0; color:var(--text-secondary); font-size:14px; }
+  /* [SAĞ-ÜST PROFİL] viewport top:40px/right:40px absolute. */
+  .acts{ position:absolute; top:40px; right:40px; z-index:10; display:flex; gap:12px; align-items:center; }
+  /* [PROFIL PILL] Sag-ust: avatar'li acilir pill (gx-profile). */
+  .gx-profile{ display:inline-flex; align-items:center; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:99px; padding:3px; position:relative; }
+  .gx-prof-menu{ display:flex; align-items:center; overflow:hidden; max-width:0; opacity:0; transition:max-width .3s ease, opacity .25s ease; }
+  .gx-profile.open .gx-prof-menu{ max-width:160px; opacity:1; }
+  .gx-prof-item{ display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border:0; background:transparent; cursor:pointer; border-radius:50%; text-decoration:none; color:var(--text-primary); transition:background .15s ease; }
+  .gx-prof-item svg{ width:17px; height:17px; flex:none; }
+  /* [AYAR MENÜ] profil hapı akordiyonundaki chevron -> AŞAĞI açılan ayar-menu (tema + tam ekran + ayarlar). */
+  .theme-toggle-btn{ width:30px; height:30px; min-width:30px; padding:0; border:1px solid var(--border); background:rgba(255,255,255,0.05); color:var(--text-primary); border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; outline:none; text-decoration:none; transition:background .15s ease; }
+  .theme-toggle-btn svg{ width:17px; height:17px; display:block; }
+  .theme-toggle-btn:hover{ background:var(--accent-glow); }
+  .ayar-wrap{ position:relative; display:inline-flex; }
+  .gx-prof-menu .js-ayar-gear{ width:32px; height:32px; min-width:32px; border:0; background:transparent; border-radius:50%; }
+  .gx-prof-menu .js-ayar-gear:hover{ background:rgba(255,255,255,0.1); }
+  .js-ayar-gear svg{ transition:transform .18s ease; }
+  .js-ayar-gear.acik svg{ transform:rotate(180deg); }
+  .ayar-menu{ position:absolute; top:calc(100% + 8px); left:19px; transform:translateX(-50%); z-index:60; display:none; flex-direction:column; align-items:center; gap:8px; padding:8px; background:#161c2a; border:1px solid var(--border); border-radius:13px; box-shadow:0 10px 30px rgba(0,0,0,0.35); }
+  .ayar-menu .theme-toggle-btn:hover{ transform:none; }
+  .gx-prof-item.gx-nav:hover{ background:var(--accent-glow); }
+  .gx-prof-item.gx-cikis{ color:var(--err); }
+  .gx-prof-item.gx-cikis:hover{ background:rgba(244,33,46,0.14); }
+  .gx-prof-sep{ width:1px; height:18px; background:var(--border); margin:0 2px; flex:none; }
+  .gx-prof-btn{ display:inline-flex; align-items:center; gap:8px; padding:3px 3px 3px 10px; border:0; background:transparent; cursor:pointer; border-radius:99px; }
+  .gx-prof-ad{ font:600 13px 'Outfit',sans-serif; color:var(--text-primary); }
+  .gx-prof-av{ width:30px; height:30px; border-radius:50%; background:var(--accent); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex:none; text-transform:uppercase; }
+  .sub{ color:var(--text-secondary); margin:0 0 18px; font-size:13px; max-width:820px; }
+  .card{ background:linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary); border:1px solid var(--border); border-radius:16px; overflow-x:auto; }
+  table{ width:100%; border-collapse:collapse; min-width:720px; }
+  th,td{ padding:13px 14px; text-align:left; border-bottom:1px solid var(--border); font-size:13.5px; }
+  th{ color:var(--text-secondary); font-weight:600; font-size:12.5px; text-transform:none; letter-spacing:.2px; }
+  tr:last-child td{ border-bottom:0; }
+  td.c,th.c{ text-align:center; }
+  .u{ font-weight:600; color:var(--text-primary); }
+  .na{ color:var(--text-secondary); opacity:.5; }
+  /* [KESTIRME] sutun: ac/kapat toggle + 'x/3 cihaz' rozeti */
+  .xvcell{ display:inline-flex; align-items:center; gap:8px; }
+  .xvdev{ font-size:11px; font-weight:700; color:var(--text-secondary); background:rgba(255,255,255,0.06); border-radius:6px; padding:2px 6px; cursor:default; white-space:nowrap; }
+  .xvdev.dolu{ color:#fff; background:var(--err); }
+  .adm{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:var(--accent); color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
+  .lk{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:var(--err); color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
+  .pend{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:#c17e0a; color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }   /* [ONAY] yeni kayit, onay bekliyor (kilitten AYRI; amber) */
+  .ev{ font-weight:600; font-variant-numeric:tabular-nums; }
+  .evb{ display:inline-block; margin-left:5px; font-size:10px; font-weight:700; color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
+  .evb.ok{ background:var(--ok); }
+  .evb.eski{ background:#f59e0b; color:#15202b; }
+  tr.lkd td{ opacity:.5; }
+  tr.lkd td:last-child{ opacity:1; }
+  tr.pend-row td{ opacity:.6; }
+  tr.pend-row td:last-child{ opacity:1; }
+  .sw input.lock:checked + .sl{ background:var(--err); }
+  .dot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; background:var(--text-secondary); }
+  .dot.on{ background:var(--ok); box-shadow:0 0 0 3px rgba(0,186,124,0.18); }
+  .sw{ position:relative; display:inline-block; width:40px; height:22px; }
+  .sw input{ opacity:0; width:0; height:0; }
+  .sl{ position:absolute; inset:0; background:rgba(255,255,255,0.14); border-radius:22px; cursor:pointer; transition:.15s; }
+  .sl:before{ content:""; position:absolute; width:16px; height:16px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.15s; }
   .sw input:checked + .sl{ background:var(--accent); }
-  .sw input:checked + .sl::before{ transform:translateX(18px); }
-  .sw input:disabled + .sl{ opacity:.45; cursor:not-allowed; }
-  .cywrap{ background:rgba(29,155,240,0.06); border:1px dashed rgba(29,155,240,0.3); border-radius:10px; padding:8px 12px; }
-  /* create form */
-  .create{ background:var(--card-bg); border:1px solid var(--card-bd); border-radius:14px; padding:18px; margin:0 0 18px; display:none; }
-  .create.open{ display:block; }
-  .frow{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  .frow .fld{ display:flex; flex-direction:column; gap:5px; }
-  label.lb{ font-size:12.5px; color:var(--muted); font-weight:600; }
-  input[type=text], input[type=password]{ width:100%; padding:11px 13px; border-radius:10px; border:1px solid var(--card-bd);
-        background:var(--input-bg); color:var(--fg); font-size:15px; }
-  input:focus{ outline:none; border-color:transparent; box-shadow:0 0 0 2px var(--ring); }
-  .cperms{ display:flex; gap:16px; flex-wrap:wrap; margin:12px 0; }
-  .cperms label{ display:flex; align-items:center; gap:7px; font-size:13.5px; color:var(--fg); }
-  .loading{ text-align:center; color:var(--muted); padding:40px 0; }
-  @media(max-width:620px){ .frow{ grid-template-columns:1fr; } }
-  [hidden]{ display:none !important; }
+  .sw input:checked + .sl:before{ transform:translateX(18px); }
+  .sw input:disabled + .sl{ opacity:.45; cursor:default; }
+  /* [AYAR MENUSU] Kilit + Sil -> tek ayar(cark) butonu altinda acilir menu. */
+  .gear{ display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; min-width:30px; padding:0; border-radius:8px; border:1px solid var(--border); background:rgba(255,255,255,0.05); color:var(--text-primary); cursor:pointer; transition:all .3s ease; outline:none; }
+  .gear svg{ width:17px; height:17px; display:block; }
+  .gear:hover{ background:var(--accent-glow); transform:translateY(-2px); box-shadow:0 0 15px rgba(29,155,240,0.2); }
+  .gear.acik{ background:var(--accent-glow); color:var(--text-primary); }
+  .gmenu{ position:fixed; z-index:1000; min-width:174px; background:linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary); border:1px solid var(--border); border-radius:12px; padding:6px; box-shadow:0 14px 34px rgba(0,0,0,0.5); }
+  .gmenu button{ display:flex; align-items:center; gap:9px; width:100%; text-align:left; border:0; background:transparent; color:var(--text-primary); font:600 13px 'Outfit',sans-serif; padding:9px 10px; border-radius:8px; cursor:pointer; }
+  .gmenu button svg{ flex:none; opacity:.85; }
+  .gmenu button:hover{ background:rgba(255,255,255,0.08); }
+  .gmenu button.sil{ color:var(--err); }
+  .gmenu button.sil:hover{ background:rgba(244,33,46,0.12); }
+  .gmenu .sep{ height:1px; background:var(--border); margin:5px 4px; }
+  .empty{ color:var(--text-secondary); text-align:center; padding:34px; }
+  /* [TOAST] orta-ust SABIT toast; akista yer kaplamaz -> tablo titremez */
+  #apToastWrap{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 16px); left:50%; transform:translateX(-50%); z-index:5000; display:flex; flex-direction:column; align-items:center; gap:8px; width:max-content; max-width:92vw; pointer-events:none; }
+  .ap-toast{ padding:10px 16px; border-radius:10px; font-size:13px; font-weight:600; color:#fff; background:var(--accent); box-shadow:0 10px 30px rgba(0,0,0,0.4); max-width:100%; opacity:0; transform:translateY(-8px); transition:opacity .2s ease, transform .2s ease; }
+  .ap-toast.ok{ background:var(--ok); }
+  .ap-toast.err{ background:var(--err); }
+  .ap-toast.show{ opacity:1; transform:translateY(0); }
+  /* [UI ONAY MODAL] native confirm() yerine panel-UI onay modali. */
+  .axov{ position:fixed; inset:0; z-index:4000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(6,10,15,0.62); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .18s ease, visibility .18s ease; }
+  .axov.acik{ opacity:1; visibility:visible; pointer-events:auto; }
+  .axbox{ width:100%; max-width:430px; background:linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary); border:1px solid var(--border); border-radius:16px; box-shadow:0 24px 60px rgba(0,0,0,0.6); overflow:hidden; transform:translateY(10px) scale(.985); transition:transform .2s ease; }
+  .axov.acik .axbox{ transform:none; }
+  .axhd{ display:flex; align-items:center; gap:10px; padding:18px 20px 0; }
+  .axhd .axico{ flex:none; width:22px; height:22px; color:var(--accent); display:inline-flex; align-items:center; justify-content:center; }
+  .axhd .axico svg{ width:22px; height:22px; }
+  .axhd.danger .axico{ color:var(--err); }
+  .axhd h3{ margin:0; font-size:17px; font-weight:700; color:var(--text-primary); }
+  .axmsg{ padding:11px 20px 4px; color:var(--text-primary); font-size:14px; line-height:1.55; white-space:pre-wrap; }
+  .axft{ display:flex; gap:10px; justify-content:flex-end; padding:16px 20px 18px; }
+  .axft button{ height:38px; padding:0 18px; border-radius:10px; font:600 13.5px 'Outfit',sans-serif; cursor:pointer; border:1px solid var(--border); transition:background .15s, box-shadow .15s; }
+  .axft .axno{ background:rgba(255,255,255,0.05); color:var(--text-primary); }
+  .axft .axno:hover{ background:rgba(255,255,255,0.1); }
+  .axft .axok{ background:var(--accent); color:#fff; border-color:transparent; }
+  .axft .axok:hover{ box-shadow:0 0 16px rgba(29,155,240,0.35); }
+  .axft .axok.danger{ background:var(--err); }
+  .axft .axok.danger:hover{ box-shadow:0 0 16px rgba(244,33,46,0.4); }
 </style>
 </head>
 <body>
-  <div class="top">
-    <div class="brand">Yönetim</div>
-    <div class="tactions">
-      <button class="btn" id="newBtn">+ Yeni kullanıcı</button>
-      <button class="btn" id="refreshBtn" title="Yenile">↻</button>
-      <a class="btn" href="/">← Panel</a>
-    </div>
-  </div>
-
+  <script>(function(){try{if(localStorage.getItem('theme')==='light'){document.body.classList.add('light-theme');}}catch(e){}})();</script>
+  <div id="apToastWrap" aria-live="polite"></div>
   <div class="wrap">
-    <h1>Kullanıcı Yönetimi</h1>
-    <p class="sub">Merkezî hesaplar — izinler tüm uygulamalarda geçerlidir.</p>
-    <div class="msg" id="msg"></div>
-
-    <div class="create" id="createBox">
-      <div class="frow">
-        <div class="fld"><label class="lb" for="nu">Kullanıcı adı</label><input type="text" id="nu" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="3-32 karakter"></div>
-        <div class="fld"><label class="lb" for="np">Parola</label><input type="password" id="np" autocomplete="new-password" placeholder="en az 6 karakter"></div>
+    <div class="topbar">
+      <div class="brand">
+        <h1>Yönetim</h1>
+        <p>Kullanıcı izinleri ve hesap kilidi</p>
       </div>
-      <div class="cperms">
-        <label><input type="checkbox" id="c_ext"> Eklenti</label>
-        <label><input type="checkbox" id="c_dl"> Video İndirme</label>
-        <label><input type="checkbox" id="c_vx"> VideoX</label>
-        <label><input type="checkbox" id="c_cy"> Canlı Yayın</label>
-      </div>
-      <div class="uactions">
-        <button class="btn primary" id="createGo">Oluştur</button>
-        <button class="btn" id="createCancel">Vazgeç</button>
+      <div class="acts">
+        <div class="gx-profile" id="gxprof">
+          <div class="gx-prof-menu">
+            <div class="ayar-wrap" style="position:static;">
+              <button type="button" class="theme-toggle-btn js-ayar-gear" onclick="toggleAyarMenu(this)" title="Ayarlar"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8l4.5 4.5 4.5-4.5"/></svg></button>
+              <div class="ayar-menu">
+                <button type="button" class="theme-toggle-btn js-tema-btn" onclick="toggleTheme()" title="Temayı değiştir"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="3.2"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></svg></button>
+                <button type="button" class="theme-toggle-btn js-fs-btn" onclick="toggleFullscreen()" title="Tam ekran"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5H3.5V7.5"/><path d="M12.5 3.5H16.5V7.5"/><path d="M7.5 16.5H3.5V12.5"/><path d="M12.5 16.5H16.5V12.5"/></svg></button>
+                <a class="theme-toggle-btn" href="/ayarlar" title="Hesap ayarları"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7M14 6h3"/><path d="M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg></a>
+              </div>
+            </div>
+            <div class="gx-prof-sep"></div>
+            <a class="gx-prof-item gx-nav" href="/" title="Panel ana sayfa"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5L10 4l6.5 5.5"/><path d="M5 8.5V16h10V8.5"/></svg></a>
+            <div class="gx-prof-sep"></div>
+            <button type="button" class="gx-prof-item gx-cikis" id="cik" title="Çıkış yap"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M13 14l4-4-4-4"/><path d="M17 10H8"/></svg></button>
+          </div>
+          <button type="button" class="gx-prof-btn" id="gxprofbtn" aria-label="Profil menüsü">
+            <span class="gx-prof-ad" id="gxAd">—</span>
+            <span class="gx-prof-av" id="gxAv">?</span>
+          </button>
+        </div>
       </div>
     </div>
-
-    <div class="loading" id="loading">Yükleniyor…</div>
-    <div class="list" id="list"></div>
+    <p class="sub">Kullanıcıların uygulama izinlerini ve hesap kilidini buradan yönetirsin. Video İndirme ve VideoX, Eklenti iznine bağlıdır; eklenti kapalıyken görünmez. Merkezî hesap deposu — izinler ilgili uygulamalarda geçerlidir.</p>
+    <div class="card">
+      <table id="tbl">
+        <thead><tr>
+          <th>Kullanıcı</th><th>Son görülme</th><th class="c">Eklenti Sürümü</th>
+          <th class="c">Eklenti</th><th class="c">Video İndirme</th><th class="c">Kestirme</th><th class="c">VideoX</th><th class="c">Canlı Yayın</th><th class="c"></th>
+        </tr></thead>
+        <tbody id="rows"><tr><td colspan="9" class="empty">Yükleniyor...</td></tr></tbody>
+      </table>
+    </div>
   </div>
-
+  <div id="gmenu" class="gmenu" hidden></div>
+  <div id="axov" class="axov" role="dialog" aria-modal="true">
+    <div class="axbox">
+      <div class="axhd" id="axhd"><span class="axico" id="axico"></span><h3 id="axttl">Onay</h3></div>
+      <div class="axmsg" id="axmsg"></div>
+      <div class="axft"><button type="button" class="axno" id="axno">Vazgeç</button><button type="button" class="axok" id="axok">Tamam</button></div>
+    </div>
+  </div>
 <script>
 (function(){
-  var msgEl = document.getElementById("msg");
-  var listEl = document.getElementById("list");
-  var loadingEl = document.getElementById("loading");
-  var USERS = [];
-  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
-  function msg(t, tip){ msgEl.textContent = t; msgEl.className = "msg " + (tip||"ok"); if(t){ setTimeout(function(){ if(msgEl.textContent===t){ msgEl.className="msg"; } }, 4000); } }
-
-  function rel(ts){
-    if(!ts) return "hiç";
-    var s = Math.max(0, (Date.now()/1000) - ts);
-    if(s < 60) return "az önce";
-    if(s < 3600) return Math.floor(s/60) + " dk önce";
-    if(s < 86400) return Math.floor(s/3600) + " sa önce";
-    return Math.floor(s/86400) + " gün önce";
+  var rows = document.getElementById("rows");
+  function apBildir(text, tip){
+    var wrap = document.getElementById("apToastWrap");
+    if(!wrap){ return; }
+    var t = document.createElement("div");
+    t.className = "ap-toast " + (tip==="err"?"err":"ok");
+    t.textContent = text;
+    wrap.appendChild(t);
+    requestAnimationFrame(function(){ t.classList.add("show"); });
+    setTimeout(function(){ t.classList.remove("show"); setTimeout(function(){ try{ wrap.removeChild(t); }catch(e){} }, 240); }, 2000);
   }
-
-  function post(url, body){
-    return fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin",
-      body:JSON.stringify(body||{})}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); });
-  }
-
-  function load(){
-    loadingEl.style.display = "block"; listEl.innerHTML = "";
-    fetch("/api/admin/users", {credentials:"same-origin"}).then(function(r){ return r.json(); }).then(function(d){
-      loadingEl.style.display = "none";
-      if(!d || !d.ok){ msg("Kullanıcılar alınamadı (yetki?).", "err"); return; }
-      USERS = d.users || [];
-      render();
-    }).catch(function(){ loadingEl.style.display="none"; msg("Bağlantı hatası.", "err"); });
-  }
-
-  function render(){
-    listEl.innerHTML = "";
-    USERS.forEach(function(u){
-      var p = u.perms || {};
-      var isAdmin = !!u.is_admin;
-      var mono = (u.username||"?").charAt(0).toUpperCase();
-      var badges = "";
-      if(isAdmin) badges += '<span class="badge admin">Yönetici</span>';
-      if(!isAdmin && !u.approved) badges += '<span class="badge wait">onay bekliyor</span>';
-      if(u.locked) badges += '<span class="badge lock">kilitli</span>';
-      badges += '<span class="badge seen">son: ' + rel(u.last_seen) + '</span>';
-
-      var row = document.createElement("div");
-      row.className = "urow";
-      var dd = 'data-u="' + esc(u.username) + '"';
-
-      var togglesHtml = isAdmin
-        ? '<div style="color:var(--muted);font-size:13px;margin-top:12px;padding-top:12px;border-top:1px solid var(--card-bd)">Yönetici — tüm izinler daima açık.</div>'
-        : '<div class="toggles">' +
-            tg("Eklenti", "p_ext", !!p.extension, false) +
-            tg("Video İndirme", "p_dl", !!p.download, !p.extension, "eklenti gerekir") +
-            tg("VideoX", "p_vx", !!p.videox, !p.extension, "eklenti gerekir") +
-            tg("Kestirme", "xvid", !!u.xvid_enabled, false, "iOS indirme anahtarı") +
-          '</div>' +
-          '<div class="toggles"><div class="tg cywrap" style="grid-column:1/-1">' +
-            '<span>Canlı Yayın <small>kapalıysa kullanıcı Canlı Yayın\'da kilit ekranı görür</small></span>' +
-            sw("cy", !!p.canliyayin, false) +
-          '</div></div>';
-
-      var actionsHtml = isAdmin ? '' :
-        '<div class="uactions">' +
-          (u.approved ? '' : '<button class="btn primary" data-act="approve" ' + dd + '>Onayla</button>') +
-          (u.approved ? '<button class="btn" data-act="unapprove" ' + dd + '>Onayı geri al</button>' : '') +
-          (u.locked ? '<button class="btn" data-act="unlock" ' + dd + '>Kilidi aç</button>'
-                    : '<button class="btn" data-act="lock" ' + dd + '>Kilitle</button>') +
-          '<button class="btn danger" data-act="delete" ' + dd + '>Sil</button>' +
-        '</div>';
-
-      row.innerHTML =
-        '<div class="uhead"><div class="av">' + esc(mono) + '</div>' +
-          '<div class="uname">' + esc(u.username) + '</div>' +
-          '<div class="uspace"></div><div class="badges">' + badges + '</div></div>' +
-        togglesHtml + actionsHtml;
-      listEl.appendChild(row);
+  var gmenu = document.getElementById("gmenu");
+  var GEAR = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6h7M14 6h3\"/><path d=\"M3 14h3M10 14h7\"/><circle cx=\"12\" cy=\"6\" r=\"2\"/><circle cx=\"8\" cy=\"14\" r=\"2\"/></svg>";
+  var IK_KILIT = "<svg width=\"15\" height=\"15\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4.5\" y=\"9\" width=\"11\" height=\"8\" rx=\"1.6\"/><path d=\"M7 9V6.5a3 3 0 0 1 6 0V9\"/></svg>";
+  var IK_ACIK = "<svg width=\"15\" height=\"15\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4.5\" y=\"9\" width=\"11\" height=\"8\" rx=\"1.6\"/><path d=\"M7 9V6.5a3 3 0 0 1 5.7-1.3\"/></svg>";
+  var IK_ONAY = "<svg width=\"15\" height=\"15\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 10.5l3.5 3.5L16 6\"/></svg>";
+  var IK_SIL = "<svg width=\"15\" height=\"15\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h12M8 6V4.5h4V6M6 6l.7 10.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L14 6\"/></svg>";
+  var IK_SIL_BUYUK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.55\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4.5 6h11\"/><path d=\"M8 6V4.5h4V6\"/><path d=\"M6 6l.7 10h6.6L14 6\"/><path d=\"M8.6 9v4M11.4 9v4\"/></svg>";
+  var IK_YENILE = "<svg width=\"15\" height=\"15\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15.5 6.5A6 6 0 1 0 16 10\"/><path d=\"M16 3.5V7h-3.5\"/></svg>";
+  var IK_YENILE_BUYUK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15.5 6.5A6 6 0 1 0 16 10\"/><path d=\"M16 3.5V7h-3.5\"/></svg>";
+  // [UI ONAY MODAL] native confirm() yerine panel-UI onay modali. axOnay(opts)->Promise<bool>.
+  var _axov=document.getElementById("axov"), _axhd=document.getElementById("axhd"), _axico=document.getElementById("axico"),
+      _axttl=document.getElementById("axttl"), _axmsg=document.getElementById("axmsg"),
+      _axno=document.getElementById("axno"), _axok=document.getElementById("axok"), _axResolve=null;
+  function axKapat(sonuc){ if(!_axResolve){ return; } var r=_axResolve; _axResolve=null; if(_axov){ _axov.classList.remove("acik"); } r(sonuc); }
+  function axOnay(opts){
+    opts=opts||{};
+    return new Promise(function(resolve){
+      if(!_axov){ resolve(window.confirm(opts.message||"")); return; }
+      if(_axResolve){ var r0=_axResolve; _axResolve=null; r0(false); }
+      _axResolve=resolve;
+      var danger=!!opts.danger;
+      _axttl.textContent=opts.title||"Onay";
+      _axmsg.textContent=opts.message||"";
+      _axok.textContent=opts.okText||"Tamam";
+      _axno.textContent=opts.cancelText||"Vazgeç";
+      _axhd.className="axhd"+(danger?" danger":"");
+      _axok.className="axok"+(danger?" danger":"");
+      if(opts.icon){ _axico.innerHTML=opts.icon; _axico.style.display="inline-flex"; } else { _axico.innerHTML=""; _axico.style.display="none"; }
+      _axov.classList.add("acik");
+      setTimeout(function(){ try{ _axok.focus(); }catch(e){} },40);
     });
-    bind();
   }
-
-  function sw(key, checked, disabled){
-    return '<label class="sw"><input type="checkbox" data-sw="' + key + '"' + (checked?" checked":"") + (disabled?" disabled":"") + '><span class="sl"></span></label>';
+  if(_axok){ _axok.addEventListener("click", function(){ axKapat(true); }); }
+  if(_axno){ _axno.addEventListener("click", function(){ axKapat(false); }); }
+  if(_axov){ _axov.addEventListener("click", function(ev){ if(ev.target===_axov){ axKapat(false); } }); }
+  document.addEventListener("keydown", function(ev){ if(!_axResolve){ return; } if(ev.key==="Escape"){ axKapat(false); } else if(ev.key==="Enter"){ ev.preventDefault(); axKapat(true); } });
+  var NOW = 0;
+  function esc(s){ s=String(s==null?"":s); return s.replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function sonGorulme(ts){
+    if(!ts){ return "-"; }
+    var d = new Date(ts*1000);
+    var fark = NOW - ts;
+    var canli = (fark >= 0 && fark < 120);
+    var str;
+    try{ str = d.toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}); }catch(e){ str = d.toISOString(); }
+    return "<span class=\"dot" + (canli?" on":"") + "\"></span>" + esc(str);
   }
-  function tg(label, key, checked, disabled, hint){
-    return '<div class="tg"><span>' + esc(label) + (hint?('<small>'+esc(hint)+'</small>'):'') + '</span>' + sw(key, checked, disabled) + '</div>';
+  function toggleHtml(user, key, val, disabled){
+    var id = "sw_" + user + "_" + key;
+    return "<label class=\"sw\"><input type=\"checkbox\" id=\"" + esc(id) + "\" data-u=\"" + esc(user) + "\" data-k=\"" + esc(key) + "\"" + (val?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
   }
-
-  function userOf(el){ var r = el.closest(".urow"); var u = r.querySelector(".uname").textContent; return (USERS.filter(function(x){return x.username===u;})[0]||null); }
-
-  function bind(){
-    // izin switch'leri
-    listEl.querySelectorAll('input[data-sw]').forEach(function(inp){
-      inp.addEventListener("change", function(){
-        var u = userOf(inp); if(!u) return;
-        var key = inp.getAttribute("data-sw");
-        if(key==="cy"){
-          post("/api/admin/users/cy", {username:u.username, enabled:inp.checked}).then(function(res){
-            if(res.ok && res.j.ok){ u.perms.canliyayin = inp.checked; msg("Canlı Yayın izni güncellendi."); }
-            else { inp.checked = !inp.checked; msg((res.j&&res.j.error)||"Değiştirilemedi.", "err"); }
-          });
-        } else if(key==="xvid"){
-          post("/api/admin/users/xvid", {username:u.username, enabled:inp.checked}).then(function(res){
-            if(res.ok && res.j.ok){ u.xvid_enabled = inp.checked; msg("Kestirme güncellendi."); }
-            else { inp.checked = !inp.checked; msg((res.j&&res.j.error)||"Değiştirilemedi.", "err"); }
-          });
-        } else {
-          // p_ext / p_dl / p_vx -> hepsini birlikte gonder (bagimlilik backend'de de uygulanir)
-          var row = inp.closest(".urow");
-          var ext = row.querySelector('input[data-sw="p_ext"]').checked;
-          var dl  = row.querySelector('input[data-sw="p_dl"]').checked;
-          var vx  = row.querySelector('input[data-sw="p_vx"]').checked;
-          if(!ext){ dl = false; vx = false; }
-          post("/api/admin/users/perms", {username:u.username, extension:ext, download:dl, videox:vx}).then(function(res){
-            if(res.ok && res.j.ok){ u.perms.extension=ext; u.perms.download=dl; u.perms.videox=vx; render(); msg("İzinler güncellendi."); }
-            else { render(); msg((res.j&&res.j.error)||"Değiştirilemedi.", "err"); }
-          });
-        }
+  // [CANLI YAYIN] p_cy toggle (data-cy -> /api/admin/users/cy). Eklenti iznine bagli DEGIL; yalniz kilit/onay pasif eder.
+  function cyToggleHtml(user, enabled, disabled){
+    return "<label class=\"sw\"><input type=\"checkbox\" data-cy=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
+  }
+  function tarihKisa(ts){ if(!ts){ return "-"; } try{ return new Date(ts*1000).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}); }catch(e){ return "-"; } }
+  // [KESTIRME] ayri toggle (data-xvid -> /api/admin/users/xvid) + 'x/3 cihaz' rozeti
+  function xvidToggleHtml(user, enabled, disabled){
+    return "<label class=\"sw\"><input type=\"checkbox\" data-xvid=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
+  }
+  function xvidHucre(u, kilitli){
+    var c = (u.xvid_dev_count||0), lim = (u.xvid_dev_limit||3);
+    var devs = (u.xvid_devices||[]);
+    var ttl = devs.length ? devs.map(function(x){ return x.dev + " — " + tarihKisa(x.last_seen); }).join("\n") : "Henüz cihaz kaydı yok";
+    return "<div class=\"xvcell\">" + xvidToggleHtml(u.username, u.xvid_enabled, kilitli)
+      + "<span class=\"xvdev" + (c>=lim?" dolu":"") + "\" title=\"" + esc(ttl) + "\">" + c + "/" + lim + "</span></div>";
+  }
+  // [SÜRÜM TOAST] Yüklü kod sürümü (window.__gxAppBuild) ile sunucunun CANLI app_build'i farklıysa -> yeni sürüm.
+  var __gxSurumToastGosterildi = false;
+  function gxSurumKontrol(canli){
+    try{
+      var taban = (window.__gxAppBuild || "").toString();
+      canli = (canli || "").toString();
+      if(!taban || !canli || canli === taban || __gxSurumToastGosterildi){ return; }
+      __gxSurumToastGosterildi = true;
+      var t = document.createElement("div");
+      t.id = "gx-surum-toast"; t.title = "Tıkla: tam yenile (yeni kodu yükler)";
+      t.innerHTML = "<span style=\"font-size:15px;line-height:1\">&#8635;</span> Yeni sürüm hazır — yenileyin";
+      t.style.cssText = "position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 14px);transform:translateX(-50%);z-index:6001;background:#1d9bf0;color:#fff;border-radius:999px;padding:9px 18px;font:700 13px system-ui,-apple-system,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:7px;";
+      t.onclick = function(){ try{ location.reload(); }catch(e){} };
+      document.body.appendChild(t);
+    }catch(e){}
+  }
+  function cek(){
+    fetch("/api/admin/users",{credentials:"same-origin"})
+      .then(function(r){ if(r.status===403){ throw new Error("yetkisiz"); } return r.json(); })
+      .then(function(d){
+        if(!d || !d.ok){ throw new Error("veri yok"); }
+        NOW = d.now || (Date.now()/1000);
+        gxSurumKontrol(d.app_build);
+        if(!d.users || !d.users.length){ rows.innerHTML = "<tr><td colspan=\"9\" class=\"empty\">Henüz kullanıcı yok.</td></tr>"; return; }
+        var sonSurum = d.ext_latest_version || "";
+        var html = "";
+        d.users.forEach(function(u){
+          var adm = u.is_admin;
+          var kilitli = !!u.locked;
+          var pending = (u.approved === false) && !adm;   // [ONAY] yeni kayit, henuz onaylanmadi
+          var permDis = adm || kilitli || pending;
+          var cyDis = adm || kilitli || pending;          // CY: admin daima acik; kilit/onay pasif
+          var extOn = !!u.perms.extension;                // [BAGIMLILIK] indirme+videox eklentiye bagli
+          html += "<tr" + (kilitli?" class=\"lkd\"":(pending?" class=\"pend-row\"":"")) + ">"
+            + "<td class=\"u\">" + esc(u.username) + (adm?"<span class=\"adm\">ADMIN</span>":"") + (kilitli?"<span class=\"lk\">KİLİTLİ</span>":"") + (pending?"<span class=\"pend\">ONAY BEKLİYOR</span>":"") + "</td>"
+            + "<td>" + sonGorulme(u.last_seen) + "</td>"
+            + "<td class=\"c\">" + eklentiSurum(u, sonSurum) + "</td>"
+            + "<td class=\"c\">" + toggleHtml(u.username,"extension", u.perms.extension, permDis) + "</td>"
+            + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"download", u.perms.download, permDis) : "<span class=\"na\">—</span>") + "</td>"
+            + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : xvidHucre(u, kilitli)) + "</td>"
+            + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"videox", u.perms.videox, permDis) : "<span class=\"na\">—</span>") + "</td>"
+            + "<td class=\"c\">" + (adm ? cyToggleHtml(u.username, true, true) : cyToggleHtml(u.username, u.perms.canliyayin, cyDis)) + "</td>"
+            + "<td class=\"c\">" + (adm ? "<span class=\"na\">—</span>" : ("<button class=\"gear\" data-gear=\"" + esc(u.username) + "\" data-locked=\"" + (kilitli?"1":"0") + "\" data-approved=\"" + (pending?"0":"1") + "\" title=\"İşlemler\" aria-label=\"İşlemler\">" + GEAR + "</button>")) + "</td>"
+            + "</tr>";
+        });
+        rows.innerHTML = html;
+      })
+      .catch(function(e){
+        rows.innerHTML = "<tr><td colspan=\"9\" class=\"empty\">" + (e.message==="yetkisiz"?"Bu sayfaya erişim yetkiniz yok.":"Liste alınamadı.") + "</td></tr>";
       });
-    });
-    // aksiyon butonlari
-    listEl.querySelectorAll('button[data-act]').forEach(function(b){
-      b.addEventListener("click", function(){
-        var act = b.getAttribute("data-act"); var un = b.getAttribute("data-u");
-        if(act==="delete"){
-          if(!confirm('"' + un + '" kullanıcısı silinsin mi? Bu işlem geri alınamaz.')) return;
-          post("/api/admin/users/delete", {username:un}).then(function(res){ done(res, "Silindi."); });
-        } else if(act==="lock"){ post("/api/admin/users/lock", {username:un, locked:true}).then(function(res){ done(res, "Kilitlendi."); });
-        } else if(act==="unlock"){ post("/api/admin/users/lock", {username:un, locked:false}).then(function(res){ done(res, "Kilit açıldı."); });
-        } else if(act==="approve"){ post("/api/admin/users/approve", {username:un, approved:true}).then(function(res){ done(res, "Onaylandı."); });
-        } else if(act==="unapprove"){ post("/api/admin/users/approve", {username:un, approved:false}).then(function(res){ done(res, "Onay geri alındı."); });
-        }
-      });
-    });
   }
-  function done(res, okmsg){ if(res.ok && res.j.ok){ msg(okmsg); load(); } else { msg((res.j&&res.j.error)||"İşlem başarısız.", "err"); } }
-
-  // yeni kullanici
-  var box = document.getElementById("createBox");
-  document.getElementById("newBtn").addEventListener("click", function(){ box.classList.toggle("open"); });
-  document.getElementById("createCancel").addEventListener("click", function(){ box.classList.remove("open"); });
-  document.getElementById("createGo").addEventListener("click", function(){
-    var body = {
-      username: document.getElementById("nu").value.trim(),
-      password: document.getElementById("np").value,
-      extension: document.getElementById("c_ext").checked,
-      download: document.getElementById("c_dl").checked,
-      videox: document.getElementById("c_vx").checked,
-      canliyayin: document.getElementById("c_cy").checked
-    };
-    post("/api/admin/users/create", body).then(function(res){
-      if(res.ok && res.j.ok){ box.classList.remove("open"); document.getElementById("nu").value=""; document.getElementById("np").value=""; msg("Kullanıcı oluşturuldu."); load(); }
-      else { msg((res.j&&res.j.error)||"Oluşturulamadı.", "err"); }
-    });
+  // [EKLENTI SURUM] Kullanicinin KULLANDIGI eklenti surumu: "surum·hash" -> yalniz surum + guncel/eski/cevrimdisi rozeti.
+  function eklentiSurum(u, sonSurum){
+    var v = (u.ext_version || "").trim();
+    if(!v){ return "<span class=\"na\" title=\"Bu kullanıcının eklentisi aktif değil (kaldırıldı/kapalı ya da hiç göstermedi)\">yok</span>"; }
+    var man = v.split("·")[0];
+    var ttl = "Eklenti en son görülme: " + sonGorulme(u.ext_seen);
+    var cevrimdisi = (u.ext_seen && (NOW - u.ext_seen) > 60);
+    if(cevrimdisi){
+      return "<span class=\"ev\" title=\"" + esc(ttl) + "\">" + esc(man) + "</span>"
+        + " <span class=\"evb eski\" title=\"Panel artık bildirmiyor (sekme kapalı olabilir)\">çevrimdışı</span>";
+    }
+    var guncel = !!(sonSurum && v === sonSurum);
+    return "<span class=\"ev\" title=\"" + esc(ttl) + "\">" + esc(man) + "</span>"
+      + " <span class=\"evb " + (guncel?"ok":"eski") + "\">" + (guncel?"güncel":"eski") + "</span>";
+  }
+  function perm(user, yenidenCiz){
+    function v(k){ var el = document.getElementById("sw_"+user+"_"+k); return el ? el.checked : false; }
+    var ext = v("extension");
+    fetch("/api/admin/users/perms",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",
+      body:JSON.stringify({username:user, extension:ext, download: ext && v("download"), videox: ext && v("videox")})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ apBildir((j&&j.ok)?("Kaydedildi: "+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); if(yenidenCiz){ cek(); } })
+      .catch(function(){ apBildir("Bağlantı hatası.","err"); });
+  }
+  // [CANLI YAYIN] p_cy ac/kapat (GörüntüX izinlerinden bagimsiz).
+  function cyAcKapat(user, enabled){
+    fetch("/api/admin/users/cy",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, enabled:enabled})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ apBildir((j&&j.ok)?((enabled?"Canlı Yayın açıldı: ":"Canlı Yayın kapatıldı: ")+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); })
+      .catch(function(){ apBildir("Bağlantı hatası.","err"); });
+  }
+  function onayla(user){
+    fetch("/api/admin/users/approve",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, approved:true})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ apBildir((j&&j.ok)?("Onaylandı: "+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); cek(); })
+      .catch(function(){ apBildir("Bağlantı hatası.","err"); });
+  }
+  function kilitle(user, locked){
+    fetch("/api/admin/users/lock",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, locked:locked})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ apBildir((j&&j.ok)?((locked?"Kilitlendi: ":"Kilit açıldı: ")+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); cek(); })
+      .catch(function(){ apBildir("Bağlantı hatası.","err"); });
+  }
+  function xvidAcKapat(user, enabled){
+    fetch("/api/admin/users/xvid",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, enabled:enabled})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ apBildir((j&&j.ok)?((enabled?"Kestirme açıldı: ":"Kestirme kapatıldı: ")+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); })
+      .catch(function(){ apBildir("Bağlantı hatası.","err"); });
+  }
+  rows.addEventListener("change", function(ev){ var t=ev.target; if(!t||!t.dataset){ return; }
+    if(t.dataset.cy){ cyAcKapat(t.dataset.cy, t.checked); return; }      // [CANLI YAYIN] ayri toggle
+    if(t.dataset.xvid){ xvidAcKapat(t.dataset.xvid, t.checked); return; }  // [KESTIRME] ayri toggle
+    if(t.dataset.u){ perm(t.dataset.u, t.dataset.k === "extension"); }
   });
-
-  document.getElementById("refreshBtn").addEventListener("click", load);
-  load();
+  // [AYAR MENUSU] Kilit + Sil tek cark butonu altinda. Menu fixed konumlu, body'ye bagli.
+  function gmenuKapat(){
+    if(gmenu.hidden){ return; }
+    gmenu.hidden = true;
+    var g = document.querySelector(".gear.acik"); if(g){ g.classList.remove("acik"); }
+  }
+  function gmenuAc(btn){
+    var user = btn.getAttribute("data-gear");
+    var locked = btn.getAttribute("data-locked")==="1";
+    var pending = btn.getAttribute("data-approved")==="0";
+    gmenu.setAttribute("data-user", user);
+    gmenu.setAttribute("data-locked", locked?"1":"0");
+    gmenu.innerHTML =
+        (pending ? "<button type=\"button\" data-mact=\"approve\">" + IK_ONAY + "Onayla</button>" : "")
+      + "<button type=\"button\" data-mact=\"lock\">" + (locked?IK_ACIK:IK_KILIT) + (locked?"Kilidi aç":"Kilitle") + "</button>"
+      + "<button type=\"button\" data-mact=\"xvreset\">" + IK_YENILE + "Kestirme cihazlarını sıfırla</button>"
+      + "<div class=\"sep\"></div>"
+      + "<button type=\"button\" class=\"sil\" data-mact=\"del\">" + IK_SIL + "Sil</button>";
+    gmenu.hidden = false;
+    var r = btn.getBoundingClientRect();
+    var mw = gmenu.offsetWidth || 174, mh = gmenu.offsetHeight || 90;
+    var left = Math.round(r.right - mw); if(left < 8){ left = 8; }
+    var top = Math.round(r.bottom + 6);
+    if(top + mh > window.innerHeight - 8){ top = Math.round(r.top - mh - 6); }
+    if(top < 8){ top = 8; }
+    gmenu.style.left = left + "px"; gmenu.style.top = top + "px";
+    var prev = document.querySelector(".gear.acik"); if(prev){ prev.classList.remove("acik"); }
+    btn.classList.add("acik");
+  }
+  rows.addEventListener("click", function(ev){
+    var g = ev.target && ev.target.closest ? ev.target.closest("[data-gear]") : null;
+    if(!g){ return; }
+    ev.stopPropagation();
+    if(g.classList.contains("acik")){ gmenuKapat(); } else { gmenuAc(g); }
+  });
+  gmenu.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-mact]") : null;
+    if(!b){ return; }
+    var user = gmenu.getAttribute("data-user");
+    var locked = gmenu.getAttribute("data-locked")==="1";
+    var act = b.getAttribute("data-mact");
+    gmenuKapat();
+    if(act==="approve"){ onayla(user); return; }
+    if(act==="lock"){ kilitle(user, !locked); return; }
+    if(act==="xvreset"){
+      axOnay({ title:"Kestirme cihazlarını sıfırla", message:user + " kullanıcısının kayıtlı kestirme cihazları silinsin mi?\n3 cihaz slotu boşalır; cihazlar tekrar kullanınca yeniden kaydolur.", okText:"Sıfırla", cancelText:"Vazgeç", danger:false, icon:IK_YENILE_BUYUK }).then(function(ok){
+        if(!ok){ return; }
+        fetch("/api/admin/users/xvid-reset",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user})})
+          .then(function(r){ return r.json(); })
+          .then(function(j){ apBildir((j&&j.ok)?("Cihazlar sıfırlandı: "+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); cek(); })
+          .catch(function(){ apBildir("Bağlantı hatası.","err"); });
+      });
+      return;
+    }
+    if(act==="del"){
+      axOnay({ title:"Kullanıcıyı sil", message:user + " kullanıcısı silinsin mi?\nBu işlem geri alınamaz; kullanıcının oturumu da kapanır.", okText:"Sil", cancelText:"Vazgeç", danger:true, icon:IK_SIL_BUYUK }).then(function(ok){
+        if(!ok){ return; }
+        fetch("/api/admin/users/delete",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user})})
+          .then(function(r){ return r.json(); })
+          .then(function(j){ apBildir((j&&j.ok)?("Silindi: "+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); cek(); })
+          .catch(function(){ apBildir("Bağlantı hatası.","err"); });
+      });
+    }
+  });
+  document.addEventListener("click", function(ev){ if(gmenu.hidden){ return; } if(gmenu.contains(ev.target)){ return; } gmenuKapat(); });
+  document.addEventListener("keydown", function(ev){ if(ev.key==="Escape"){ gmenuKapat(); } });
+  window.addEventListener("resize", gmenuKapat);
+  window.addEventListener("scroll", gmenuKapat, true);
+  document.getElementById("cik").addEventListener("click", function(ev){ ev.preventDefault();
+    fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"}).then(function(){ location.replace("/login"); }).catch(function(){ location.replace("/login"); });
+  });
+  // [AYAR MENÜ] chevron -> AŞAĞI açılan ayar-menu (tema + tam ekran + ayarlar). Tema: body.light-theme + localStorage 'theme'.
+  var _FS_GENIS='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5H3.5V7.5"/><path d="M12.5 3.5H16.5V7.5"/><path d="M7.5 16.5H3.5V12.5"/><path d="M12.5 16.5H16.5V12.5"/></svg>';
+  var _FS_DARALT='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5H7.5V3.5"/><path d="M16.5 7.5H12.5V3.5"/><path d="M3.5 12.5H7.5V16.5"/><path d="M16.5 12.5H12.5V16.5"/></svg>';
+  window.toggleTheme=function(){ try{ var b=document.body; if(b.classList.contains("light-theme")){ b.classList.remove("light-theme"); localStorage.setItem("theme","dark"); } else { b.classList.add("light-theme"); localStorage.setItem("theme","light"); } }catch(e){} };
+  function _ayarMenuKapat(){ try{ var h=document.querySelectorAll(".ayar-menu"); for(var i=0;i<h.length;i++){ h[i].style.display="none"; } var g=document.querySelectorAll(".js-ayar-gear"); for(var j=0;j<g.length;j++){ g[j].classList.remove("acik"); } }catch(e){} }
+  function _fsIkonGuncelle(){ try{ var fs=!!(document.fullscreenElement||document.webkitFullscreenElement); var btns=document.querySelectorAll(".js-fs-btn"); for(var i=0;i<btns.length;i++){ btns[i].innerHTML=fs?_FS_DARALT:_FS_GENIS; btns[i].title=fs?"Tam ekrandan çık (ESC)":"Tam ekran"; } }catch(e){} }
+  window.toggleFullscreen=function(){ try{ var fs=document.fullscreenElement||document.webkitFullscreenElement; if(!fs){ var de=document.documentElement; (de.requestFullscreen||de.webkitRequestFullscreen||function(){}).call(de); } else { (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document); } }catch(e){} _ayarMenuKapat(); };
+  try{ document.addEventListener("fullscreenchange",_fsIkonGuncelle); document.addEventListener("webkitfullscreenchange",_fsIkonGuncelle); }catch(e){}
+  window.toggleAyarMenu=function(btn){ try{ var m=btn.parentElement.querySelector(".ayar-menu"); if(!m) return; var acik=(m.style.display==="flex"); _ayarMenuKapat(); if(!acik){ _fsIkonGuncelle(); m.style.display="flex"; try{ btn.classList.add("acik"); }catch(e){} } }catch(e){} };
+  try{ document.addEventListener("mousedown", function(e){ if(!(e.target.closest && e.target.closest(".ayar-wrap"))){ _ayarMenuKapat(); } }); }catch(e){}
+  // [PROFIL PILL] avatar -> akordiyon toggle; dis-tik kapatir; avatar/ad /api/auth/me ile dolar.
+  (function(){
+    var prof=document.getElementById("gxprof"); var pbtn=document.getElementById("gxprofbtn");
+    if(pbtn){ pbtn.addEventListener("click", function(ev){ ev.stopPropagation(); if(prof) prof.classList.toggle("open"); }); }
+    document.addEventListener("click", function(ev){ if(prof && !prof.contains(ev.target)){ prof.classList.remove("open"); } });
+    try{ fetch("/api/auth/me",{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(d){
+      if(d && d.loggedIn && d.username){ var ad=document.getElementById("gxAd"); var av=document.getElementById("gxAv");
+        if(ad) ad.textContent=d.username; if(av) av.textContent=d.username.charAt(0); } }).catch(function(){}); }catch(e){}
+  })();
+  cek();
+  // [CANLI] Admin tablo ~2sn'de otomatik tazelenir. Etkilesim sirasinda (gear menu / onay diyalogu acik) re-render ATLANIR.
+  setInterval(function(){
+    try {
+      var gm = document.getElementById("gmenu"); if(gm && !gm.hidden){ return; }
+      if(document.querySelector(".axov.acik")){ return; }
+      cek();
+    } catch(e){}
+  }, 2000);
 })();
 </script>
 </body>

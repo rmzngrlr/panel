@@ -28,11 +28,19 @@
         max-width:1000px; width:100%; margin:0 auto; padding:20px 0 8px; }
   .brand{ display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.15rem; letter-spacing:-0.02em; }
   .brand .dot{ width:12px; height:12px; border-radius:50%; background:var(--accent); box-shadow:0 0 14px var(--accent); }
-  .uchip{ display:flex; align-items:center; gap:10px; }
-  .uname{ color:var(--muted); font-size:14px; font-weight:600; max-width:40vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .ico{ width:38px; height:38px; border:1px solid var(--card-bd); background:var(--card-bg); color:var(--muted);
-        border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-  .ico:hover{ color:var(--fg); border-color:var(--accent); }
+  /* [PROFIL PILL] Sag-ust acilir hesap hapi (GörüntüX profil kart alani); avatar+ad -> akordiyon menu. */
+  .gx-profile{ display:inline-flex; align-items:center; background:var(--card-bg); border:1px solid var(--card-bd); border-radius:99px; padding:3px; position:relative; }
+  .gx-prof-menu{ display:flex; align-items:center; overflow:hidden; max-width:0; opacity:0; transition:max-width .3s ease, opacity .25s ease; }
+  .gx-profile.open .gx-prof-menu{ max-width:170px; opacity:1; }
+  .gx-prof-item{ display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border:0; background:transparent; cursor:pointer; border-radius:50%; text-decoration:none; color:var(--fg); transition:background .15s ease; }
+  .gx-prof-item svg{ width:17px; height:17px; flex:none; }
+  .gx-prof-item.gx-nav:hover{ background:rgba(29,155,240,0.15); }
+  .gx-prof-item.gx-cikis{ color:var(--lock); }
+  .gx-prof-item.gx-cikis:hover{ background:rgba(224,36,94,0.14); }
+  .gx-prof-sep{ width:1px; height:18px; background:var(--card-bd); margin:0 2px; flex:none; }
+  .gx-prof-btn{ display:inline-flex; align-items:center; gap:8px; padding:3px 3px 3px 10px; border:0; background:transparent; cursor:pointer; border-radius:99px; }
+  .gx-prof-ad{ font-weight:600; font-size:13px; color:var(--fg); max-width:38vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .gx-prof-av{ width:30px; height:30px; border-radius:50%; background:var(--accent); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex:none; text-transform:uppercase; }
   .wrap{ flex:1; max-width:1000px; width:100%; margin:0 auto; padding:24px 0 40px; }
   .head{ text-align:center; margin:16px 0 28px; }
   .head h1{ margin:0 0 6px; font-size:clamp(1.6rem,6vw,2.1rem); font-weight:800; letter-spacing:-0.025em; }
@@ -60,13 +68,23 @@
 <body>
   <div class="top">
     <div class="brand"></div>
-    <div class="uchip">
-      <span class="uname" id="uname"></span>
-      <a class="ico" id="adminBtn" href="/admin" title="Yönetim" hidden aria-label="Yönetim">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7M14 6h7M3 14h3M10 14h11"/><circle cx="12" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg>
-      </a>
-      <button class="ico" id="logoutBtn" title="Çıkış" aria-label="Çıkış">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    <div class="gx-profile" id="gxprof">
+      <div class="gx-prof-menu">
+        <a class="gx-prof-item gx-nav" id="adminItem" href="/admin" title="Yönetim" hidden aria-label="Yönetim">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.3l6 2.1v4.2c0 3.6-2.5 5.6-6 6.9-3.5-1.3-6-3.3-6-6.9V4.4z"/><path d="M7.6 10l1.6 1.6L12.7 8"/></svg>
+        </a>
+        <div class="gx-prof-sep" id="adminSep" hidden></div>
+        <a class="gx-prof-item gx-nav" href="/ayarlar" title="Hesap ayarları" aria-label="Hesap ayarları">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7M14 6h3"/><path d="M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg>
+        </a>
+        <div class="gx-prof-sep"></div>
+        <button type="button" class="gx-prof-item gx-cikis" id="logoutBtn" title="Çıkış yap" aria-label="Çıkış">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M13 14l4-4-4-4"/><path d="M17 10H8"/></svg>
+        </button>
+      </div>
+      <button type="button" class="gx-prof-btn" id="gxprofbtn" aria-label="Profil menüsü">
+        <span class="gx-prof-ad" id="uname"></span>
+        <span class="gx-prof-av" id="uav">?</span>
       </button>
     </div>
   </div>
@@ -87,9 +105,19 @@
   var P = (window.__panel || {username:"", isAdmin:false, apps:[]});
   function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
 
-  // Kullanici chip + admin butonu
-  try{ document.getElementById("uname").textContent = P.username || ""; }catch(e){}
-  if(P.isAdmin){ try{ document.getElementById("adminBtn").hidden = false; }catch(e){} }
+  // Profil hapi: ad + avatar + admin gorunurlugu
+  try{
+    var _nm = P.username || "";
+    document.getElementById("uname").textContent = _nm;
+    document.getElementById("uav").textContent = _nm ? _nm.charAt(0) : "?";
+  }catch(e){}
+  if(P.isAdmin){ try{ document.getElementById("adminItem").hidden = false; document.getElementById("adminSep").hidden = false; }catch(e){} }
+  // Profil hapi akordiyon: avatar -> ac/kapa; dis-tik kapatir
+  (function(){
+    var prof=document.getElementById("gxprof"); var pbtn=document.getElementById("gxprofbtn");
+    if(pbtn){ pbtn.addEventListener("click", function(ev){ ev.stopPropagation(); if(prof){ prof.classList.toggle("open"); } }); }
+    document.addEventListener("click", function(ev){ if(prof && !prof.contains(ev.target)){ prof.classList.remove("open"); } });
+  })();
 
   // Kartlar
   var grid = document.getElementById("grid");
