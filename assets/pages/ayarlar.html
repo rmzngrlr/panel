@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hesap ayarları</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme:dark;
+    --bg-primary:#0a0e17; --bg-card:rgba(22,28,42,0.6);
+    --text-primary:#e7e9ea; --text-secondary:#8b98a5;
+    --accent:#1d9bf0; --accent-glow:rgba(29,155,240,0.15);
+    --border:rgba(255,255,255,0.08); --ok:#00ba7c; --err:#f4212e;
+    /* [ALIAS] tasinan gx-xvid/gx-sifre CSS'inin degiskenleri */
+    --border-color:rgba(255,255,255,0.08); --bg-input:#0a0e17; --accent-color:#1d9bf0;
+    --danger-color:#f4212e; --font-family:'Outfit',sans-serif; --bg-btn-secondary:rgba(255,255,255,0.05);
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; min-height:100vh; padding:0 0 44px; background:var(--bg-primary); color:var(--text-primary); font-family:'Outfit',-apple-system,Segoe UI,Roboto,Arial,sans-serif; font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+  [hidden]{ display:none !important; }
+  /* [GENISLIK] canli-yayin Settings gibi TAM GENISLIK (eski max-width:980px ortali KALDIRILDI); yapi+renk+profil aynen */
+  .wrap{ margin:0; padding:28px max(32px,env(safe-area-inset-right)) 0 max(32px,env(safe-area-inset-left)); }
+  /* [PANELE DON] sol-ust */
+  .hback{ display:inline-flex; align-items:center; gap:7px; padding:7px 13px 7px 10px; border:1px solid var(--border); border-radius:99px; background:rgba(255,255,255,0.04); color:var(--text-secondary); text-decoration:none; font-size:13px; font-weight:600; transition:all .15s ease; }
+  .hback:hover{ color:var(--text-primary); border-color:var(--accent); background:var(--accent-glow); }
+  .hback svg{ width:16px; height:16px; flex:none; }
+  /* [BASLIK] indirme-ok ikonu */
+  .hhead{ display:flex; align-items:center; gap:14px; margin:20px 0 24px; }
+  .hhead-ico{ width:44px; height:44px; flex:none; border-radius:12px; background:var(--accent-glow); color:var(--accent); display:inline-flex; align-items:center; justify-content:center; }
+  .hhead-ico svg{ width:24px; height:24px; }
+  .hhead h1{ margin:0; font-size:24px; font-weight:700; }
+  .hhead p{ margin:3px 0 0; color:var(--text-secondary); font-size:13.5px; }
+  /* [DUZEN] sol menu + sag icerik */
+  .layout{ display:grid; grid-template-columns:210px minmax(0,1fr); gap:20px; align-items:start; }
+  .hnav{ display:flex; flex-direction:column; gap:4px; position:sticky; top:16px; }
+  .hnav button{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:1px solid transparent; background:transparent; color:var(--text-secondary); font:600 14px 'Outfit',sans-serif; padding:11px 13px; border-radius:11px; cursor:pointer; transition:all .15s ease; }
+  .hnav button svg{ width:18px; height:18px; flex:none; opacity:.9; }
+  .hnav button:hover{ background:rgba(255,255,255,0.05); color:var(--text-primary); }
+  .hnav button.active{ background:var(--accent-glow); color:var(--accent); border-color:rgba(29,155,240,0.3); }
+  .hbody{ min-width:0; }
+  /* [GENISLIK+FORM] canli-yayin Settings BIREBIR (dosyadan: canli-yayin/src/App.css .settings-card + .settings-form).
+     Kart icerik kolonunu DOLDURUR (cerceveli tam genislik, cıplak sayfa boslugu yok); form icerigi kart ICINDE
+     .hform grid'inde: 2 SUTUN (max 1100px), baslik/ayirici/alt-baslik/checkbox/mesaj/buton TAM SATIR; buton sola
+     yasli + Save ikonu + min 220px. Kestirme icerigi de 1100px'e hizali. Metin sekmeleri (Kilavuz/Gizlilik) karti doldurur. */
+  .hsec[data-sec="guvenlik"] .hform{ display:grid; grid-template-columns:1fr 1fr; gap:15px 22px; align-items:start; max-width:1100px; }
+  .hsec[data-sec="guvenlik"] .hform > *{ margin:0; }
+  .hsec[data-sec="guvenlik"] .hform > .hsec-h,
+  .hsec[data-sec="guvenlik"] .hform > .hsub2,
+  .hsec[data-sec="guvenlik"] .hform > .hfull,
+  .hsec[data-sec="guvenlik"] .hform > .gx-sifre-msg,
+  .hsec[data-sec="guvenlik"] .hform > .hcard-ft{ grid-column:1 / -1; }
+  /* [IKI BOLUM] canli-yayin .settings-section + .settings-section gibi: ikinci form ustten ayirici cizgi */
+  .hsec[data-sec="guvenlik"] .hform-ayri{ margin-top:26px; padding-top:24px; border-top:1px solid var(--border); }
+  .hsec[data-sec="guvenlik"] .hcard-ft{ justify-content:flex-start; margin-top:4px; }
+  .hsec[data-sec="guvenlik"] .hcard-ft .hbtn{ min-width:220px; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+  .hsec[data-sec="guvenlik"] .hcard-ft .hbtn svg{ width:18px; height:18px; flex:none; }
+  .hsec[data-sec="kestirme"] .hcard > *{ max-width:1100px; }
+  @media (max-width:720px){ .hsec[data-sec="guvenlik"] .hform{ grid-template-columns:1fr; } }
+  .hcard{ background:linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary); border:1px solid var(--border); border-radius:16px; padding:22px 22px 20px; }
+  .hsec-h{ margin:0 0 16px; font-size:17px; font-weight:700; color:var(--text-primary); }
+  .hsec label{ display:block; font-size:12.5px; color:var(--text-secondary); margin:0 0 13px; }
+  .hsec label input[type=password], .hsec label input[type=text]{ display:block; width:100%; box-sizing:border-box; margin-top:6px; padding:10px 12px; font-size:14px; background:var(--bg-input); border:1px solid var(--border); border-radius:10px; color:var(--text-primary); font-family:'Outfit',sans-serif; }
+  .hsec label input:focus{ outline:none; border-color:var(--accent); }
+  .hsep{ height:1px; background:var(--border); margin:4px 0 15px; }
+  .hsub2{ font-size:12.5px; font-weight:600; color:var(--text-secondary); opacity:.85; margin:0 0 12px; }
+  .hcard-ft{ display:flex; justify-content:flex-end; margin-top:6px; }
+  .hbtn{ padding:10px 20px; font:600 13.5px 'Outfit',sans-serif; border-radius:10px; cursor:pointer; border:1px solid var(--accent); background:var(--accent); color:#fff; transition:box-shadow .15s ease; }
+  .hbtn:hover{ box-shadow:0 0 16px rgba(29,155,240,0.35); }
+  .hbtn:disabled{ opacity:.6; cursor:default; box-shadow:none; }
+  .gx-sifre-msg{ font-size:12.5px; min-height:16px; margin:2px 0 10px; line-height:1.4; color:var(--text-secondary); }
+  .gx-sifre-msg.err{ color:var(--err); }
+  .gx-sifre-msg.ok{ color:var(--ok); }
+  /* [TASINAN] sifre-goster custom checkbox */
+  .gx-sifre-goster{ display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-secondary); margin:2px 0 0; cursor:pointer; user-select:none; }
+  .gx-sifre-goster input{ position:absolute; opacity:0; width:0; height:0; margin:0; }
+  .gx-sifre-goster .kutu{ width:17px; height:17px; border-radius:5px; border:1px solid var(--border-color); background:var(--bg-input); flex:none; display:inline-flex; align-items:center; justify-content:center; transition:background .15s ease, border-color .15s ease; }
+  .gx-sifre-goster .kutu svg{ width:11px; height:11px; opacity:0; transition:opacity .12s ease; }
+  .gx-sifre-goster input:checked + .kutu{ background:var(--accent-color); border-color:var(--accent-color); }
+  .gx-sifre-goster input:checked + .kutu svg{ opacity:1; }
+  /* [TASINAN] Kestirme anahtari */
+  .gx-xvid-aciklama{ font-size:12px; color:var(--text-secondary); line-height:1.55; margin:0 0 13px; }
+  .gx-xvid-grid{ display:grid; grid-template-columns:1fr auto; gap:8px; align-items:stretch; }
+  .gx-xvid-key{ min-width:0; box-sizing:border-box; padding:10px 12px; font-family:ui-monospace,Menlo,monospace; font-size:12px; letter-spacing:.2px; background:var(--bg-input); border:1px solid var(--border-color); border-radius:10px; color:var(--text-primary); }
+  .gx-xvid-key:focus{ outline:none; border-color:var(--accent-color); }
+  .gx-xvid-key::placeholder{ font-family:var(--font-family); letter-spacing:0; opacity:.6; }
+  .gx-xvid-btn{ padding:9px 14px; font-size:13px; font-weight:600; border-radius:10px; cursor:pointer; border:1px solid var(--border-color); background:var(--bg-btn-secondary); color:var(--text-primary); font-family:var(--font-family); display:inline-flex; align-items:center; justify-content:center; gap:6px; transition:background .15s ease, border-color .15s ease; white-space:nowrap; }
+  .gx-xvid-btn svg{ width:15px; height:15px; flex:none; }
+  .gx-xvid-btn:hover{ border-color:var(--accent-color); }
+  .gx-xvid-btn.sil{ color:var(--danger-color); }
+  .gx-xvid-btn.sil:hover{ border-color:var(--danger-color); background:rgba(244,33,46,0.08); }
+  .gx-xvid-cihazlar{ margin-top:14px; }
+  .gx-xvid-cihaz-bas{ font-size:11.5px; font-weight:600; color:var(--text-secondary); margin:0 0 7px; }
+  .gx-xvid-cihaz-bos{ font-size:11.5px; color:var(--text-secondary); opacity:.72; line-height:1.5; }
+  .gx-xvid-cihaz{ display:flex; align-items:center; gap:9px; padding:8px 11px; background:var(--bg-input); border:1px solid var(--border-color); border-radius:10px; margin-bottom:6px; }
+  .gx-xvid-cihaz-ad{ flex:1; min-width:0; font-size:12.5px; font-weight:600; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .gx-xvid-cihaz-tar{ flex:none; font-size:11px; color:var(--text-secondary); }
+  .gx-xvid-cihaz-sil{ flex:none; width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; border:1px solid transparent; background:transparent; color:var(--text-secondary); cursor:pointer; transition:all .15s ease; }
+  .gx-xvid-cihaz-sil svg{ width:14px; height:14px; }
+  .gx-xvid-cihaz-sil:hover{ color:var(--danger-color); border-color:var(--danger-color); background:rgba(244,33,46,0.08); }
+  /* [KILAVUZ] tasinan icerik */
+  .hcard-kilavuz{ padding-bottom:24px; }
+  .kilavuz-icerik{ font-size:13px; line-height:1.7; color:var(--text-secondary); }
+  .kilavuz-icerik code{ font-family:ui-monospace,Menlo,monospace; font-size:12px; background:rgba(255,255,255,0.07); padding:1px 5px; border-radius:5px; color:var(--text-primary); word-break:break-word; }
+  .kilavuz-icerik b{ color:var(--text-primary); font-weight:600; }
+  .kilavuz-icerik ol, .kilavuz-icerik ul{ margin:0 0 6px; }
+  .kilavuz-icerik li{ margin:0 0 4px; }
+  /* [KILAVUZ GATING] izin yoksa: bolum ustunde uyari notu + govde soluk (icerik gizlenmez) */
+  .kv-not{ display:flex; gap:8px; align-items:flex-start; margin:0 0 10px; padding:9px 12px; border-radius:10px; background:rgba(217,151,30,0.13); border:1px solid rgba(217,151,30,0.45); color:var(--text-primary); font-size:12.5px; line-height:1.55; font-weight:600; }
+  .kv-not svg{ flex:0 0 auto; width:16px; height:16px; margin-top:1px; stroke:#d9971e; }
+  .kv-blok.kv-yok > :not(.kv-not){ opacity:.42; }
+  .kv-dim.kv-yok{ opacity:.42; }
+  /* [GIZLILIK] /ayarlar Gizlilik sekmesi icerigi (public /gizlilik ile ayni metin, sayfa temasina uyarlanmis) */
+  .gizlilik-icerik{ font-size:13px; line-height:1.7; color:var(--text-secondary); }
+  .gizlilik-icerik .gz-tarih{ font-size:12px; color:var(--text-secondary); opacity:.8; margin:-2px 0 14px; }
+  .gizlilik-icerik h3{ font-size:14px; font-weight:800; color:var(--text-primary); margin:20px 0 7px; padding-bottom:5px; border-bottom:1px solid var(--border-color); }
+  .gizlilik-icerik p{ margin:0 0 9px; }
+  .gizlilik-icerik ul{ padding-left:20px; margin:0 0 9px; }
+  .gizlilik-icerik li{ margin:0 0 5px; }
+  .gizlilik-icerik b,.gizlilik-icerik strong{ color:var(--text-primary); }
+  .gizlilik-icerik a{ color:var(--accent); }
+  .gizlilik-icerik code{ background:rgba(127,127,127,.16); padding:1px 5px; border-radius:4px; font-size:12px; }
+  .gizlilik-icerik .gz-kutu{ border:1px solid var(--border-color); border-radius:12px; padding:12px 15px; margin:12px 0 16px; background:rgba(255,255,255,0.02); }
+  /* [TOAST] */
+  #apToastWrap{ position:fixed; top:calc(env(safe-area-inset-top,0px) + 16px); left:50%; transform:translateX(-50%); z-index:5000; display:flex; flex-direction:column; align-items:center; gap:8px; width:max-content; max-width:92vw; pointer-events:none; }
+  .ap-toast{ padding:10px 16px; border-radius:10px; font-size:13px; font-weight:600; color:#fff; background:var(--accent); box-shadow:0 10px 30px rgba(0,0,0,0.4); max-width:100%; opacity:0; transform:translateY(-8px); transition:opacity .2s ease, transform .2s ease; }
+  .ap-toast.ok{ background:var(--ok); }
+  .ap-toast.err{ background:var(--err); }
+  .ap-toast.show{ opacity:1; transform:translateY(0); }
+  @media (max-width:720px){
+    .wrap{ padding:20px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left)); }
+    .layout{ grid-template-columns:1fr; gap:14px; }
+    .hnav{ flex-direction:row; position:static; overflow-x:auto; gap:6px; padding-bottom:2px; -webkit-overflow-scrolling:touch; }
+    .hnav button{ width:auto; white-space:nowrap; padding:9px 14px; }
+    .hhead h1{ font-size:21px; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="/" class="hback" id="hback"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"/></svg>Geri</a>
+    <header class="hhead">
+      <span class="hhead-ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7M14 6h3"/><path d="M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg></span>
+      <div>
+        <h1>Hesap ayarları</h1>
+        <p>Güvenlik, Kestirme anahtarı ve kullanım kılavuzu.</p>
+      </div>
+    </header>
+    <div class="layout">
+      <nav class="hnav" aria-label="Ayarlar menüsü">
+        <button type="button" data-sec="guvenlik" class="active"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="9" width="11" height="7.5" rx="1.8"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg>Güvenlik</button>
+        <button type="button" data-sec="kestirme" id="nav-kestirme" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10"/><path d="M6 9.5l4 3.5 4-3.5"/><path d="M4.5 16.5h11"/></svg>Kestirme</button>
+        <button type="button" data-sec="kilavuz"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5.5S8.5 4 4 4v11c4.5 0 6 1.5 6 1.5S11.5 15 16 15V4c-4.5 0-6 1.5-6 1.5z"/><path d="M10 5.5v11"/></svg>GörüntüX Kılavuzu</button>
+        <button type="button" data-sec="gizlilik"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.6l5.5 2.1v4.3c0 3.4-2.3 6-5.5 7-3.2-1-5.5-3.6-5.5-7V4.7z"/><path d="M7.7 9.9l1.6 1.6 3-3.2"/></svg>GörüntüX Gizlilik</button>
+      </nav>
+      <div class="hbody">
+        <section class="hsec active" data-sec="guvenlik">
+          <div class="hcard">
+            <div class="hform">
+              <h2 class="hsec-h">Şifre değiştir</h2>
+              <label class="hfull">Mevcut parola<input type="password" id="gx-sifre-eski" autocomplete="current-password" spellcheck="false"></label>
+              <label>Yeni parola<input type="password" id="gx-sifre-yeni" autocomplete="new-password" spellcheck="false"></label>
+              <label>Yeni parola (tekrar)<input type="password" id="gx-sifre-yeni2" autocomplete="new-password" spellcheck="false"></label>
+              <label class="gx-sifre-goster hfull"><input type="checkbox" id="gx-sifre-goster-cb" onchange="gxSifreGoster(this.checked)"><span class="kutu"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.4l3 3 6-6.6"/></svg></span>Şifreleri göster</label>
+              <div class="gx-sifre-msg" id="gx-sifre-msg"></div>
+              <div class="hcard-ft"><button type="button" class="hbtn gx-sifre-ok" onclick="gxSifreKaydet()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Şifreyi Güncelle</button></div>
+            </div>
+            <div class="hform hform-ayri">
+              <h2 class="hsec-h">Güvenlik sorusu</h2>
+              <div class="hsub2">Şifreni unutursan hesabını bu soruyla kurtarırsın. Değiştirmek için mevcut parolanı da gir.</div>
+              <label class="hfull">Mevcut parola<input type="password" id="gx-sec-eski" autocomplete="current-password" spellcheck="false"></label>
+              <label>Güvenlik sorusu<input type="text" id="gx-sifre-soru" placeholder="Örn: İlk evcil hayvanınızın adı?" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+              <label>Güvenlik cevabı<input type="text" id="gx-sifre-cevap" placeholder="Değiştirmek için yeni cevap yazın" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+              <div class="gx-sifre-msg" id="gx-sec-msg"></div>
+              <div class="hcard-ft"><button type="button" class="hbtn gx-sec-ok" onclick="gxGuvenlikKaydet()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Güvenlik Sorusunu Kaydet</button></div>
+            </div>
+          </div>
+        </section>
+        <section class="hsec" data-sec="kestirme" hidden>
+          <div class="hcard">
+            <h2 class="hsec-h">Kestirme anahtarı (iPhone video indirme)</h2>
+            <div class="gx-xvid-aciklama">iOS Kestirmesi bu kişisel anahtarla çalışır (kurulum: <b>Kılavuz</b> sekmesi → 4b). En çok 3 cihazda kullanılabilir; anahtarını kimseyle paylaşma, yenilersen eski kestirme çalışmaz.</div>
+            <div class="gx-xvid-grid">
+              <input type="text" id="gx-sifre-xvid" class="gx-xvid-key" readonly placeholder="Henüz anahtar yok — “Oluştur”a bas" onclick="try{this.select();}catch(e){}">
+              <button type="button" class="gx-xvid-btn gx-xvid-kopya" onclick="gxXvidKopya()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="9" height="9" rx="1.8"/><path d="M4 13V5a1.8 1.8 0 0 1 1.8-1.8H13"/></svg>Kopyala</button>
+              <button type="button" class="gx-xvid-btn olustur" onclick="gxXvidYenile()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 6.5A6 6 0 1 0 16 10"/><path d="M16 3.5V7h-3.5"/></svg>Oluştur / Yenile</button>
+              <button type="button" class="gx-xvid-btn sil" onclick="gxXvidSil()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M8 6V4.5h4V6M6 6l.7 10.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L14 6"/></svg>Sil</button>
+            </div>
+            <div id="gx-xvid-cihazlar" class="gx-xvid-cihazlar"></div>
+            <div class="gx-sifre-msg" id="gx-xvid-msg"></div>
+          </div>
+        </section>
+        <section class="hsec" data-sec="kilavuz" hidden>
+          <div class="hcard hcard-kilavuz">
+            <h2 class="hsec-h">GörüntüX — Kurulum ve Kullanım Kılavuzu</h2>
+            <div class="kilavuz-icerik">
+                    <div class="kv-not" data-kv-not="extension" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg><span><b>GörüntüX eklentisine erişimin yok.</b> Aşağıdaki kurulum, sosyal medyadan yakalama ve video indirme adımları hesabında çalışmaz — kullanmak için yöneticinle görüşmen gerekiyor.</span></div>
+                    <div class="kv-dim" data-kv-dim="extension">
+                    <div style="font-weight: 800; color: #1d9bf0; margin: 4px 0 6px; font-size: 12.5px; letter-spacing: .02em;">1 · Kurulum (ilk kez)</div>
+                    <ol style="padding-left: 20px; margin: 0 0 6px;">
+                        <li><b>İndir ve çıkar:</b> <b>Eklentiyi İndir</b> ile <code>x-word.zip</code> iner. <b>Sabit bir klasöre</b> çıkar (ör. Masaüstü/GörüntüX). Bu klasörü sonradan <b>taşıma ya da silme</b> — Chrome eklentiyi bu yoldan tanır.</li>
+                        <li><b>Geliştirici modu:</b> Chrome'da <code>chrome://extensions</code> adresini aç → sağ üstten <b>Geliştirici modu</b>'nu <b>açık</b> konuma getir.</li>
+                        <li><b>Yükle:</b> <b>Paketlenmemiş öğe yükle</b>'ye bas → çıkardığın <b>klasörü</b> seç (içindeki dosyayı değil, klasörün kendisini). GörüntüX listeye eklenir.</li>
+                        <li><b>Sabitle (önerilir):</b> Chrome araç çubuğundaki <b>puzzle</b> simgesinden GörüntüX'i <b>sabitle</b> — düğmesi hep görünür olur.</li>
+                        <li><b>Hazır:</b> Bu paneldeki sağ-üst kutu <b>yeşil “Eklenti bağlandı (Hazır)”</b> olunca kurulum tamamdır.</li>
+                    </ol>
+
+                    <div style="font-weight: 800; color: #1d9bf0; margin: 16px 0 6px; font-size: 12.5px; letter-spacing: .02em;">2 · Güncelleme (yeni sürüm çıkınca)</div>
+                    <ol style="padding-left: 20px; margin: 0 0 6px;">
+                        <li>Sağ-üst kutu <b>turuncu</b> olduğunda <b>Eklentiyi İndir</b> ile yeni <code>.zip</code>'i al.</li>
+                        <li>Yeni dosyaları <b>aynı klasörün üzerine</b> çıkar (klasör yolu <b>değişmesin</b>; “hepsini değiştir” de).</li>
+                        <li><code>chrome://extensions</code>'ta GörüntüX kartındaki <b>↻ (yenile)</b> düğmesine bas.</li>
+                        <li>Açık sosyal medya sekmelerini <b>F5</b> ile yenile — düğmeler yeni sürümle gelir.</li>
+                    </ol>
+
+                    <div style="font-weight: 800; color: #00ba7c; margin: 16px 0 6px; font-size: 12.5px; letter-spacing: .02em;">3 · Sosyal medyadan yakalama</div>
+                    <div style="margin: 0 0 4px;">X (Twitter), Instagram, Facebook, TikTok ve YouTube'da:</div>
+                    <ul style="padding-left: 20px; margin: 0 0 6px;">
+                        <li><b>Tek gönderi:</b> Gönderinin üzerinde beliren <b>yeşil “+”</b> düğmesi (veya dock'taki <b>Rapora Ekle</b>) ile doğrudan havuza ekle.</li>
+                        <li><b>Profil / toplu:</b> Profil sayfasındaki <b>GörüntüX</b> düğmesiyle ya da bu panele link yapıştırıp <b>Başlat</b> ile otomatik taramayı çalıştır — tüm gönderiler sırayla yakalanır.</li>
+                        <li><b>Seçerek:</b> Akışta tweet'lerin yanındaki <b>tik</b> ikonuyla birden çok gönderi seç → <b>Rapor'matik'e Git</b>.</li>
+                    </ul>
+                    </div><!-- /kv-dim extension (1-3) -->
+
+                    <div class="kv-blok" data-kv-perm="download">
+                    <div class="kv-not" data-kv-not="download" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg><span><b>Video indirme iznin yok.</b> Bu özelliği kullanmak için yöneticinle görüşmen gerekiyor.</span></div>
+                    <div style="font-weight: 800; color: #00ba7c; margin: 16px 0 6px; font-size: 12.5px; letter-spacing: .02em;">4 · Video indirme (X)</div>
+                    <ul style="padding-left: 20px; margin: 0 0 6px;">
+                        <li><b>X (Twitter)</b> üzerinde videolu bir gönderide, aksiyon satırındaki <b>indirme (↓)</b> düğmesine bas; video <b>mp4</b> olarak cihazına iner.</li>
+                        <li>İnen videolar İndirilenler içindeki <b>“GörüntüX - Videolar”</b> klasörüne toplanır (eklenti klasörüyle karışmaz).</li>
+                        <li>Bir gönderide <b>birden çok video</b> varsa düğme hepsini listeler; istediğini seçip indirirsin.</li>
+                        <li>Masaüstünde video <b>doğrudan</b> iner; <b>iPhone (iOS)</b> için aşağıdaki <b>Kestirme</b> kurulumunu kullan (bkz. <b>4b</b>).</li>
+                        <li>Bu özellik <b>indirme izni</b> ister; düğme görünmüyorsa yöneticiden indirme iznini açmasını iste.</li>
+                    </ul>
+                    </div><!-- /kv-blok download -->
+
+                    <div class="kv-blok" data-kv-perm="xvid">
+                    <div class="kv-not" data-kv-not="xvid" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg><span><b>Kestirme erişimin yok.</b> iPhone/iOS'ta X videosu indirmek için yöneticinin bu erişimi açması gerekiyor.</span></div>
+                    <div style="font-weight: 800; color: #00ba7c; margin: 16px 0 6px; font-size: 12.5px; letter-spacing: .02em;">4b · iPhone (iOS) için Kestirme ile X video indirme</div>
+                    <div style="margin: 0 0 4px;">iPhone'da Chrome eklentisi çalışmaz; X videolarını bir <b>Kestirme (Shortcut)</b> ile indirirsin. <b>Bir kez</b> kurarsın, sonra X uygulamasının <b>Paylaş</b> menüsünden kullanırsın. Sunucu, paylaştığın tweet bağlantısındaki videoyu bulup <b>doğrudan mp4</b> olarak verir. Anahtar <b>hesabına bağlıdır</b> ve en çok <b>3 cihazda</b> kullanılabilir.</div>
+                    <div style="margin: 8px 0 3px; font-weight: 700; color: var(--text-primary);">Kurulum (yalnızca ilk kez)</div>
+                    <ol style="padding-left: 20px; margin: 0 0 6px;">
+                        <li><b>Kestirmeler</b> (Shortcuts) uygulamasını aç → sağ üstten <b>+</b> ile <b>yeni kestirme</b> oluştur.</li>
+                        <li>Bir <b>“Metin”</b> eylemi ekle; içine şu <b>iki</b> parçayı <b>sırayla</b> diz (anahtarı kendininkiyle değiştir):
+                            <br>1) sabit metin: <code>https://goruntux.rgmedya.tr/api/x-video?redirect=1&amp;key=ANAHTAR&amp;dev=iPhone&amp;url=</code>
+                            <br>2) değişken: <b>Kestirme Girdisi</b> (<i>Shortcut Input</i> / paylaşılan bağlantı)
+                            <br><i><code>ANAHTAR</code> = sana özel kişisel anahtar: panelde sağ üst <b>profil → Şifre değiştir → “Kestirme anahtarı”</b> → <b>Oluştur</b> + <b>Kopyala</b>. Anahtar hesabına bağlıdır, paylaşma.</i>
+                            <br><b>⚠ Çok önemli:</b> <code>&amp;dev=</code>'den sonra <b>boşluksuz tek bir kelime</b> yaz (ör. <code>iPhone</code>). <b>“Aygıt Adı” gibi boşluklu adlar URL'yi kırar; video inmez.</b> Her cihazda farklı tek kelime kullan (telefonda <code>iPhone</code>, tablette <code>iPad</code>) → 3-cihaz sınırı buna göre sayılır. <code>&amp;url=</code> en <b>sonda</b> kalmalı; <code>ANAHTAR</code> ile <code>&amp;dev=</code> arasına da boşluk koyma.</li>
+                        <li><b>“URL İçeriğini Al”</b> (<i>Get Contents of URL</i>) eylemini ekle → girdisi olarak bir önceki <b>Metin</b>'i seç. (Sunucu otomatik en iyi mp4'e yönlendirir; başka ayar gerekmez.)</li>
+                        <li><b>“Fotoğraf Albümüne Kaydet”</b> (veya <b>“Dosyalara Kaydet”</b>) eylemini ekle → girdisi: bir önceki adımın çıktısı.</li>
+                        <li>Üstteki <b>(i)</b> simgesine dokun → <b>“Paylaşım Sayfasında Göster”</b>i <b>aç</b> (tür olarak <b>URL</b> seçili kalsın). Kestirmeye ad ver (ör. <b>“X Video İndir”</b>) ve kaydet. <i>(Bunu açınca iOS, en üste <b>“Paylaşma Sayfası girişini al”</b> eylemini <b>kendiliğinden</b> ekler — normaldir, dokunma; 2. adımdaki <b>“Kestirme Girdisi”</b> işte o paylaşılan bağlantıyı taşır.)</i></li>
+                    </ol>
+                    <div style="margin: 8px 0 3px; font-weight: 700; color: var(--text-primary);">Kullanım</div>
+                    <ul style="padding-left: 20px; margin: 0 0 6px;">
+                        <li>X uygulamasında videolu gönderi → <b>Paylaş</b> → listeden <b>“X Video İndir”</b> kestirmesini seç → video <b>Fotoğraflar'a</b> iner.</li>
+                        <li><b>Alternatif (Safari):</b> tweet bağlantısını kopyala, şu adresi aç — video doğrudan açılır/iner (<code>safari</code> bir cihaz adı sayılır):<br>
+                            <code>https://goruntux.rgmedya.tr/api/x-video?redirect=1&amp;key=ANAHTAR&amp;dev=safari&amp;url=<i>&lt;tweet-bağlantısı&gt;</i></code></li>
+                        <li>Gönderide <b>birden çok video</b> varsa adresin sonuna <code>&amp;n=1</code> (2. video), <code>&amp;n=2</code> … ekleyerek seç (0 tabanlı).</li>
+                        <li><b>403</b> görürsen: anahtar yanlış/eksik olabilir, <b>Kestirme erişimin kapalı</b> olabilir ya da <b>3-cihaz sınırını</b> aşmış olabilirsin. Panelden (<b>Şifre değiştir → Kestirme anahtarı</b>) güncel anahtarını al; erişim/cihaz sınırı için <b>yöneticiden</b> açmasını veya cihazlarını sıfırlamasını iste.</li>
+                    </ul>
+                    </div><!-- /kv-blok xvid -->
+
+                    <div class="kv-blok" data-kv-perm="videox">
+                    <div class="kv-not" data-kv-not="videox" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg><span><b>VideoX erişimin yok.</b> Çok tweetli video raporu için yöneticinin bu erişimi açması gerekiyor.</span></div>
+                    <div style="font-weight: 800; color: #00ba7c; margin: 16px 0 6px; font-size: 12.5px; letter-spacing: .02em;">4c · VideoX (masaüstü — çok tweetli video)</div>
+                    <ul style="padding-left: 20px; margin: 0 0 6px;">
+                        <li><b>VideoX</b>, bir profildeki <b>videolu gönderileri</b> arka arkaya yakalayıp <b>tek bir video dosyasında</b> birleştirmene yarayan ayrı bir sayfadır (sağ üst <b>profil → VideoX</b> bağlantısıyla açılır).</li>
+                        <li>Yalnızca <b>masaüstü tarayıcıda</b> çalışır (mobilde desteklenmez). Başlatınca tarayıcı <b>sekme paylaşımı</b> izni ister; akış kaydedilir ve videolar sırayla alınır.</li>
+                    </ul>
+                    </div><!-- /kv-blok videox -->
+
+                    <div class="kv-dim" data-kv-dim="extension">
+                    <div style="font-weight: 800; color: #00ba7c; margin: 16px 0 6px; font-size: 12.5px; letter-spacing: .02em;">5 · Diğer web sitelerinden yakalama (sağ tık)</div>
+                    <ul style="padding-left: 20px; margin: 0 0 6px;">
+                        <li>Sosyal medya <b>dışındaki herhangi bir sayfada</b> (ör. <b>google.com</b>, haber siteleri) sayfada boş bir yere <b>sağ tıkla</b> → menüden <b>“GörüntüX: Ekran Görüntüsü Al”</b>. <i>(Sosyal medyada bu seçenek <b>çıkmaz</b> — orada yeşil “+” / tik akışını kullan.)</i></li>
+                        <li>Sayfanın üstünde <b>kırpma aracı</b> açılır: köşe/kenar tutamaçlarıyla alanı seç (kutuyu kenara dayayınca aşağı/yukarı uzar). <b>Enter</b> = ekle, <b>Esc</b> = iptal.</li>
+                        <li><b>Öğe Seç:</b> F12-vari eleman seçici — istediğin kadar bölümü <b>tıklayarak seç</b>, <b>✓ Onayla</b> dediğinde <b>tek adımda</b> rapora eklenir. <b>Devamını Al</b> ile görünenin alt/üstünü de katabilirsin.</li>
+                        <li>Aynı <b>sayfadan</b> aldığın birden çok görsel <b>tek bölümde</b> toplanır (tek başlık); sayfa <b>linki</b> en alttaki görselin altında <b>bir kez</b> görünür. Çıktı hem <b>havuza</b> hem <b>panoya</b> geçer.</li>
+                        <li>Chrome araç çubuğundaki <b>GörüntüX düğmesi</b> artık <b>her sayfada doğrudan bu panele</b> getirir.</li>
+                    </ul>
+                    </div><!-- /kv-dim extension (5) -->
+
+                    <div style="font-weight: 800; color: #1d9bf0; margin: 16px 0 6px; font-size: 12.5px; letter-spacing: .02em;">6 · Taslak Rafı (yakalamaları bekletme)</div>
+                    <div style="margin: 0 0 4px;"><b>Taslak Rafı</b>, henüz bir rapora koymadığın yakalamaları geçici olarak beklettiğin alandır (panelde <b>“Raftakiler”</b> başlığıyla görünür).</div>
+                    <ul style="padding-left: 20px; margin: 0 0 6px;">
+                        <li><b>Açık rapor yokken</b> bir şey yakalarsan içerik sessizce yeni rapor açmaz; <b>Taslak Rafı</b>'na düşer. Oradan <b>Rapor Oluştur</b>, <b>Başka Rapora Ekle</b> ya da <b>Bu Rapora Ekle</b> ile hedefi sen seçersin. <i>(Profil taraması ve Rapor'matik, hesabın adıyla doğrudan rapor oluşturmaya devam eder.)</i></li>
+                        <li><b>Açık raporu korurken rafa biriktir:</b> Editör ayarlarındaki <b>Rafa ekle</b> düğmesini açarsan, o rapor açıkken gelen <b>yeni tekil</b> sosyal yakalamalar rapora değil rafa yazılır; rapordaki mevcut içerik olduğu gibi kalır.</li>
+                        <li><b>Bölümü rafa gönder:</b> Editörde bölüm kartındaki <b>Rafa gönder</b> düğmesi → <b>Kopyala</b> (bölüm raporda kalır, bir kopyası rafa) veya <b>Taşı</b> (bölüm rapordan çıkıp rafa gider). Başlık, metin, görsel ve link <b>eksiksiz</b> korunur.</li>
+                        <li><b>Raftan rapora koy:</b> Raftaki öğeleri tek tek ya da seçip <b>toplu</b> olarak <b>sürükleyip</b> açık editörde iki bölüm arasına veya paneldeki havuza bırak. Aynı link raporda zaten varsa <b>Yine de ekle / Sadece yenileri ekle / Vazgeç</b> diye sorulur.</li>
+                        <li><b>Galeriden rafa:</b> Galeri görünümünde bir kartı/kümeyi <b>sağ tık → Rafa taşı</b> ile ya da rafın yeşil alanına <b>sürükleyerek</b> gönder.</li>
+                        <li>Raf içinde: <b>Tümü</b> ile hepsini seç, <b>Tümünü sil</b> ile boşalt, bir öğeye <b>çift tık</b> ile önizle.</li>
+                    </ul>
+
+                    <div style="font-weight: 800; color: #1d9bf0; margin: 16px 0 6px; font-size: 12.5px; letter-spacing: .02em;">7 · Rapor oluşturma (panel)</div>
+                    <ul style="padding-left: 20px; margin: 0;">
+                        <li>Yakaladıkların <b>havuzda</b> toplanır. <b>Önizle</b> ile editörü aç: metin/başlık ekle, öğeleri sırala, görselleri <b>kırp</b> ve işaretle (ok/kutu/kalem).</li>
+                        <li><b>Paylaş</b> ile <b>Word</b> veya <b>PDF</b> indir. Kaydettiğin raporlar <b>Raporlarım</b>'da 1 hafta saklanır; tekrar açıp düzenleyebilirsin.</li>
+                    </ul></div>
+          </div>
+        </section>
+        <section class="hsec" data-sec="gizlilik" hidden>
+          <div class="hcard">
+            <h2 class="hsec-h">GörüntüX Gizlilik Politikası</h2>
+            <div class="gizlilik-icerik">
+              <div class="gz-tarih">Son güncelleme: 11 Aralık 2026</div>
+              <p>GörüntüX, X (Twitter), Instagram, Facebook, TikTok ve YouTube gönderilerinin ekran görüntüsünü alıp Word raporuna dönüştüren bir tarayıcı eklentisidir. Bu politika, eklentinin hangi verileri işlediğini ve işlemediğini açıklar.</p>
+              <div class="gz-kutu"><b>Kısaca:</b> GörüntüX yalnızca <b>sizin bizzat yakalamayı seçtiğiniz</b> herkese açık gönderilerin ekran görüntülerini ve bağlantılarını işler; bunları yalnızca <b>operatörün kendi sunucusuna</b> (rapor oluşturmak için) gönderir. Üçüncü taraf izleyici, reklam veya veri satışı <b>yoktur</b>.</div>
+              <h3>Topladığımız veriler</h3>
+              <ul>
+                <li><b>Yakaladığınız içerik:</b> Yalnızca sizin eklenti üzerinden yakalamayı seçtiğiniz, herkese açık sosyal medya gönderilerinin ekran görüntüleri ve bu gönderilerin bağlantıları (URL).</li>
+                <li><b>Çalışma durumu:</b> İşlem kuyruğu, rapor taslakları ve eklenti ayarları — bunlar <b>cihazınızda yerel olarak</b> (<code>chrome.storage.local</code>) saklanır.</li>
+                <li><b>Hesap bilgileri (yalnızca giriş için):</b> Kullanıcı adınız, parolanızın <b>geri döndürülemez özeti (hash)</b> ve oturumunuzu açık tutan bir <b>oturum çerezi</b>. Bunlar yalnızca <b>erişim denetimi</b> (giriş ve yetki yönetimi) amacıyla operatörün sunucusunda tutulur. Parolanız <b>açık metin olarak asla saklanmaz</b>.</li>
+              </ul>
+              <h3>TOPLAMADIĞIMIZ veriler</h3>
+              <ul>
+                <li>Tarama geçmişiniz, ziyaret ettiğiniz siteler (yakalamadığınız sayfalar).</li>
+                <li>Başka sitelere ait şifreleriniz, çerezleriniz veya form verileriniz. (GörüntüX girişiniz için yalnızca kullanıcı adı + parola özeti + kendi oturum çerezimiz tutulur — yukarıya bakın.)</li>
+                <li>Ad, e-posta, telefon, konum gibi kişisel kimlik bilgileri.</li>
+                <li>Tuş kaydı, fare takibi veya davranışsal izleme.</li>
+              </ul>
+              <h3>Verilerin kullanımı ve paylaşımı</h3>
+              <p>Yakaladığınız ekran görüntüleri ve bağlantılar, yalnızca <b>raporun oluşturulması</b> amacıyla operatörün kendi sunucusuna (<code>goruntux.rgmedya.tr</code>) iletilir. Veriler:</p>
+              <ul>
+                <li>Üçüncü taraflarla <b>paylaşılmaz</b>.</li>
+                <li><b>Satılmaz</b> ve reklam amacıyla kullanılmaz.</li>
+                <li>Eklentinin temel işlevi (rapor üretimi) dışında hiçbir amaçla kullanılmaz.</li>
+                <li><b>Hesap bilgileriniz</b> (kullanıcı adı, parola özeti, oturum çerezi) yalnızca giriş ve yetki denetimi için kullanılır; üçüncü taraflarla paylaşılmaz, satılmaz. Oluşturduğunuz <b>raporlar/içerikler sunucuda kalıcı olarak saklanmaz</b>.</li>
+              </ul>
+              <h3>İzinler neden gerekli?</h3>
+              <ul>
+                <li><b>Ekran görüntüsü / sekme erişimi:</b> Yalnızca yakalama anında aktif sekmenin görünür alanını görüntülemek için.</li>
+                <li><b>Depolama:</b> Rapor taslaklarını ve ayarları cihazınızda tutmak için.</li>
+                <li><b>Site erişimi:</b> Gönderileri yakalayabilmek için desteklenen sosyal platformlarda ve yakalamayı başlattığınız sayfalarda çalışmak için.</li>
+              </ul>
+              <h3>Veri saklama ve silme</h3>
+              <p>Cihazınızdaki yerel veriler, eklentiyi kaldırdığınızda veya tarayıcı verilerini temizlediğinizde silinir. Sunucuya gönderilen rapor içeriklerinin silinmesi için aşağıdaki iletişim adresinden talepte bulunabilirsiniz.</p>
+              <h3>İletişim</h3>
+              <p>Sorularınız için: <a href="mailto:rg.ramazangurler@gmail.com">rg.ramazangurler@gmail.com</a></p>
+              <p style="margin-top:14px;"><a href="https://goruntux.rgmedya.tr/gizlilik" target="_blank" rel="noopener">Gizlilik politikasını ayrı sayfada aç</a></p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <div id="apToastWrap"></div>
+<script>
+  // [TOAST] orta-ust bildirim (panel/admin ile ayni gorunum)
+  function showToast(msg, tip){
+    var wrap = document.getElementById("apToastWrap"); if(!wrap) return;
+    var t = document.createElement("div");
+    t.className = "ap-toast" + (tip === "success" ? " ok" : (tip === "error" || tip === "err" ? " err" : ""));
+    t.textContent = msg; wrap.appendChild(t);
+    requestAnimationFrame(function(){ t.classList.add("show"); });
+    setTimeout(function(){ t.classList.remove("show"); setTimeout(function(){ try{ wrap.removeChild(t); }catch(e){} }, 260); }, 2600);
+  }
+  // [SEKME] sol menu -> sag icerik
+  function hSecGoster(sec){
+    var secs = document.querySelectorAll(".hsec");
+    for(var i=0;i<secs.length;i++){ secs[i].hidden = (secs[i].getAttribute("data-sec") !== sec); }
+    var btns = document.querySelectorAll(".hnav button");
+    for(var j=0;j<btns.length;j++){ btns[j].classList.toggle("active", btns[j].getAttribute("data-sec") === sec); }
+    try{ if((location.hash || "").slice(1) !== sec) history.replaceState(null, "", "#" + sec); }catch(e){}
+  }
+  (function(){
+    var btns = document.querySelectorAll(".hnav button");
+    for(var i=0;i<btns.length;i++){
+      btns[i].addEventListener("click", function(){ if(this.hidden) return; hSecGoster(this.getAttribute("data-sec")); });
+    }
+  })();
+  // [SIFRE GOSTER]
+  function gxSifreGoster(goster){
+    var ids = ["gx-sifre-eski","gx-sifre-yeni","gx-sifre-yeni2"];
+    for(var i=0;i<ids.length;i++){ var el = document.getElementById(ids[i]); if(el) el.type = goster ? "text" : "password"; }
+  }
+  // [ORTAK] POST yardimcisi (iki form da kullanir)
+  function gxPostJSON(url, body){
+    return fetch(url, { method:"POST", credentials:"same-origin", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) })
+      .then(function(res){ return res.json().then(function(data){ return { ok:res.ok, data:data }; }).catch(function(){ return { ok:res.ok, data:{} }; }); });
+  }
+  function gxMsg(id, t, tip){ var m = document.getElementById(id); if(m){ m.textContent = t; m.className = "gx-sifre-msg" + (tip ? " " + tip : ""); } return m; }
+  // [SIFRE] YALNIZ parola -> /api/auth/change-password (mevcut + yeni)
+  function gxSifreKaydet(){
+    var eski = "", yeni = "", yeni2 = "";
+    try{ eski = document.getElementById("gx-sifre-eski").value || ""; }catch(e){}
+    try{ yeni = document.getElementById("gx-sifre-yeni").value || ""; }catch(e){}
+    try{ yeni2 = document.getElementById("gx-sifre-yeni2").value || ""; }catch(e){}
+    function hata(t){ gxMsg("gx-sifre-msg", t, "err"); }
+    if(!eski){ hata("Mevcut parolanızı girin."); return; }
+    if(!yeni && !yeni2){ hata("Yeni parolanızı girin."); return; }
+    if(yeni.length < 6){ hata("Yeni parola en az 6 karakter olmalı."); return; }
+    if(yeni !== yeni2){ hata("Yeni parolalar eşleşmiyor."); return; }
+    if(yeni === eski){ hata("Yeni parola eskisinden farklı olmalı."); return; }
+    var btn = document.querySelector(".gx-sifre-ok"); if(btn) btn.disabled = true;
+    gxMsg("gx-sifre-msg", "Güncelleniyor...", "");
+    gxPostJSON("/api/auth/change-password", { old_password:eski, new_password:yeni }).then(function(r){
+      if(!(r.ok && r.data && r.data.ok)){ throw { r:r, fb:"Parola değiştirilemedi." }; }
+      gxMsg("gx-sifre-msg", "Şifreniz güncellendi.", "ok");
+      try{ document.getElementById("gx-sifre-eski").value = ""; document.getElementById("gx-sifre-yeni").value = ""; document.getElementById("gx-sifre-yeni2").value = ""; }catch(e){}
+      try{ showToast("Şifreniz güncellendi.", "success"); }catch(e){}
+      setTimeout(function(){ gxMsg("gx-sifre-msg", "", ""); }, 1800);
+      if(btn) btn.disabled = false;
+    }).catch(function(err){
+      if(err && err.r){ hata((err.r.data && err.r.data.error) ? err.r.data.error : err.fb); } else { hata("Bağlantı hatası. Lütfen tekrar deneyin."); }
+      if(btn) btn.disabled = false;
+    });
+  }
+  // [GUVENLIK SORUSU] YALNIZ guvenlik sorusu -> /api/auth/security-set (mevcut parola dogrulanir)
+  function gxGuvenlikKaydet(){
+    var eski = "", sq = "", sa = "";
+    try{ eski = document.getElementById("gx-sec-eski").value || ""; }catch(e){}
+    try{ sq = (document.getElementById("gx-sifre-soru").value || "").trim(); }catch(e){}
+    try{ sa = document.getElementById("gx-sifre-cevap").value || ""; }catch(e){}
+    function hata(t){ gxMsg("gx-sec-msg", t, "err"); }
+    if(!eski){ hata("Mevcut parolanızı girin."); return; }
+    if(!sq){ hata("Güvenlik sorusu gerekli."); return; }
+    if(sa.trim().length < 2){ hata("Güvenlik cevabı en az 2 karakter olmalı."); return; }
+    var btn = document.querySelector(".gx-sec-ok"); if(btn) btn.disabled = true;
+    gxMsg("gx-sec-msg", "Güncelleniyor...", "");
+    gxPostJSON("/api/auth/security-set", { old_password:eski, sec_q:sq, sec_a:sa }).then(function(r){
+      if(!(r.ok && r.data && r.data.ok)){ throw { r:r, fb:"Güvenlik sorusu güncellenemedi." }; }
+      gxMsg("gx-sec-msg", "Güvenlik sorusu güncellendi.", "ok");
+      try{ document.getElementById("gx-sec-eski").value = ""; document.getElementById("gx-sifre-cevap").value = ""; }catch(e){}
+      try{ showToast("Güvenlik sorusu güncellendi.", "success"); }catch(e){}
+      setTimeout(function(){ gxMsg("gx-sec-msg", "", ""); }, 1800);
+      if(btn) btn.disabled = false;
+    }).catch(function(err){
+      if(err && err.r){ hata((err.r.data && err.r.data.error) ? err.r.data.error : err.fb); } else { hata("Bağlantı hatası. Lütfen tekrar deneyin."); }
+      if(btn) btn.disabled = false;
+    });
+  }
+  // [KESTIRME] mesaj + anahtar yonetimi + cihaz listesi
+  function gxXvidMesaj(t, ok){
+    var m = document.getElementById("gx-xvid-msg");
+    if(m){ m.textContent = t; m.className = "gx-sifre-msg" + (ok === true ? " ok" : (ok === false ? " err" : "")); }
+  }
+  function gxXvidYenile(){
+    gxXvidMesaj("Anahtar oluşturuluyor...");
+    fetch("/api/auth/xvid-key/rotate", { method:"POST", credentials:"same-origin", headers:{ "Content-Type":"application/json" }, body:"{}" })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if(res.ok && res.d && res.d.ok && res.d.key){
+          try{ var xi = document.getElementById("gx-sifre-xvid"); if(xi){ xi.value = res.d.key; xi.focus(); xi.select(); } }catch(e){}
+          try{ gxXvidCihazlariDoldur([], 0, window.__gxXvidLimit || 3, !!(window.__gxUser && window.__gxUser.isAdmin)); }catch(e){}
+          gxXvidMesaj("Yeni anahtar hazır. Kestirmene yapıştır.", true);
+          try{ showToast("Kestirme anahtarı oluşturuldu.", "success"); }catch(e){}
+        } else { gxXvidMesaj((res.d && res.d.error) ? res.d.error : "Anahtar üretilemedi.", false); }
+      }).catch(function(){ gxXvidMesaj("Bağlantı hatası. Tekrar deneyin.", false); });
+  }
+  function gxXvidSil(){
+    gxXvidMesaj("Siliniyor...");
+    fetch("/api/auth/xvid-key/clear", { method:"POST", credentials:"same-origin", headers:{ "Content-Type":"application/json" }, body:"{}" })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if(res.ok && res.d && res.d.ok){
+          try{ var xi = document.getElementById("gx-sifre-xvid"); if(xi) xi.value = ""; }catch(e){}
+          try{ gxXvidCihazlariDoldur([], 0, window.__gxXvidLimit || 3, !!(window.__gxUser && window.__gxUser.isAdmin)); }catch(e){}
+          gxXvidMesaj("Anahtar silindi. Kestirme artık çalışmaz.", true);
+          try{ showToast("Kestirme anahtarı silindi.", "success"); }catch(e){}
+        } else { gxXvidMesaj((res.d && res.d.error) ? res.d.error : "Silinemedi.", false); }
+      }).catch(function(){ gxXvidMesaj("Bağlantı hatası. Tekrar deneyin.", false); });
+  }
+  function gxXvidKopya(){
+    var xi = document.getElementById("gx-sifre-xvid");
+    var val = xi ? (xi.value || "") : "";
+    if(!val){ gxXvidMesaj("Önce bir anahtar oluştur.", false); return; }
+    function tamam(){ gxXvidMesaj("Anahtar kopyalandı.", true); try{ showToast("Kopyalandı.", "success"); }catch(e){} }
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(val).then(tamam).catch(function(){
+          try{ xi.focus(); xi.select(); document.execCommand("copy"); tamam(); }catch(e2){ gxXvidMesaj("Kopyalanamadı; elle seçip kopyala.", false); }
+        });
+      } else { xi.focus(); xi.select(); document.execCommand("copy"); tamam(); }
+    }catch(e){ gxXvidMesaj("Kopyalanamadı; elle seçip kopyala.", false); }
+  }
+  function gxXvidTarih(ts){
+    if(!ts) return "";
+    try{ return new Date(ts * 1000).toLocaleString("tr-TR", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" }); }
+    catch(e){ return ""; }
+  }
+  function gxXvidCihazlariDoldur(list, count, limit, admin){
+    var box = document.getElementById("gx-xvid-cihazlar");
+    if(!box) return;
+    try{ window.__gxXvidLimit = limit || 3; }catch(e){}
+    box.innerHTML = "";
+    if(admin){
+      var na = document.createElement("div"); na.className = "gx-xvid-cihaz-bos";
+      na.textContent = "Yönetici olarak Kestirme sınırsız cihazda çalışır; cihaz listesi tutulmaz.";
+      box.appendChild(na); return;
+    }
+    list = list || [];
+    var bas = document.createElement("div"); bas.className = "gx-xvid-cihaz-bas";
+    bas.textContent = "Kullanan cihazlar — " + (count || 0) + "/" + (limit || 3);
+    box.appendChild(bas);
+    if(!list.length){
+      var bos = document.createElement("div"); bos.className = "gx-xvid-cihaz-bos";
+      bos.textContent = "Henüz cihaz yok — kestirmeyi bir cihazda kullanınca burada görünür.";
+      box.appendChild(bos); return;
+    }
+    list.forEach(function(c){
+      var row = document.createElement("div"); row.className = "gx-xvid-cihaz";
+      var ad = document.createElement("span"); ad.className = "gx-xvid-cihaz-ad"; ad.textContent = c.dev || "(bilinmeyen)"; ad.title = c.dev || "(bilinmeyen)";
+      var tar = document.createElement("span"); tar.className = "gx-xvid-cihaz-tar"; tar.textContent = gxXvidTarih(c.last_seen);
+      var sil = document.createElement("button"); sil.type = "button"; sil.className = "gx-xvid-cihaz-sil"; sil.title = "Bu cihazı kaldır"; sil.setAttribute("aria-label", "Bu cihazı kaldır");
+      sil.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M8 6V4.5h4V6M6 6l.7 10.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L14 6"/></svg>';
+      sil.addEventListener("click", function(){ gxXvidCihazSil(c.dev); });
+      row.appendChild(ad); row.appendChild(tar); row.appendChild(sil);
+      box.appendChild(row);
+    });
+  }
+  function gxXvidCihazSil(dev){
+    gxXvidMesaj("Cihaz kaldırılıyor...");
+    fetch("/api/auth/xvid-device/remove", { method:"POST", credentials:"same-origin", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ dev:dev }) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if(res.ok && res.d && res.d.ok){
+          gxXvidCihazlariDoldur(res.d.devices, res.d.count, res.d.limit, false);
+          gxXvidMesaj("Cihaz kaldırıldı.", true);
+          try{ showToast("Cihaz kaldırıldı.", "success"); }catch(e){}
+        } else { gxXvidMesaj((res.d && res.d.error) ? res.d.error : "Kaldırılamadı.", false); }
+      }).catch(function(){ gxXvidMesaj("Bağlantı hatası. Tekrar deneyin.", false); });
+  }
+  // [GATING] Kestirme sekmesini xvidOn'a gore senkron goster/gizle (titreme yok).
+  function hesapKestirmeGate(acik){
+    try{ var navK = document.getElementById("nav-kestirme"); if(navK) navK.hidden = !acik; }catch(e){}
+    if(!acik){
+      try{ var sk = document.querySelector('.hsec[data-sec="kestirme"]'); if(sk && !sk.hidden){ hSecGoster("guvenlik"); } }catch(e){}
+    }
+  }
+  // [PANELE DÖN] "Önceki sayfaya dön" davranışı: /ayarlar panelden de admin'den de açılabilir -> her zaman '/'
+  // yerine GELİNEN sayfaya dön. Sekme nav'ı replaceState kullanır (geçmişe push YOK) -> history.back() güvenle
+  // önceki SAYFAYA gider (sekme değişimine takılmaz). Güvenlik: yalnız aynı-site + /ayarlar-DIŞI referrer varsa
+  // geri git; yoksa (doğrudan açılış / dış site / geçmiş yok) panele (/) düş. href="/" JS'siz fallback kalır.
+  (function(){
+    var hb = document.getElementById("hback");
+    if(!hb) return;
+    hb.addEventListener("click", function(ev){
+      ev.preventDefault();
+      try{
+        var ref = document.referrer || "";
+        var ayniSite = ref.indexOf(location.origin) === 0;
+        var refYol = ayniSite ? ref.slice(location.origin.length).split(/[?#]/)[0] : "";
+        if(window.history.length > 1 && ayniSite && refYol !== "/ayarlar"){ window.history.back(); }
+        else{ window.location.href = "/"; }
+      }catch(e){ window.location.href = "/"; }
+    });
+  })();
+  // [KILAVUZ GATING] Kullanicinin izni OLMAYAN ozellik bolumunun ustune "erisimin yok -> yoneticiyle gorus"
+  // notu + bolum govdesini soluk goster (icerik GIZLENMEZ, gorunur-bilgi kalir). __gxUser (veya /api/auth/me)
+  // izinlerinden senkron. Per-ozellik: download/xvid/videox; eklenti temeli (1-3,5) tek genel not.
+  function gxKilavuzGate(d){
+    try{
+      var src = d || window.__gxUser || {};
+      var pr = src.perms || {};
+      var admin = !!src.isAdmin;
+      var xv = (src.xvidOn != null) ? src.xvidOn : src.xvid_enabled;
+      var have = { extension: admin || !!pr.extension, download: admin || !!pr.download, videox: admin || !!pr.videox, xvid: admin || !!xv };
+      var bloklar = document.querySelectorAll('.kv-blok[data-kv-perm]');
+      for(var i=0;i<bloklar.length;i++){
+        var b = bloklar[i];
+        var yok = !have[b.getAttribute('data-kv-perm')];
+        b.classList.toggle('kv-yok', yok);
+        var not = b.querySelector('.kv-not'); if(not){ not.hidden = !yok; }
+      }
+      var extYok = !have.extension;
+      var genel = document.querySelector('.kv-not[data-kv-not="extension"]'); if(genel){ genel.hidden = !extYok; }
+      var dimler = document.querySelectorAll('.kv-dim[data-kv-dim="extension"]');
+      for(var k=0;k<dimler.length;k++){ dimler[k].classList.toggle('kv-yok', extYok); }
+    }catch(e){}
+  }
+  // [ILK GORUNUM] senkron __gxUser gate + hash'e gore baslangic sekmesi
+  (function(){
+    var on = !!(window.__gxUser && window.__gxUser.xvidOn);
+    hesapKestirmeGate(on);
+    try{ gxKilavuzGate(); }catch(e){}
+    var gecerli = { guvenlik:1, kestirme:1, kilavuz:1, gizlilik:1 };
+    var h = (location.hash || "").slice(1);
+    var baslangic = gecerli[h] ? h : "guvenlik";
+    if(baslangic === "kestirme" && !on) baslangic = "guvenlik";
+    hSecGoster(baslangic);
+  })();
+  // [DOLDUR] /api/auth/me ile alanlari + cihaz listesini + gating'i tazele (otorite)
+  function hesapDoldur(d){
+    if(!d || !d.loggedIn) return;
+    hesapKestirmeGate(!!d.xvid_enabled);
+    try{ gxKilavuzGate(d); }catch(e){}   // [KILAVUZ GATING] /api/auth/me otoritesiyle tazele (canli izin degisimi)
+    try{ document.getElementById("gx-sifre-soru").value = d.sec_q || ""; }catch(e){}
+    try{ document.getElementById("gx-sifre-xvid").value = d.xvid_key || ""; }catch(e){}
+    try{ gxXvidCihazlariDoldur(d.xvid_devices, d.xvid_dev_count, d.xvid_dev_limit, !!d.isAdmin); }catch(e){}
+  }
+  try{
+    fetch("/api/auth/me", { credentials:"same-origin" }).then(function(r){ return r.json(); }).then(hesapDoldur).catch(function(){});
+  }catch(e){}
+  // [KILIT CANLI] Bagimsiz /ayarlar sayfasi panel gibi ~4sn auth yoklar: hesap kilitlenirse (admin) VEYA
+  // oturum biterse HEMEN reload -> sunucu gate kilitte LOCKED_PAGE, oturumsuzda login servis eder (hemen kilitlenir).
+  // [SÜRÜM TOAST] Yüklü kod sürümü (window.__gxAppBuild) ile sunucunun CANLI app_build'i farklıysa -> yeni
+  // sürüm deploy edilmiş -> "Yeni sürüm hazır — yenileyin" toast'ı (tıkla=reload). Panel/admin ile aynı fikir.
+  var __gxSurumToastGosterildi = false;
+  function gxSurumKontrol(canli){
+    try{
+      var taban = (window.__gxAppBuild || "").toString();
+      canli = (canli || "").toString();
+      if(!taban || !canli || canli === taban || __gxSurumToastGosterildi){ return; }
+      __gxSurumToastGosterildi = true;
+      var t = document.createElement("div");
+      t.id = "gx-surum-toast"; t.title = "Tıkla: tam yenile (yeni kodu yükler)";
+      t.innerHTML = "<span style=\"font-size:15px;line-height:1\">↻</span> Yeni sürüm hazır — yenileyin";
+      t.style.cssText = "position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 14px);transform:translateX(-50%);z-index:6001;background:#1d9bf0;color:#fff;border-radius:999px;padding:9px 18px;font:700 13px system-ui,-apple-system,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:7px;";
+      t.onclick = function(){ try{ location.reload(); }catch(e){} };
+      document.body.appendChild(t);
+    }catch(e){}
+  }
+  (function(){
+    setInterval(function(){
+      try{
+        fetch("/api/auth/me", { credentials:"same-origin" }).then(function(r){
+          if(r.status === 401){ location.reload(); return; }   // oturum tamamen bitti -> login
+          return r.json().then(function(d){
+            // /api/auth/me PUBLIC: kilitte 200 + locked:true doner (403 degil). locked VEYA oturum-kaybi -> reload
+            // -> sunucu gate kilitte LOCKED_PAGE, oturumsuzda login servis eder (hemen kilitlenir).
+            if(d && (d.locked || !d.loggedIn)){ location.reload(); return; }
+            gxSurumKontrol(d && d.app_build);   // yeni sürüm deploy -> toast
+          }).catch(function(){});
+        }).catch(function(){});
+      }catch(e){}
+    }, 4000);
+  })();
+  // hash degisirse (ileri/geri) sekmeyi guncelle
+  window.addEventListener("hashchange", function(){
+    var h = (location.hash || "").slice(1);
+    var gecerli = { guvenlik:1, kestirme:1, kilavuz:1, gizlilik:1 };
+    if(gecerli[h]){ var navK = document.getElementById("nav-kestirme"); if(h === "kestirme" && navK && navK.hidden) return; hSecGoster(h); }
+  });
+</script>
+</body>
+</html>

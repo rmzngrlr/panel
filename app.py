@@ -259,6 +259,14 @@ def _xvid_reset_devices(username):
         _auth_db().commit()
 
 
+def _xvid_remove_device(username, dev):
+    # [KESTIRME CIHAZ] kullanici kendi tek bir cihazini listeden kaldirir (self-servis); slot bosalir.
+    dev = _xvid_norm_dev(dev)
+    with _AUTH_LOCK:
+        _auth_db().execute("DELETE FROM xvid_devices WHERE username=? AND dev=?", (username, dev))
+        _auth_db().commit()
+
+
 def _auth_verify(username, password):
     r = _auth_get_user(username)
     if not r:
@@ -499,6 +507,7 @@ LOCKED_PAGE = _asset_oku("pages/locked.html")
 PENDING_PAGE = _asset_oku("pages/beklemede.html")
 PORTAL_PAGE = _asset_oku("pages/portal.html")
 ADMIN_PAGE = _asset_oku("pages/admin.html")
+AYARLAR_PAGE = _asset_oku("pages/ayarlar.html")
 _ERISIM_YOK_SABLON = _asset_oku("pages/erisim-yok.html")
 
 
@@ -687,6 +696,28 @@ def admin_page():
     return Response(html, mimetype="text/html; charset=utf-8")
 
 
+@app.route("/ayarlar", methods=["GET"])
+def ayarlar_page():
+    # [ORTAK AYARLAR] Tek merkezi hesap ayarlari: sifre + guvenlik sorusu (SSO ile panel+goruntux+canli-yayin
+    # hepsini kapsar) + Kestirme anahtari + GoruntuX Kilavuz/Gizlilik. __gxUser: senkron gate + Kilavuz izin kapisi.
+    row = _auth_current()
+    ud = _auth_user_dict(row) if row else None
+    gxu = {
+        "isAdmin": bool(ud and ud["is_admin"]),
+        "perms": {
+            "extension": bool(ud and ud["perms"]["extension"]),
+            "download": bool(ud and ud["perms"]["download"]),
+            "videox": bool(ud and ud["perms"]["videox"]),
+        },
+        "xvidOn": bool(ud and (ud["xvid_enabled"] or ud["is_admin"])),
+    }
+    enjekte = ("<script>window.__gxUser=" + json.dumps(gxu, ensure_ascii=False)
+               + ";window.__gxXvidLimit=" + json.dumps(_XVID_CIHAZ_LIMIT)
+               + ";window.__gxAppBuild=" + json.dumps(PANEL_SURUM) + ";</script></head>")
+    html = AYARLAR_PAGE.replace("</head>", enjekte, 1)
+    return Response(html, mimetype="text/html; charset=utf-8")
+
+
 # ------------------------------- AUTH UCLARI -------------------------------
 @app.route("/api/auth/register", methods=["POST"])
 def api_auth_register():
@@ -770,6 +801,11 @@ def api_auth_me():
         "sec_q": _row_val(r, "sec_q", "") or "",
         "has_sec": bool(_row_val(r, "sec_a_hash", "")),
         "xvid_enabled": bool(_row_val(r, "xvid_enabled", 0)) or bool(r["is_admin"]),
+        # [KESTIRME ANAHTARI] ortak /ayarlar Kestirme sekmesi icin: sahibine kendi anahtari + cihaz listesi
+        "xvid_key": _row_val(r, "xvid_key", "") or "",
+        "xvid_dev_count": _xvid_device_count(r["username"]),
+        "xvid_dev_limit": _XVID_CIHAZ_LIMIT,
+        "xvid_devices": _xvid_device_list(r["username"]),
     })
     return jsonify(out)
 
@@ -855,6 +891,47 @@ def api_auth_security_set():
         return jsonify({"ok": False, "error": "Güncellenemedi, tekrar deneyin."}), 500
     _auth_touch(u)
     return jsonify({"ok": True})
+
+
+@app.route("/api/auth/xvid-key/rotate", methods=["POST"])
+def api_auth_xvid_key_rotate():
+    # [KESTIRME ANAHTARI] Oturumlu: kullanici KENDI kestirme anahtarini uretir/yeniler (eskisi aninda gecersiz).
+    r = _auth_current()
+    if not r:
+        return jsonify({"ok": False, "error": "Oturum bulunamadı, lütfen tekrar giriş yapın."}), 401
+    try:
+        key = _auth_set_xvid_key(r["username"])
+    except Exception:
+        return jsonify({"ok": False, "error": "Anahtar üretilemedi, tekrar deneyin."}), 500
+    return jsonify({"ok": True, "key": key})
+
+
+@app.route("/api/auth/xvid-key/clear", methods=["POST"])
+def api_auth_xvid_key_clear():
+    # [KESTIRME ANAHTARI] Oturumlu: kullanici kendi kestirme anahtarini siler (kestirmesi calismaz olur).
+    r = _auth_current()
+    if not r:
+        return jsonify({"ok": False, "error": "Oturum bulunamadı, lütfen tekrar giriş yapın."}), 401
+    try:
+        _auth_clear_xvid_key(r["username"])
+    except Exception:
+        return jsonify({"ok": False, "error": "Silinemedi, tekrar deneyin."}), 500
+    return jsonify({"ok": True})
+
+
+@app.route("/api/auth/xvid-device/remove", methods=["POST"])
+def api_auth_xvid_device_remove():
+    # [KESTIRME CIHAZ] Oturumlu: kullanici KENDI kayitli cihazlarindan birini kaldirir (o slot serbest kalir).
+    r = _auth_current()
+    if not r:
+        return jsonify({"ok": False, "error": "Oturum bulunamadı, lütfen tekrar giriş yapın."}), 401
+    d = request.get_json(silent=True) or {}
+    dev = str(d.get("dev") or "")
+    if not dev.strip():
+        return jsonify({"ok": False, "error": "Cihaz belirtilmedi."}), 400
+    _xvid_remove_device(r["username"], dev)
+    return jsonify({"ok": True, "devices": _xvid_device_list(r["username"]),
+                    "count": _xvid_device_count(r["username"]), "limit": _XVID_CIHAZ_LIMIT})
 
 
 # ------------------------------- ADMIN UCLARI -------------------------------
