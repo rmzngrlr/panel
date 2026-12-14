@@ -6,7 +6,7 @@
 # sorusu, tek-cihaz oturumu, cihaz limiti, kilit/onay, idempotent admin tohumu) + MERKEZI
 # kullanici deposu (panel.db) + YENI 'p_cy' izni (Canli Yayin kullanma) + paylasilan JWT cerezi.
 #
-# SSO: giris sonrasi ".rgmedya.tr" alanina imzali httponly JWT cerezi (rg_sso) yazilir. JWT
+# SSO: giris sonrasi ".rgmedya.tr" alanina imzali httponly JWT cerezi (sso_session) yazilir. JWT
 # { sub=kullanici, jti=oturum-token } tasir; GoruntuX + Canli Yayin bu cerezi YEREL dogrular
 # (paylasilan SSO_SECRET), canli kilit/izin icin panel /api/auth/me yoklar. Oturum/tek-cihaz/
 # iptal durumu SQLite sessions tablosunda (jti) -> JWT yalnizca imzali tasima zarfi.
@@ -428,7 +428,7 @@ def _cookie_kw():
 
 
 def _auth_set_cookie(resp, username, jti):
-    # .rgmedya.tr alanina imzali JWT cerezi (rg_sso) yaz -> tum alt alanlar okur.
+    # .rgmedya.tr alanina imzali JWT cerezi (sso_session) yaz -> tum alt alanlar okur.
     try:
         kw = _cookie_kw()
         kw["max_age"] = SSO_MAXAGE
@@ -460,7 +460,7 @@ def _cookie_jti():
 
 
 def _auth_current():
-    # rg_sso JWT cerezinden gecerli kullaniciyi (sqlite Row) cozer; yoksa None.
+    # sso_session JWT cerezinden gecerli kullaniciyi (sqlite Row) cozer; yoksa None.
     return _auth_session_user(_cookie_jti())
 
 

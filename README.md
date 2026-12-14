@@ -9,19 +9,19 @@ Kullanıcı burada bir kez giriş yapar; GörüntüX ve Canlı Yayın'a **ikinci
 ```
 rgmedya.tr ──(redirect)──▶ panel.rgmedya.tr
                                │  /login  (TEK giriş — merkezî kullanıcı DB)
-                               ▼  başarı → .rgmedya.tr alanına imzalı JWT çerezi (rg_sso)
+                               ▼  başarı → .rgmedya.tr alanına imzalı JWT çerezi (sso_session)
                           Portal: [GörüntüX] [Canlı Yayın]  (+[Hesabını Bil] yalnız admin)
                                │ tıkla
           ┌────────────────────┼─────────────────────┐
           ▼                    ▼                      ▼
  goruntux.rgmedya.tr   canliyayin.rgmedya.tr    hesabinibil.rgmedya.tr
- (rg_sso doğrula,      (rg_sso doğrula,          (kendi girişi — SSO dışı)
+ (sso_session doğrula,      (sso_session doğrula,          (kendi girişi — SSO dışı)
   login YOK)           login YOK)
 ```
 
 - **Kimlik otoritesi:** panel. Kullanıcı deposu MERKEZÎ (`panel.db`, SQLite), **GörüntüX auth'u baz alır**
   (werkzeug hash, güvenlik sorusu kurtarma, tek-cihaz oturumu, cihaz limiti, kilit/onay, idempotent admin tohumu).
-- **SSO mekanizması:** giriş sonrası `.rgmedya.tr` alanına kapsamlı **httponly JWT çerezi** (`rg_sso`, HS256,
+- **SSO mekanizması:** giriş sonrası `.rgmedya.tr` alanına kapsamlı **httponly JWT çerezi** (`sso_session`, HS256,
   paylaşılan `SSO_SECRET`). Üç servis de aynı anahtarı kullanır. JWT kimliği taşır; izin/kilit CANLI kontrol
   (panel `/api/me`) ile doğrulanır → kilit/onay/izin değişimi anında etkili.
 - **Birleşik admin:** `panel.rgmedya.tr/admin` — kullanıcı listesi + izin toggle'ları
@@ -58,8 +58,8 @@ cp .env.example .env    # ADMIN_SIFRE + SSO_SECRET doldur; SSO_DOMAIN BOŞ bıra
 ## Fazlar
 - [x] **Faz 1 — altyapı (sunucu):** subdomain + tünel + redirect + paylaşılan secret _(kullanıcı tarafı)_
 - [ ] **Faz 2 — panel servisi:** auth çekirdeği + JWT + login + /api/me + portal + birleşik admin _(bu repo)_
-- [ ] **Faz 3 — GörüntüX:** `rg_sso` doğrula, kendi /login + /admin'i panele yönlendir
-- [ ] **Faz 4 — Canlı Yayın:** backend `rg_sso` doğrula, frontend login + admin sekmeleri kalk
+- [ ] **Faz 3 — GörüntüX:** `sso_session` doğrula, kendi /login + /admin'i panele yönlendir
+- [ ] **Faz 4 — Canlı Yayın:** backend `sso_session` doğrula, frontend login + admin sekmeleri kalk
 - [ ] **Faz 5 — kullanıcı birleştirme + uçtan uca test** (GörüntüX DB tohum; yalnız Canlı Yayın'da olanlar tek-sefer sıfırlar)
 
 ## Açık karar
