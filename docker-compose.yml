@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  panel:
+    build: .
+    container_name: panel_sunucu
+    # [AUTH] .env -> konteyner ortami: ADMIN_SIFRE (rgurler tohumu), SSO_SECRET (paylasilan imza),
+    # SSO_DOMAIN, portal URL'leri, CF_TUNNEL_TOKEN.
+    env_file:
+      - .env
+    # [AUTH] Merkezi SQLite kullanici/oturum DB'si KALICI volume'de. Olmazsa her rebuild hesaplari SILER.
+    volumes:
+      - panel_data:/data
+    # Host port eslemesi YOK -> IP'den disari acilmaz; cloudflared ic agdan panel:3021'e erisir.
+    restart: always
+
+  # Cloudflare Tunnel: https://panel.rgmedya.tr -> panel:3021 (ayni compose agi).
+  # Token .env'de CF_TUNNEL_TOKEN (gizli, commit edilmez). goruntux + "Hesabini Bil" ile ayni yontem.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: panel_tunnel
+    command: tunnel --no-autoupdate run --token ${CF_TUNNEL_TOKEN}
+    restart: unless-stopped
+    depends_on:
+      - panel
+
+# [AUTH] Kalici adli volume: merkezi kullanici/oturum SQLite DB'si (panel_data -> /data).
+volumes:
+  panel_data:

@@ -1,0 +1,995 @@
+# -*- coding: utf-8 -*-
+# =====================================================================================
+# RG Medya Panel — Tek Giris (SSO) Portali
+# -------------------------------------------------------------------------------------
+# Kimlik otoritesi. Auth cekirdegi GoruntuX'ten BIREBIR aktarildi (werkzeug hash, guvenlik
+# sorusu, tek-cihaz oturumu, cihaz limiti, kilit/onay, idempotent admin tohumu) + MERKEZI
+# kullanici deposu (panel.db) + YENI 'p_cy' izni (Canli Yayin kullanma) + paylasilan JWT cerezi.
+#
+# SSO: giris sonrasi ".rgmedya.tr" alanina imzali httponly JWT cerezi (rg_sso) yazilir. JWT
+# { sub=kullanici, jti=oturum-token } tasir; GoruntuX + Canli Yayin bu cerezi YEREL dogrular
+# (paylasilan SSO_SECRET), canli kilit/izin icin panel /api/auth/me yoklar. Oturum/tek-cihaz/
+# iptal durumu SQLite sessions tablosunda (jti) -> JWT yalnizca imzali tasima zarfi.
+# =====================================================================================
+import os
+import re
+import time
+import json
+import secrets
+import hashlib
+import threading
+import sqlite3
+
+import jwt as _pyjwt
+from flask import Flask, request, jsonify, Response
+from werkzeug.security import generate_password_hash, check_password_hash
+
+import config
+
+app = Flask(__name__)
+
+# ---- SSO imza anahtari: uretimde ZORUNLU. Bos ise dev-fallback uret + uyar (her restart'ta
+#      oturumlar duser; uretimde ASLA bos birakma -> .env SSO_SECRET). ----
+SSO_SECRET = config.SSO_SECRET
+if not SSO_SECRET:
+    SSO_SECRET = secrets.token_urlsafe(48)
+    print("[panel] UYARI: SSO_SECRET tanimli DEGIL -> gecici dev anahtari uretildi. "
+          "Uretimde .env'e SABIT SSO_SECRET yaz (yoksa her restart oturumlari duser + apps dogrulayamaz).", flush=True)
+
+GX_ADMIN_KULLANICI = config.ADMIN_KULLANICI
+SSO_COOKIE = config.SSO_COOKIE
+SSO_DOMAIN = config.SSO_DOMAIN
+SSO_MAXAGE = config.SSO_MAXAGE
+JWT_ALG = config.JWT_ALG
+GX_AUTH_ZORUNLU = config.AUTH_ZORUNLU
+
+# ---- Asset yukleyici ----
+_ASSET_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+
+
+def _asset_oku(rel):
+    with open(os.path.join(_ASSET_DIR, rel), "r", encoding="utf-8") as f:
+        return f.read()
+
+
+# =====================================================================================
+#                                  AUTH CEKIRDEGI
+#          (GoruntuX app.py'den aktarildi; farklar: p_cy kolonu + JWT cerez + config)
+# =====================================================================================
+_AUTH_LOCK = threading.RLock()
+_AUTH_DB = None
+
+
+def _auth_db():
+    global _AUTH_DB
+    if _AUTH_DB is None:
+        try:
+            os.makedirs(config.DATA_DIR, exist_ok=True)
+        except Exception as e:
+            print(f"[auth] veri dizini olusturulamadi ({config.DATA_DIR}): {e}", flush=True)
+        _AUTH_DB = sqlite3.connect(config.DB_YOL, check_same_thread=False)
+        _AUTH_DB.row_factory = sqlite3.Row
+        try:
+            _AUTH_DB.execute("PRAGMA journal_mode=WAL")
+        except Exception:
+            pass
+    return _AUTH_DB
+
+
+def _auth_db_init():
+    with _AUTH_LOCK:
+        db = _auth_db()
+        db.execute("""CREATE TABLE IF NOT EXISTS users(
+            username TEXT PRIMARY KEY, pass_hash TEXT, is_admin INTEGER DEFAULT 0,
+            p_ext INTEGER DEFAULT 0, p_dl INTEGER DEFAULT 0, p_vx INTEGER DEFAULT 0,
+            created REAL, last_seen REAL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS sessions(
+            token TEXT PRIMARY KEY, username TEXT, created REAL, last_seen REAL, ua TEXT)""")
+        # GoruntuX ile AYNI goc kolonlari (seed uyumu) + YENI p_cy (Canli Yayin kullanma izni).
+        for _es_tanim in ("locked INTEGER DEFAULT 0", "ext_version TEXT", "ext_seen REAL",
+                          "sec_q TEXT", "sec_a_hash TEXT", "xvid_key TEXT",
+                          "xvid_enabled INTEGER DEFAULT 0", "approved INTEGER DEFAULT 1",
+                          "p_cy INTEGER DEFAULT 0"):
+            try:
+                db.execute("ALTER TABLE users ADD COLUMN " + _es_tanim)
+            except Exception:
+                pass
+        db.execute("""CREATE TABLE IF NOT EXISTS xvid_devices(
+            username TEXT, dev TEXT, first_seen REAL, last_seen REAL, cnt INTEGER DEFAULT 0,
+            PRIMARY KEY(username, dev))""")
+        db.commit()
+
+
+def _row_locked(row):
+    try:
+        return bool(row["locked"])
+    except Exception:
+        return False
+
+
+def _row_approved(row):
+    try:
+        v = row["approved"]
+        return True if v is None else bool(v)
+    except Exception:
+        return True
+
+
+def _auth_ad_gecerli(u):
+    u = (u or "").strip().lower()
+    return bool(re.fullmatch(r"[a-z0-9_.-]{3,32}", u)), u
+
+
+def _row_val(row, key, default=None):
+    try:
+        v = row[key]
+        return default if v is None else v
+    except Exception:
+        return default
+
+
+def _auth_user_dict(row):
+    if not row:
+        return None
+    return {
+        "username": row["username"], "is_admin": bool(row["is_admin"]),
+        "perms": {"extension": bool(row["p_ext"]), "download": bool(row["p_dl"]),
+                  "videox": bool(row["p_vx"]), "canliyayin": bool(_row_val(row, "p_cy", 0))},
+        "locked": _row_locked(row),
+        "approved": _row_approved(row),
+        "ext_version": _row_val(row, "ext_version", ""),
+        "ext_seen": _row_val(row, "ext_seen", None),
+        "xvid_enabled": bool(_row_val(row, "xvid_enabled", 0)),
+        "has_xvid_key": bool(_row_val(row, "xvid_key", "")),
+        "created": row["created"], "last_seen": row["last_seen"],
+    }
+
+
+def _auth_get_user(username):
+    with _AUTH_LOCK:
+        return _auth_db().execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+
+
+def _auth_create_user(username, password, is_admin=False, perms=(0, 0, 0), approved=True, canliyayin=False):
+    now = time.time()
+    with _AUTH_LOCK:
+        _auth_db().execute(
+            "INSERT INTO users(username,pass_hash,is_admin,p_ext,p_dl,p_vx,created,last_seen,approved,p_cy) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (username, generate_password_hash(password), 1 if is_admin else 0,
+             perms[0], perms[1], perms[2], now, now, 1 if approved else 0, 1 if canliyayin else 0))
+        _auth_db().commit()
+
+
+def _auth_set_password(username, new_password):
+    with _AUTH_LOCK:
+        _auth_db().execute("UPDATE users SET pass_hash=? WHERE username=?",
+                           (generate_password_hash(new_password), username))
+        _auth_db().commit()
+
+
+def _auth_norm_cevap(a):
+    return " ".join(str(a or "").strip().lower().split())
+
+
+def _auth_set_security(username, soru, cevap):
+    soru = str(soru or "").strip()[:200]
+    cv = _auth_norm_cevap(cevap)
+    h = generate_password_hash(cv) if cv else ""
+    with _AUTH_LOCK:
+        _auth_db().execute("UPDATE users SET sec_q=?, sec_a_hash=? WHERE username=?", (soru, h, username))
+        _auth_db().commit()
+
+
+def _auth_get_security_q(username):
+    r = _auth_get_user(username)
+    if not r:
+        return ""
+    return _row_val(r, "sec_q", "") or ""
+
+
+def _auth_verify_security(username, cevap):
+    r = _auth_get_user(username)
+    if not r:
+        return False
+    h = _row_val(r, "sec_a_hash", "") or ""
+    if not h:
+        return False
+    try:
+        return check_password_hash(h, _auth_norm_cevap(cevap))
+    except Exception:
+        return False
+
+
+# -------- Kestirme (iOS video indirme) anahtari + cihaz limiti (GoruntuX ile ayni; merkezi tutulur) --------
+def _auth_get_xvid_key(username):
+    r = _auth_get_user(username)
+    if not r:
+        return ""
+    return _row_val(r, "xvid_key", "") or ""
+
+
+def _auth_set_xvid_key(username):
+    key = secrets.token_urlsafe(24)
+    with _AUTH_LOCK:
+        _auth_db().execute("UPDATE users SET xvid_key=? WHERE username=?", (key, username))
+        _auth_db().execute("DELETE FROM xvid_devices WHERE username=?", (username,))
+        _auth_db().commit()
+    return key
+
+
+def _auth_clear_xvid_key(username):
+    with _AUTH_LOCK:
+        _auth_db().execute("UPDATE users SET xvid_key='' WHERE username=?", (username,))
+        _auth_db().execute("DELETE FROM xvid_devices WHERE username=?", (username,))
+        _auth_db().commit()
+
+
+def _auth_set_xvid_enabled(username, enabled):
+    with _AUTH_LOCK:
+        _auth_db().execute("UPDATE users SET xvid_enabled=? WHERE username=?",
+                           (1 if enabled else 0, username))
+        _auth_db().commit()
+
+
+_XVID_CIHAZ_LIMIT = 3
+
+
+def _xvid_norm_dev(dev):
+    d = " ".join(str(dev or "").strip().split())[:60]
+    return d or "(bilinmeyen)"
+
+
+def _xvid_device_count(username):
+    with _AUTH_LOCK:
+        r = _auth_db().execute("SELECT COUNT(*) AS n FROM xvid_devices WHERE username=?", (username,)).fetchone()
+    return (r["n"] if r else 0) or 0
+
+
+def _xvid_device_list(username):
+    with _AUTH_LOCK:
+        rows = _auth_db().execute(
+            "SELECT dev,last_seen,cnt FROM xvid_devices WHERE username=? ORDER BY last_seen DESC", (username,)).fetchall()
+    return [{"dev": r["dev"], "last_seen": r["last_seen"], "cnt": r["cnt"]} for r in rows]
+
+
+def _xvid_reset_devices(username):
+    with _AUTH_LOCK:
+        _auth_db().execute("DELETE FROM xvid_devices WHERE username=?", (username,))
+        _auth_db().commit()
+
+
+def _auth_verify(username, password):
+    r = _auth_get_user(username)
+    if not r:
+        return False
+    try:
+        return check_password_hash(r["pass_hash"], password)
+    except Exception:
+        return False
+
+
+def _auth_touch(username):
+    try:
+        with _AUTH_LOCK:
+            _auth_db().execute("UPDATE users SET last_seen=? WHERE username=?", (time.time(), username))
+            _auth_db().commit()
+    except Exception:
+        pass
+
+
+def _auth_set_perms(username, extension, download, videox):
+    # indirme + videox eklentiye BAGLI (eklenti kapaliyken ikisi de zorla kapali) — GoruntuX kurali.
+    if not extension:
+        download = False
+        videox = False
+    with _AUTH_LOCK:
+        _auth_db().execute("UPDATE users SET p_ext=?, p_dl=?, p_vx=? WHERE username=?",
+                           (1 if extension else 0, 1 if download else 0, 1 if videox else 0, username))
+        _auth_db().commit()
+
+
+def _auth_set_cy(username, enabled):
+    # [YENI] Canli Yayin kullanma izni (p_cy) — bagimsiz toggle. Kapali -> kullanici Canli Yayin'da
+    # kilit/erisim-yok ekrani gorur (enforcement Canli Yayin tarafinda; panel yalniz izni tutar).
+    with _AUTH_LOCK:
+        _auth_db().execute("UPDATE users SET p_cy=? WHERE username=?", (1 if enabled else 0, username))
+        _auth_db().commit()
+
+
+def _auth_list_users():
+    with _AUTH_LOCK:
+        rows = _auth_db().execute("SELECT * FROM users ORDER BY created ASC").fetchall()
+    out = []
+    for r in rows:
+        d = _auth_user_dict(r)
+        d["xvid_dev_count"] = _xvid_device_count(r["username"])
+        d["xvid_dev_limit"] = _XVID_CIHAZ_LIMIT
+        d["xvid_devices"] = _xvid_device_list(r["username"])
+        out.append(d)
+    return out
+
+
+def _auth_delete_user(username):
+    with _AUTH_LOCK:
+        _auth_db().execute("DELETE FROM sessions WHERE username=?", (username,))
+        _auth_db().execute("DELETE FROM users WHERE username=?", (username,))
+        _auth_db().commit()
+
+
+def _auth_set_locked(username, locked):
+    with _AUTH_LOCK:
+        _auth_db().execute("UPDATE users SET locked=? WHERE username=?", (1 if locked else 0, username))
+        _auth_db().commit()
+
+
+def _auth_set_approved(username, approved):
+    with _AUTH_LOCK:
+        _auth_db().execute("UPDATE users SET approved=? WHERE username=?", (1 if approved else 0, username))
+        _auth_db().commit()
+
+
+def _auth_new_session(username, ua=""):
+    tok = secrets.token_urlsafe(32)
+    now = time.time()
+    with _AUTH_LOCK:
+        _auth_db().execute("INSERT INTO sessions(token,username,created,last_seen,ua) VALUES(?,?,?,?,?)",
+                           (tok, username, now, now, (ua or "")[:200]))
+        # [TEK CIHAZ] rgurler (admin) HARIC: yeni oturum digerlerini duser (son giris kazanir).
+        if username != GX_ADMIN_KULLANICI:
+            _auth_db().execute("DELETE FROM sessions WHERE username=? AND token!=?", (username, tok))
+        _auth_db().commit()
+    return tok
+
+
+def _auth_session_user(token):
+    if not token:
+        return None
+    with _AUTH_LOCK:
+        s = _auth_db().execute("SELECT username FROM sessions WHERE token=?", (token,)).fetchone()
+        if not s:
+            return None
+        u = _auth_db().execute("SELECT * FROM users WHERE username=?", (s["username"],)).fetchone()
+    return u
+
+
+def _auth_delete_session(token):
+    if not token:
+        return
+    with _AUTH_LOCK:
+        _auth_db().execute("DELETE FROM sessions WHERE token=?", (token,))
+        _auth_db().commit()
+
+
+def _auth_delete_all_sessions(username):
+    try:
+        with _AUTH_LOCK:
+            _auth_db().execute("DELETE FROM sessions WHERE username=?", (username,))
+            _auth_db().commit()
+    except Exception:
+        pass
+
+
+# [GUVENLIK SORUSU] forgot/reset brute-force korumasi (bellek-ici; -w1).
+_FORGOT_DENEME = {}
+_FORGOT_LIMIT = 5
+_FORGOT_PENCERE = 900.0
+
+
+def _forgot_rate_limited(username):
+    now = time.time()
+    with _AUTH_LOCK:
+        lst = [t for t in _FORGOT_DENEME.get(username, []) if now - t < _FORGOT_PENCERE]
+        _FORGOT_DENEME[username] = lst
+        return len(lst) >= _FORGOT_LIMIT
+
+
+def _forgot_rate_register(username):
+    with _AUTH_LOCK:
+        _FORGOT_DENEME.setdefault(username, []).append(time.time())
+
+
+def _forgot_rate_clear(username):
+    with _AUTH_LOCK:
+        _FORGOT_DENEME.pop(username, None)
+
+
+# ------------------------------- JWT + CEREZ (SSO) -------------------------------
+def _jwt_encode(username, jti):
+    now = int(time.time())
+    return _pyjwt.encode({"sub": username, "jti": jti, "iat": now, "exp": now + SSO_MAXAGE},
+                         SSO_SECRET, algorithm=JWT_ALG)
+
+
+def _jwt_decode(token):
+    try:
+        return _pyjwt.decode(token, SSO_SECRET, algorithms=[JWT_ALG])
+    except Exception:
+        return None
+
+
+def _auth_secure_req():
+    # Cloudflare arkasinda request.is_secure yanlis olabilir -> X-Forwarded-Proto bak.
+    try:
+        xf = (request.headers.get("X-Forwarded-Proto") or "").lower()
+        if xf:
+            return "https" in xf
+        return bool(request.is_secure)
+    except Exception:
+        return False
+
+
+def _cookie_kw():
+    sec = _auth_secure_req()
+    kw = dict(httponly=True, secure=sec, samesite=("None" if sec else "Lax"), path="/")
+    if SSO_DOMAIN:
+        kw["domain"] = SSO_DOMAIN
+    return kw
+
+
+def _auth_set_cookie(resp, username, jti):
+    # .rgmedya.tr alanina imzali JWT cerezi (rg_sso) yaz -> tum alt alanlar okur.
+    try:
+        kw = _cookie_kw()
+        kw["max_age"] = SSO_MAXAGE
+        resp.set_cookie(SSO_COOKIE, _jwt_encode(username, jti), **kw)
+    except Exception:
+        pass
+    return resp
+
+
+def _auth_clear_cookie(resp):
+    try:
+        kw = _cookie_kw()
+        kw["max_age"] = 0
+        resp.set_cookie(SSO_COOKIE, "", **kw)
+    except Exception:
+        pass
+    return resp
+
+
+def _cookie_jti():
+    try:
+        raw = request.cookies.get(SSO_COOKIE)
+    except Exception:
+        raw = None
+    if not raw:
+        return None
+    claims = _jwt_decode(raw)
+    return claims.get("jti") if claims else None
+
+
+def _auth_current():
+    # rg_sso JWT cerezinden gecerli kullaniciyi (sqlite Row) cozer; yoksa None.
+    return _auth_session_user(_cookie_jti())
+
+
+def _auth_bootstrap_admin():
+    # rgurler admin: ilk kurulum ADMIN_SIFRE ile olustur; sonraki acilislar admin+izin garanti (PAROLA KORUNUR).
+    # Acil sifirlama: .env ADMIN_SIFRE_RESET=1 (+ADMIN_SIFRE) -> parola zorla cekilir.
+    sifre = os.environ.get("ADMIN_SIFRE")
+    sifirla = str(os.environ.get("ADMIN_SIFRE_RESET", "")).strip().lower() in ("1", "true", "yes", "evet", "on", "zorla")
+    try:
+        r = _auth_get_user(GX_ADMIN_KULLANICI)
+        if not r:
+            if sifre:
+                _auth_create_user(GX_ADMIN_KULLANICI, sifre, is_admin=True, perms=(1, 1, 1), canliyayin=True)
+                print("[auth] admin hesabi (rgurler) olusturuldu (ADMIN_SIFRE).", flush=True)
+            else:
+                print("[auth] UYARI: rgurler yok ve ADMIN_SIFRE tanimli degil -> admin kurulamadi.", flush=True)
+        else:
+            with _AUTH_LOCK:
+                _auth_db().execute(
+                    "UPDATE users SET is_admin=1, p_ext=1, p_dl=1, p_vx=1, p_cy=1, approved=1 WHERE username=?",
+                    (GX_ADMIN_KULLANICI,))
+                if sifre and sifirla:
+                    _auth_db().execute("UPDATE users SET pass_hash=? WHERE username=?",
+                                       (generate_password_hash(sifre), GX_ADMIN_KULLANICI))
+                    print("[auth] admin parolasi ADMIN_SIFRE_RESET ile SIFIRLANDI (bayragi .env'den kaldirin).", flush=True)
+                _auth_db().commit()
+    except Exception as e:
+        print(f"[auth] admin bootstrap hatasi: {e}", flush=True)
+
+
+# =====================================================================================
+#                                  SAYFALAR + SURUM
+# =====================================================================================
+LOGIN_PAGE = _asset_oku("pages/login.html")
+LOCKED_PAGE = _asset_oku("pages/locked.html")
+PENDING_PAGE = _asset_oku("pages/beklemede.html")
+PORTAL_PAGE = _asset_oku("pages/portal.html")
+ADMIN_PAGE = _asset_oku("pages/admin.html")
+_ERISIM_YOK_SABLON = _asset_oku("pages/erisim-yok.html")
+
+
+def _erisim_yok_sayfa(baslik, aciklama, badge="Erişim yok"):
+    h = _ERISIM_YOK_SABLON
+    h = h.replace("__BADGE__", badge)
+    h = h.replace("__BASLIK__", baslik)
+    h = h.replace("__ACIKLAMA__", aciklama)
+    return h
+
+
+def _panel_surum_hesapla():
+    # Basit surum damgasi (deploy sonrasi "yeni surum" toast'i icin ileride). app.py + pages hash'i.
+    h = hashlib.sha256()
+    try:
+        with open(os.path.abspath(__file__), "rb") as f:
+            h.update(f.read())
+        pdir = os.path.join(_ASSET_DIR, "pages")
+        for ad in sorted(os.listdir(pdir)):
+            with open(os.path.join(pdir, ad), "rb") as f:
+                h.update(f.read())
+    except Exception:
+        pass
+    return h.hexdigest()[:10]
+
+
+PANEL_SURUM = _panel_surum_hesapla()
+
+
+# =====================================================================================
+#                                  GATE + BASLATMA
+# =====================================================================================
+_AUTH_PUBLIC_TAM = {
+    "/login", "/api/auth/login", "/api/auth/register", "/api/auth/me", "/api/auth/exists",
+    "/api/auth/logout", "/api/auth/forgot/question", "/api/auth/forgot/reset",
+    "/saglik", "/favicon.ico",
+}
+
+
+def _auth_public_path(p):
+    if p in _AUTH_PUBLIC_TAM:
+        return True
+    if p.endswith((".js", ".css", ".png", ".ico", ".webmanifest", ".svg", ".woff", ".woff2", ".ttf")):
+        return True
+    return False
+
+
+def _auth_login_redirect():
+    rr = Response(status=302)
+    rr.headers["Location"] = "/login"
+    return rr
+
+
+@app.before_request
+def _auth_gate():
+    if not GX_AUTH_ZORUNLU:
+        return None
+    try:
+        p = request.path or "/"
+    except Exception:
+        return None
+    if request.method == "OPTIONS":
+        return None
+    if _auth_public_path(p):
+        return None
+    user = _auth_current()
+    # Admin sayfasi + admin uclari -> admin SART (kilitli ise de reddet).
+    if p == "/admin" or p.startswith("/api/admin/"):
+        if not user:
+            return _auth_login_redirect() if p == "/admin" else (jsonify({"error": "giris gerekli"}), 401)
+        if _row_locked(user):
+            if p.startswith("/api/"):
+                return jsonify({"error": "Hesabınız kilitli.", "locked": True, "loggedIn": True}), 403
+            return Response(LOCKED_PAGE, mimetype="text/html")
+        if not user["is_admin"]:
+            if p.startswith("/api/"):
+                return (jsonify({"error": "Yetkisiz"}), 403)
+            return Response(_erisim_yok_sayfa(
+                "Bu sayfaya erişim izniniz yok.",
+                "Yönetim paneline yalnızca yöneticiler erişebilir.",
+                "Yetkisiz erişim"
+            ), mimetype="text/html", status=403)
+        return None
+    if user:
+        if _row_locked(user):
+            if p.startswith("/api/"):
+                return jsonify({"error": "Hesabınız kilitli.", "locked": True, "loggedIn": True}), 403
+            return Response(LOCKED_PAGE, mimetype="text/html")
+        if not user["is_admin"] and not _row_approved(user):
+            if p.startswith("/api/"):
+                return jsonify({"error": "Hesabınız onay bekliyor.", "pending": True, "loggedIn": True}), 403
+            return Response(PENDING_PAGE, mimetype="text/html")
+        return None
+    if p.startswith("/api/"):
+        return jsonify({"error": "giris gerekli", "loggedIn": False}), 401
+    return _auth_login_redirect()
+
+
+try:
+    _auth_db_init()
+    _auth_bootstrap_admin()
+except Exception as _auth_e:
+    print(f"[auth] baslatma hatasi: {_auth_e}", flush=True)
+
+
+@app.after_request
+def _add_header(response):
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "-1"
+    # [SSO CORS] Apps (goruntux/canliyayin alt alanlari) panel /api/auth/me'yi credentials ile yoklar.
+    # Yalniz bilinen rgmedya.tr alt alanlarina + localhost'a izin (Origin yansit + credentials).
+    try:
+        origin = request.headers.get("Origin") or ""
+        if origin and _cors_izinli(origin):
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Access-Control-Allow-Credentials"] = "true"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+            v = response.headers.get("Vary")
+            response.headers["Vary"] = (v + ", Origin") if v else "Origin"
+    except Exception:
+        pass
+    return response
+
+
+def _cors_izinli(origin):
+    o = origin.lower()
+    if o.endswith(".rgmedya.tr") or o == "https://rgmedya.tr":
+        return True
+    if "://localhost" in o or "://127.0.0.1" in o:
+        return True
+    return False
+
+
+# =====================================================================================
+#                                     ROUTES
+# =====================================================================================
+@app.route("/saglik", methods=["GET"])
+def saglik():
+    return jsonify({"ok": True, "servis": "panel", "surum": PANEL_SURUM})
+
+
+@app.route("/favicon.ico", methods=["GET"])
+def favicon():
+    return ("", 204)
+
+
+@app.route("/login", methods=["GET"])
+def login_page():
+    return Response(LOGIN_PAGE, mimetype="text/html; charset=utf-8")
+
+
+@app.route("/", methods=["GET"])
+def index():
+    # Portal: giris sonrasi uygulama listesi. (Gate girissizi /login'e atar.)
+    row = _auth_current()
+    ud = _auth_user_dict(row) if row else None
+    kartlar = []
+    for a in config.UYGULAMALAR:
+        gate = a.get("gate", "all")
+        gorunur, kilitli = True, False
+        if gate == "admin":
+            gorunur = bool(ud and ud["is_admin"])
+        elif gate.startswith("perm:"):
+            kolon = gate.split(":", 1)[1]            # ornek p_cy
+            izinli = bool(ud and _row_val(row, kolon, 0)) or bool(ud and ud["is_admin"])
+            kilitli = not izinli                      # kart gorunur ama izin yoksa kilit rozeti
+        if gorunur:
+            kartlar.append({"ad": a["ad"], "url": a["url"], "aciklama": a.get("aciklama", ""), "kilitli": kilitli})
+    veri = {
+        "username": (ud["username"] if ud else ""),
+        "isAdmin": bool(ud and ud["is_admin"]),
+        "apps": kartlar,
+        "build": PANEL_SURUM,
+    }
+    html = PORTAL_PAGE.replace("</head>",
+                               "<script>window.__panel=" + json.dumps(veri, ensure_ascii=False) + ";</script></head>", 1)
+    return Response(html, mimetype="text/html; charset=utf-8")
+
+
+@app.route("/admin", methods=["GET"])
+def admin_page():
+    html = ADMIN_PAGE.replace("</head>",
+                              "<script>window.__gxAppBuild=" + json.dumps(PANEL_SURUM) + ";</script></head>", 1)
+    return Response(html, mimetype="text/html; charset=utf-8")
+
+
+# ------------------------------- AUTH UCLARI -------------------------------
+@app.route("/api/auth/register", methods=["POST"])
+def api_auth_register():
+    d = request.get_json(silent=True) or {}
+    ok, u = _auth_ad_gecerli(d.get("username"))
+    pw = str(d.get("password") or "")
+    if not ok:
+        return jsonify({"ok": False, "error": "Kullanıcı adı 3-32 karakter olmalı (harf, rakam, . _ -)."}), 400
+    if len(pw) < 6:
+        return jsonify({"ok": False, "error": "Parola en az 6 karakter olmalı."}), 400
+    sec_q = str(d.get("sec_q") or "").strip()
+    sec_a = str(d.get("sec_a") or "")
+    if not sec_q:
+        return jsonify({"ok": False, "error": "Güvenlik sorusu gerekli."}), 400
+    if len(_auth_norm_cevap(sec_a)) < 2:
+        return jsonify({"ok": False, "error": "Güvenlik cevabı en az 2 karakter olmalı."}), 400
+    if u == GX_ADMIN_KULLANICI or _auth_get_user(u):
+        return jsonify({"ok": False, "error": "Bu kullanıcı adı alınmış."}), 409
+    try:
+        # default-deny + ONAY BEKLIYOR (admin onaylayana dek portal yok; izinleri admin verir).
+        _auth_create_user(u, pw, is_admin=False, perms=(0, 0, 0), approved=False, canliyayin=False)
+    except Exception:
+        return jsonify({"ok": False, "error": "Kayıt başarısız (kullanıcı adı alınmış olabilir)."}), 409
+    try:
+        _auth_set_security(u, sec_q, sec_a)
+    except Exception:
+        pass
+    tok = _auth_new_session(u, request.headers.get("User-Agent", ""))
+    _auth_touch(u)
+    return _auth_set_cookie(jsonify({"ok": True, "username": u}), u, tok)
+
+
+@app.route("/api/auth/login", methods=["POST"])
+def api_auth_login():
+    d = request.get_json(silent=True) or {}
+    _, u = _auth_ad_gecerli(d.get("username"))
+    pw = str(d.get("password") or "")
+    if not _auth_verify(u, pw):
+        return jsonify({"ok": False, "error": "Kullanıcı adı veya parola hatalı."}), 401
+    tok = _auth_new_session(u, request.headers.get("User-Agent", ""))
+    _auth_touch(u)
+    _kilitli = _row_locked(_auth_get_user(u))
+    return _auth_set_cookie(jsonify({"ok": True, "username": u, "locked": _kilitli}), u, tok)
+
+
+@app.route("/api/auth/exists", methods=["GET"])
+def api_auth_exists():
+    ok, u = _auth_ad_gecerli(request.args.get("username"))
+    var = False
+    if ok:
+        try:
+            var = _auth_get_user(u) is not None
+        except Exception:
+            var = False
+    rezerve = (u == GX_ADMIN_KULLANICI)
+    return jsonify({"ok": True, "valid": ok, "exists": var, "reserved": rezerve})
+
+
+@app.route("/api/auth/logout", methods=["POST"])
+def api_auth_logout():
+    _auth_delete_session(_cookie_jti())
+    return _auth_clear_cookie(jsonify({"ok": True}))
+
+
+@app.route("/api/auth/me", methods=["GET"])
+def api_auth_me():
+    r = _auth_current()
+    out = {"app_build": PANEL_SURUM}
+    if not r:
+        out["loggedIn"] = False
+        return jsonify(out)
+    _auth_touch(r["username"])
+    out.update({
+        "loggedIn": True,
+        "username": r["username"],
+        "isAdmin": bool(r["is_admin"]),
+        "locked": _row_locked(r),
+        "approved": _row_approved(r) or bool(r["is_admin"]),
+        "perms": {"extension": bool(r["p_ext"]), "download": bool(r["p_dl"]),
+                  "videox": bool(r["p_vx"]), "canliyayin": bool(_row_val(r, "p_cy", 0)) or bool(r["is_admin"])},
+        "sec_q": _row_val(r, "sec_q", "") or "",
+        "has_sec": bool(_row_val(r, "sec_a_hash", "")),
+        "xvid_enabled": bool(_row_val(r, "xvid_enabled", 0)) or bool(r["is_admin"]),
+    })
+    return jsonify(out)
+
+
+@app.route("/api/auth/change-password", methods=["POST"])
+def api_auth_change_password():
+    r = _auth_current()
+    if not r:
+        return jsonify({"ok": False, "error": "Oturum bulunamadı, lütfen tekrar giriş yapın."}), 401
+    d = request.get_json(silent=True) or {}
+    eski = str(d.get("old_password") or "")
+    yeni = str(d.get("new_password") or "")
+    u = r["username"]
+    if not _auth_verify(u, eski):
+        return jsonify({"ok": False, "error": "Mevcut parola hatalı."}), 403
+    if len(yeni) < 6:
+        return jsonify({"ok": False, "error": "Yeni parola en az 6 karakter olmalı."}), 400
+    if yeni == eski:
+        return jsonify({"ok": False, "error": "Yeni parola eskisinden farklı olmalı."}), 400
+    try:
+        _auth_set_password(u, yeni)
+    except Exception:
+        return jsonify({"ok": False, "error": "Parola güncellenemedi, tekrar deneyin."}), 500
+    _auth_touch(u)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/auth/forgot/question", methods=["POST"])
+def api_auth_forgot_question():
+    d = request.get_json(silent=True) or {}
+    _, u = _auth_ad_gecerli(d.get("username"))
+    if u == GX_ADMIN_KULLANICI:
+        return jsonify({"ok": False, "error": "Bu hesapta güvenlik sorusu tanımlı değil."}), 404
+    q = _auth_get_security_q(u)
+    if not q:
+        return jsonify({"ok": False, "error": "Bu hesapta güvenlik sorusu tanımlı değil. Lütfen yönetici ile iletişime geçin."}), 404
+    return jsonify({"ok": True, "question": q})
+
+
+@app.route("/api/auth/forgot/reset", methods=["POST"])
+def api_auth_forgot_reset():
+    d = request.get_json(silent=True) or {}
+    _, u = _auth_ad_gecerli(d.get("username"))
+    cevap = str(d.get("answer") or "")
+    yeni = str(d.get("new_password") or "")
+    if u == GX_ADMIN_KULLANICI:
+        return jsonify({"ok": False, "error": "Bu hesap için bu yol kapalı."}), 403
+    if _forgot_rate_limited(u):
+        return jsonify({"ok": False, "error": "Çok fazla deneme. Lütfen biraz sonra tekrar deneyin."}), 429
+    if not _auth_verify_security(u, cevap):
+        _forgot_rate_register(u)
+        return jsonify({"ok": False, "error": "Güvenlik cevabı hatalı."}), 403
+    if len(yeni) < 6:
+        return jsonify({"ok": False, "error": "Yeni parola en az 6 karakter olmalı."}), 400
+    try:
+        _auth_set_password(u, yeni)
+        _auth_delete_all_sessions(u)
+    except Exception:
+        return jsonify({"ok": False, "error": "Parola sıfırlanamadı, tekrar deneyin."}), 500
+    _forgot_rate_clear(u)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/auth/security-set", methods=["POST"])
+def api_auth_security_set():
+    r = _auth_current()
+    if not r:
+        return jsonify({"ok": False, "error": "Oturum bulunamadı, lütfen tekrar giriş yapın."}), 401
+    d = request.get_json(silent=True) or {}
+    eski = str(d.get("old_password") or "")
+    sec_q = str(d.get("sec_q") or "").strip()
+    sec_a = str(d.get("sec_a") or "")
+    u = r["username"]
+    if not _auth_verify(u, eski):
+        return jsonify({"ok": False, "error": "Mevcut parola hatalı."}), 403
+    if not sec_q:
+        return jsonify({"ok": False, "error": "Güvenlik sorusu gerekli."}), 400
+    if len(_auth_norm_cevap(sec_a)) < 2:
+        return jsonify({"ok": False, "error": "Güvenlik cevabı en az 2 karakter olmalı."}), 400
+    try:
+        _auth_set_security(u, sec_q, sec_a)
+    except Exception:
+        return jsonify({"ok": False, "error": "Güncellenemedi, tekrar deneyin."}), 500
+    _auth_touch(u)
+    return jsonify({"ok": True})
+
+
+# ------------------------------- ADMIN UCLARI -------------------------------
+def _admin_guard():
+    u = _auth_current()
+    if not u or not u["is_admin"]:
+        return None
+    return u
+
+
+@app.route("/api/admin/users", methods=["GET"])
+def api_admin_users():
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    return jsonify({"ok": True, "users": _auth_list_users(), "now": time.time(), "app_build": PANEL_SURUM})
+
+
+@app.route("/api/admin/users/perms", methods=["POST"])
+def api_admin_perms():
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    d = request.get_json(silent=True) or {}
+    _, target = _auth_ad_gecerli(d.get("username"))
+    if not _auth_get_user(target):
+        return jsonify({"ok": False, "error": "Kullanıcı yok."}), 404
+    if target == GX_ADMIN_KULLANICI:
+        return jsonify({"ok": False, "error": "Admin izinleri değiştirilemez."}), 400
+    _auth_set_perms(target, bool(d.get("extension")), bool(d.get("download")), bool(d.get("videox")))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/users/cy", methods=["POST"])
+def api_admin_cy():
+    # [YENI] Canli Yayin kullanma izni ac/kapat.
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    d = request.get_json(silent=True) or {}
+    _, target = _auth_ad_gecerli(d.get("username"))
+    if not _auth_get_user(target):
+        return jsonify({"ok": False, "error": "Kullanıcı yok."}), 404
+    if target == GX_ADMIN_KULLANICI:
+        return jsonify({"ok": False, "error": "Admin daima erişimli."}), 400
+    _auth_set_cy(target, bool(d.get("enabled")))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/users/xvid", methods=["POST"])
+def api_admin_xvid():
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    d = request.get_json(silent=True) or {}
+    _, target = _auth_ad_gecerli(d.get("username"))
+    if not _auth_get_user(target):
+        return jsonify({"ok": False, "error": "Kullanıcı yok."}), 404
+    if target == GX_ADMIN_KULLANICI:
+        return jsonify({"ok": False, "error": "Admin kestirmesi daima açık."}), 400
+    _auth_set_xvid_enabled(target, bool(d.get("enabled")))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/users/xvid-reset", methods=["POST"])
+def api_admin_xvid_reset():
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    d = request.get_json(silent=True) or {}
+    _, target = _auth_ad_gecerli(d.get("username"))
+    if not _auth_get_user(target):
+        return jsonify({"ok": False, "error": "Kullanıcı yok."}), 404
+    _xvid_reset_devices(target)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/users/lock", methods=["POST"])
+def api_admin_lock():
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    d = request.get_json(silent=True) or {}
+    _, target = _auth_ad_gecerli(d.get("username"))
+    if not _auth_get_user(target):
+        return jsonify({"ok": False, "error": "Kullanıcı yok."}), 404
+    if target == GX_ADMIN_KULLANICI:
+        return jsonify({"ok": False, "error": "Admin kilitlenemez."}), 400
+    _auth_set_locked(target, bool(d.get("locked")))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/users/approve", methods=["POST"])
+def api_admin_approve():
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    d = request.get_json(silent=True) or {}
+    _, target = _auth_ad_gecerli(d.get("username"))
+    if not _auth_get_user(target):
+        return jsonify({"ok": False, "error": "Kullanıcı yok."}), 404
+    if target == GX_ADMIN_KULLANICI:
+        return jsonify({"ok": False, "error": "Admin daima onaylı."}), 400
+    _auth_set_approved(target, bool(d.get("approved")))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/users/create", methods=["POST"])
+def api_admin_create():
+    # [YENI] Admin dogrudan kullanici ekler (onayli, istege gore izinlerle). Canli Yayin "admin ekler" modeline uyar.
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    d = request.get_json(silent=True) or {}
+    ok, u = _auth_ad_gecerli(d.get("username"))
+    pw = str(d.get("password") or "")
+    if not ok:
+        return jsonify({"ok": False, "error": "Kullanıcı adı 3-32 karakter olmalı (harf, rakam, . _ -)."}), 400
+    if len(pw) < 6:
+        return jsonify({"ok": False, "error": "Parola en az 6 karakter olmalı."}), 400
+    if u == GX_ADMIN_KULLANICI or _auth_get_user(u):
+        return jsonify({"ok": False, "error": "Bu kullanıcı adı alınmış."}), 409
+    try:
+        _auth_create_user(u, pw, is_admin=False,
+                          perms=(1 if d.get("extension") else 0, 1 if d.get("download") else 0, 1 if d.get("videox") else 0),
+                          approved=True, canliyayin=bool(d.get("canliyayin")))
+    except Exception:
+        return jsonify({"ok": False, "error": "Oluşturulamadı."}), 500
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/users/delete", methods=["POST"])
+def api_admin_delete():
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    d = request.get_json(silent=True) or {}
+    _, target = _auth_ad_gecerli(d.get("username"))
+    if target == GX_ADMIN_KULLANICI:
+        return jsonify({"ok": False, "error": "Admin silinemez."}), 400
+    _auth_delete_user(target)
+    return jsonify({"ok": True})
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PANEL_PORT", "3021"))
+    app.run(host="127.0.0.1", port=port, debug=False, threaded=True)

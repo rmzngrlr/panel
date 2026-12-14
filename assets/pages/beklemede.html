@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Onay bekleniyor</title>
+<style>
+  *{ box-sizing:border-box; }
+  /* height:100% KALDIRILDI: mobil hayalet-scroll (login/locked ile ayni kok; bkz [[login-mobil-hayalet-scroll]]). */
+  html{ background-color:#15202b; }
+  body{
+    margin:0; min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:22px; text-align:center; color:#ffffff;
+    padding:28px max(18px, env(safe-area-inset-left)) 28px max(18px, env(safe-area-inset-right));
+    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background-color:#15202b;
+    background-image:
+      radial-gradient(1100px 760px at 12% -12%, rgba(29,155,240,0.14) 0%, transparent 60%),
+      radial-gradient(900px 640px at 100% 0%, rgba(29,155,240,0.07) 0%, transparent 55%),
+      linear-gradient(180deg, #15202b 0%, #0e1621 100%);
+    background-attachment:fixed; background-repeat:no-repeat;
+  }
+  .logo{ width:76px; height:76px; display:block; filter:drop-shadow(0 8px 24px rgba(29,155,240,0.35)); }
+  h1{ margin:0; font-size:clamp(2rem, 8vw, 2.6rem); font-weight:800; letter-spacing:-0.025em; }
+  .lock{ display:flex; flex-direction:column; align-items:center; gap:14px; max-width:470px; }
+  .badge{ display:inline-flex; align-items:center; gap:9px; padding:9px 16px; border-radius:99px;
+          background:rgba(29,155,240,0.14); border:1px solid rgba(29,155,240,0.42); color:#4fb0f5;
+          font-weight:700; font-size:14px; letter-spacing:.01em; }
+  .badge svg{ width:17px; height:17px; }
+  .info{ margin:0; font-size:19px; font-weight:800; color:#ffffff; }
+  .sub{ margin:0; font-size:14px; color:#8899a6; }
+  .cikis{ margin-top:6px; padding:12px 24px; border-radius:12px; border:1px solid #38444d;
+          background:rgba(255,255,255,0.05); color:#ffffff; font-weight:600; font-size:14px;
+          font-family:inherit; cursor:pointer; transition:background .15s ease; }
+  .cikis:hover{ background:rgba(255,255,255,0.1); }
+</style>
+</head>
+<body>
+  <div class="lock">
+    <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Hesabın onay bekliyor</div>
+    <p class="info">Aramıza hoş geldin! 👋</p>
+    <p class="sub">Hesabın başarıyla oluşturuldu. Paneli kullanabilmen için hesabının yönetici tarafından onaylanması gerekiyor.</p>
+    <p class="sub">Yöneticin hesabını etkinleştirip erişim izinlerini tanımladığında bu sayfa kendiliğinden panele dönecek — bu ekranı açık bırakman yeterli. Onay genellikle kısa sürer; dilersen daha sonra tekrar giriş yapabilirsin.</p>
+    <button type="button" class="cikis" onclick="_cikisYap()">Çıkış yap</button>
+  </div>
+<script>
+  function _cikisYap(){ fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"}).then(function(){ location.replace("/login"); }).catch(function(){ location.replace("/login"); }); }
+  // Onay CANLI: ~4sn /api/auth/me yokla. approved=true olunca (veya oturum dususe) reload -> gate panele/login'e atar.
+  // Pending kosulu: loggedIn && approved===false. Bu bozulunca (onaylandi / cikis) reload.
+  function _onayYokla(){ fetch("/api/auth/me",{credentials:"same-origin"}).then(function(r){ return r.json(); }).then(function(d){ if(!(d && d.loggedIn && d.approved===false)){ location.reload(); } }).catch(function(){}); }
+  setInterval(_onayYokla, 4000);
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Yerel test kullanici/oturum DB'si — ASLA commit edilmez
+_data/
+*.db
+*.db-wal
+*.db-shm
+
+# Gizli ortam dosyasi (ADMIN_SIFRE, SSO_SECRET, CF_TUNNEL_TOKEN)
+.env
+
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Loglar / gecici
+*.log

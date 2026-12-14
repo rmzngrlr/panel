@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Giriş</title>
+<style>
+  :root{
+    /* RG Medya teması (X gece paleti) — DAİMA dark. */
+    --fg: #ffffff;
+    --muted: #8899a6;
+    --card-bg: #192734;
+    --card-bd: #38444d;
+    --card-sh: 0 10px 40px -12px rgba(0,0,0,0.6);
+    --input-bg: #15202b;
+    --input-bd: #38444d;
+    --btn-bg: #1d9bf0;
+    --btn-bg-hover: #1a8cd8;
+    --btn-fg: #ffffff;
+    --accent: #1d9bf0;
+    --ring: rgba(29,155,240,0.55);
+    --radius: 0.75rem;
+    color-scheme: dark;
+  }
+  *{ box-sizing:border-box; }
+  /* height:100% KALDIRILDI: mobilde gövdeyi buyuk-viewport yuksekligine zorlayip hayalet scroll yaratiyordu. Govde min-height:100dvh ile dinamik viewport'u doldurur; html'e taban rengi dvh desteksiz eski tarayici icin. */
+  html{ background-color:#15202b; }
+  body{
+    margin:0; min-height:100dvh; display:flex; align-items:center; justify-content:center;
+    padding:24px max(16px, env(safe-area-inset-left)) 24px max(16px, env(safe-area-inset-right));
+    color:var(--fg);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background-color: #15202b;
+    background-image:
+      radial-gradient(1100px 760px at 12% -12%, rgba(29,155,240,0.12) 0%, transparent 60%),
+      radial-gradient(900px 640px at 100% 0%, rgba(29,155,240,0.07) 0%, transparent 55%),
+      linear-gradient(180deg, #15202b 0%, #0e1621 100%);
+    background-attachment: fixed; background-repeat:no-repeat;
+  }
+  .wrap{ width:100%; max-width:560px; }
+  .head{ text-align:center; margin-bottom:32px; }
+  .head h1{ margin:0 0 8px; font-size:clamp(1.9rem, 7vw, 2.25rem); font-weight:800; letter-spacing:-0.025em; color:var(--fg); }
+  .head p{ margin:0; color:var(--muted); font-size:1rem; }
+  .card{
+    background:var(--card-bg); border:1px solid var(--card-bd); box-shadow:var(--card-sh);
+    border-radius:16px; padding:24px;
+  }
+  .err{ display:flex; align-items:center; gap:8px; padding:12px; margin-bottom:16px;
+        background:hsl(0 84% 60% / 0.12); color:hsl(0 90% 76%); border-radius:12px; font-size:14px; }
+  .err svg{ flex:none; }
+  .step{ display:flex; flex-direction:column; gap:16px; }
+  label{ font-size:13.5px; font-weight:600; color:var(--muted); margin-bottom:-8px; }
+  input{
+    width:100%; padding:13px 16px; border-radius:var(--radius); border:1px solid var(--input-bd);
+    background:var(--input-bg); color:var(--fg); font-size:16px; transition:box-shadow .12s, border-color .12s;
+  }
+  input::placeholder{ color:hsl(215 20% 55%); }
+  input:focus{ outline:none; border-color:transparent; box-shadow:0 0 0 2px var(--ring); }
+  .pwrap{ position:relative; }
+  .pwrap input{ padding-right:48px; }
+  .eye{ position:absolute; right:6px; top:50%; transform:translateY(-50%); width:38px; height:38px;
+        border:0; background:transparent; color:var(--muted); cursor:pointer; border-radius:10px;
+        display:flex; align-items:center; justify-content:center; }
+  .eye:hover{ color:var(--fg); }
+  .btn{
+    width:100%; padding:14px; border:0; border-radius:var(--radius); cursor:pointer;
+    background:var(--btn-bg); color:var(--btn-fg); font-size:16px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; gap:8px; transition:opacity .12s, transform .05s;
+  }
+  .btn:hover{ opacity:.9; }
+  .btn:active{ transform:scale(.995); }
+  .btn:disabled{ opacity:.5; cursor:default; }
+  .who{ display:flex; align-items:center; gap:12px; }
+  .iconbtn{ width:36px; height:36px; border:0; background:transparent; color:var(--muted); cursor:pointer;
+            border-radius:50%; display:flex; align-items:center; justify-content:center; flex:none; }
+  .iconbtn:hover{ background:hsla(0,0%,100%,0.06); color:var(--fg); }
+  .avatar{ width:40px; height:40px; border-radius:50%; flex:none; display:flex; align-items:center;
+           justify-content:center; font-weight:700; font-size:16px; color:var(--btn-fg); background:var(--btn-bg); }
+  .who .uname{ font-weight:700; font-size:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hint{ font-size:12px; color:var(--muted); margin-top:-8px; }
+  .foot{ text-align:center; margin:24px 0 0; color:var(--muted); font-size:14px; }
+  .foot a{ color:var(--accent); font-weight:600; text-decoration:none; cursor:pointer; }
+  .foot a:hover{ text-decoration:underline; }
+  .secblk{ display:flex; flex-direction:column; gap:16px; }
+  .fq{ color:var(--fg); font-weight:600; font-size:15px; margin-top:-8px; line-height:1.4; }
+  .forgot{ text-align:center; margin-top:4px; }
+  .forgot a{ color:var(--accent); font-weight:600; font-size:13.5px; text-decoration:none; cursor:pointer; }
+  .forgot a:hover{ text-decoration:underline; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <p id="sub">Devam etmek için giriş yapın.</p>
+    </div>
+    <div class="card">
+      <div id="err" class="err" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="errtx"></span>
+      </div>
+
+      <form id="step1" class="step">
+        <label for="u">Kullanıcı Adı</label>
+        <input id="u" name="username" placeholder="Kullanıcı adınız" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+        <button class="btn" type="submit">
+          <span id="s1btn">Devam</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </form>
+
+      <form id="step2" class="step" hidden>
+        <div class="who">
+          <button class="iconbtn" type="button" id="back" aria-label="Geri">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <div class="avatar" id="av">?</div>
+          <div class="uname" id="uname"></div>
+        </div>
+        <label for="p">Parola</label>
+        <div class="pwrap">
+          <input id="p" name="password" type="password" placeholder="••••••" autocomplete="current-password" required>
+          <button class="eye" type="button" id="eye" aria-label="Parolayı göster">
+            <svg id="eyeicon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div id="phint" class="hint" hidden>En az 6 karakter.</div>
+        <div id="regSec" class="secblk" hidden>
+          <label for="rq">Güvenlik Sorusu</label>
+          <input id="rq" placeholder="Örn: İlk evcil hayvanınızın adı?" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <label for="ra">Güvenlik Cevabı</label>
+          <input id="ra" placeholder="Cevabınız" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <div class="hint">Şifrenizi unutursanız bu soruyla kurtarırsınız. Soruya veya cevaba gizli bilgi yazmayın.</div>
+        </div>
+        <button class="btn" type="submit"><span id="s2btn">Giriş Yap</span></button>
+        <div id="forgotWrap" class="forgot"><a id="forgotLink">Şifremi unuttum?</a></div>
+      </form>
+
+      <form id="stepF" class="step" hidden>
+        <div class="who">
+          <button class="iconbtn" type="button" id="fback" aria-label="Geri">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <div class="avatar" id="fav">?</div>
+          <div class="uname" id="funame"></div>
+        </div>
+        <label>Güvenlik Sorusu</label>
+        <div id="fq" class="fq"></div>
+        <label for="fa">Cevabınız</label>
+        <input id="fa" placeholder="Güvenlik cevabı" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <label for="fp">Yeni Parola</label>
+        <input id="fp" type="password" placeholder="••••••" autocomplete="new-password">
+        <label for="fp2">Yeni Parola (tekrar)</label>
+        <input id="fp2" type="password" placeholder="••••••" autocomplete="new-password">
+        <div class="hint">En az 6 karakter.</div>
+        <button class="btn" type="submit"><span id="fbtn">Parolamı Sıfırla</span></button>
+      </form>
+    </div>
+    <p class="foot" id="foot">Hesabınız yok mu? <a id="toggle">Kayıt Ol</a></p>
+  </div>
+<script>
+(function(){
+  var mode = "login";        // login | register
+  var el = function(id){ return document.getElementById(id); };
+  var errBox = el("err"), errTx = el("errtx");
+  var step1 = el("step1"), step2 = el("step2"), stepF = el("stepF");
+  var uInput = el("u"), pInput = el("p");
+  var foot = el("foot"), toggle = el("toggle");
+  var busy = false, fbusy = false;
+
+  function hata(msg){ if(!msg){ errBox.hidden = true; return; } errTx.textContent = msg; errBox.hidden = false; }
+
+  function modDegis(m){
+    mode = m;
+    hata("");
+    el("sub").textContent = (m === "login") ? "Panele erişmek için giriş yapın." : "Yeni hesap oluşturun.";
+    el("s2btn").textContent = (m === "login") ? "Giriş Yap" : "Kayıt Ol";
+    el("phint").hidden = (m === "login");
+    el("regSec").hidden = (m !== "register");      // [GUVENLIK SORUSU] yalniz kayitta soru+cevap alanlari
+    el("forgotWrap").hidden = (m !== "login");      // "Sifremi unuttum" yalniz giriste
+    pInput.setAttribute("autocomplete", (m === "login") ? "current-password" : "new-password");
+    foot.innerHTML = (m === "login")
+      ? "Hesabınız yok mu? <a id=\"toggle\">Kayıt Ol</a>"
+      : "Zaten hesabınız var mı? <a id=\"toggle\">Giriş Yap</a>";
+    el("toggle").onclick = function(){ modDegis(m === "login" ? "register" : "login"); };
+    adim(1);
+  }
+
+  function adim(n){
+    hata("");
+    if(n === 1){
+      step2.hidden = true; step1.hidden = false; foot.hidden = false;
+      setTimeout(function(){ try{ uInput.focus(); }catch(e){} }, 20);
+    } else {
+      var u = uInput.value.trim();
+      el("uname").textContent = u;
+      el("av").textContent = (u.charAt(0) || "?").toUpperCase();
+      step1.hidden = true; step2.hidden = false; foot.hidden = true;
+      pInput.value = "";
+      setTimeout(function(){ try{ pInput.focus(); }catch(e){} }, 20);
+    }
+  }
+
+  // Zaten girişliyse panele gönder.
+  try{ fetch("/api/auth/me",{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(d){ if(d && d.loggedIn){ try{var _o=document.getElementById("gx-acil");if(_o)_o.style.display="flex";}catch(e){} location.replace("/"); } }).catch(function(){}); }catch(e){}
+
+  var s1busy = false;
+  step1.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    if(s1busy){ return; }
+    var u = uInput.value.trim();
+    if(!u){ hata("Kullanıcı adı gerekli."); return; }
+    s1busy = true; hata("");
+    var btn = el("s1btn"); var eski = btn.textContent; btn.textContent = "Kontrol...";
+    fetch("/api/auth/exists?username=" + encodeURIComponent(u), {credentials:"same-origin"})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        s1busy = false; btn.textContent = eski;
+        if(d && d.valid === false){ hata("Kullanıcı adı 3-32 karakter olmalı (harf, rakam, . _ -)."); return; }
+        if(mode === "login"){
+          if(d && d.exists){ adim(2); }
+          else { hata("Bu kullanıcı adı bulunamadı. Hesabınız yoksa Kayıt Ol."); }
+        } else {
+          if(d && (d.exists || d.reserved)){ hata("Bu kullanıcı adı zaten alınmış."); }
+          else { adim(2); }
+        }
+      })
+      .catch(function(){ s1busy = false; btn.textContent = eski; hata("Bağlantı hatası."); });
+  });
+
+  el("back").onclick = function(){ adim(1); };
+
+  el("eye").onclick = function(){
+    var show = pInput.type === "password";
+    pInput.type = show ? "text" : "password";
+    el("eye").setAttribute("aria-label", show ? "Parolayı gizle" : "Parolayı göster");
+    el("eyeicon").innerHTML = show
+      ? "<path d=\"M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24\"></path><line x1=\"1\" y1=\"1\" x2=\"23\" y2=\"23\"></line>"
+      : "<path d=\"M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z\"></path><circle cx=\"12\" cy=\"12\" r=\"3\"></circle>";
+    try{ pInput.focus(); }catch(e){}
+  };
+
+  step2.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    if(busy){ return; }
+    var u = uInput.value.trim();
+    var p = pInput.value;
+    if(!p){ hata("Parola gerekli."); return; }
+    if(mode === "register" && p.length < 6){ hata("Parola en az 6 karakter olmalı."); return; }
+    var body = {username:u, password:p};
+    if(mode === "register"){
+      var rq = el("rq").value.trim();
+      var ra = el("ra").value;
+      if(!rq){ hata("Güvenlik sorusu gerekli."); return; }
+      if(ra.trim().length < 2){ hata("Güvenlik cevabı en az 2 karakter olmalı."); return; }
+      body.sec_q = rq; body.sec_a = ra;
+    }
+    busy = true; hata("");
+    var sbtn = el("s2btn"); var eski = sbtn.textContent; sbtn.textContent = "Lütfen bekleyin...";
+    var url = (mode === "login") ? "/api/auth/login" : "/api/auth/register";
+    fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify(body)})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(res){
+        if(res.ok && res.j && res.j.ok){ if(res.j.locked){ location.replace("/"); return; } try{var _o=document.getElementById("gx-acil");if(_o)_o.style.display="flex";}catch(e){} location.replace("/"); return; }
+        busy = false; sbtn.textContent = eski;
+        hata((res.j && res.j.error) ? res.j.error : "İşlem başarısız.");
+      })
+      .catch(function(){ busy = false; sbtn.textContent = eski; hata("Bağlantı hatası."); });
+  });
+
+  el("toggle").onclick = function(){ modDegis(mode === "login" ? "register" : "login"); };
+
+  // [GUVENLIK SORUSU] "Sifremi unuttum": adim-1'deki kullanici adiyla soruyu getir -> stepF.
+  function stepFGoster(){
+    hata(""); step1.hidden = true; step2.hidden = true; foot.hidden = true; stepF.hidden = false;
+    setTimeout(function(){ try{ el("fa").focus(); }catch(e){} }, 20);
+  }
+  el("forgotLink").onclick = function(){
+    var u = uInput.value.trim();
+    if(!u){ hata("Önce kullanıcı adınızı girin."); return; }
+    hata("");
+    var lnk = el("forgotLink"); var eskiL = lnk.textContent; lnk.textContent = "Yükleniyor...";
+    fetch("/api/auth/forgot/question", {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({username:u})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(res){
+        lnk.textContent = eskiL;
+        if(res.ok && res.j && res.j.ok){
+          el("funame").textContent = u;
+          el("fav").textContent = (u.charAt(0) || "?").toUpperCase();
+          el("fq").textContent = res.j.question;
+          el("fa").value = ""; el("fp").value = ""; el("fp2").value = "";
+          stepFGoster();
+        } else { hata((res.j && res.j.error) ? res.j.error : "Güvenlik sorusu alınamadı."); }
+      })
+      .catch(function(){ lnk.textContent = eskiL; hata("Bağlantı hatası."); });
+  };
+  el("fback").onclick = function(){ stepF.hidden = true; adim(2); };
+  stepF.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    if(fbusy){ return; }
+    var u = uInput.value.trim();
+    var a = el("fa").value;
+    var np = el("fp").value, np2 = el("fp2").value;
+    if(a.trim().length < 2){ hata("Güvenlik cevabı gerekli."); return; }
+    if(np.length < 6){ hata("Yeni parola en az 6 karakter olmalı."); return; }
+    if(np !== np2){ hata("Parolalar eşleşmiyor."); return; }
+    fbusy = true; hata("");
+    var fb = el("fbtn"); var eskiF = fb.textContent; fb.textContent = "Sıfırlanıyor...";
+    fetch("/api/auth/forgot/reset", {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({username:u, answer:a, new_password:np})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(res){
+        fbusy = false; fb.textContent = eskiF;
+        if(res.ok && res.j && res.j.ok){
+          stepF.hidden = true;
+          if(mode !== "login"){ modDegis("login"); }
+          adim(2); pInput.value = ""; hata("");
+          el("sub").textContent = "Parolanız güncellendi, yeni parolayla giriş yapın.";
+        } else { hata((res.j && res.j.error) ? res.j.error : "Sıfırlama başarısız."); }
+      })
+      .catch(function(){ fbusy = false; fb.textContent = eskiF; hata("Bağlantı hatası."); });
+  });
+})();
+</script>
+<style>@keyframes gxspin{to{transform:rotate(360deg)}}</style>
+<div id="gx-acil" style="position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:#15202b;color:#fff;font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <div style="width:42px;height:42px;border:3px solid rgba(29,155,240,0.22);border-top-color:#1d9bf0;border-radius:50%;animation:gxspin 0.8s linear infinite;"></div>
+  <div style="color:#8899a6;">Panel açılıyor…</div>
+</div>
+</body>
+</html>

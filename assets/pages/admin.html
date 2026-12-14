@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yönetim</title>
+<style>
+  :root{
+    --fg:#ffffff; --muted:#8899a6; --card-bg:#192734; --card-bd:#38444d;
+    --card-sh:0 10px 40px -12px rgba(0,0,0,0.6); --accent:#1d9bf0; --accent-h:#1a8cd8;
+    --ring:rgba(29,155,240,0.55); --ok:#00ba7c; --warn:#ffd400; --lock:#e0245e; --input-bg:#15202b;
+    color-scheme:dark;
+  }
+  *{ box-sizing:border-box; }
+  html{ background-color:#15202b; }
+  body{
+    margin:0; min-height:100dvh; color:var(--fg);
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background-color:#15202b;
+    background-image:
+      radial-gradient(1100px 760px at 12% -12%, rgba(29,155,240,0.10) 0%, transparent 60%),
+      linear-gradient(180deg, #15202b 0%, #0e1621 100%);
+    background-attachment:fixed; background-repeat:no-repeat;
+    padding:0 max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left));
+  }
+  .top{ display:flex; align-items:center; justify-content:space-between; gap:16px;
+        max-width:1100px; width:100%; margin:0 auto; padding:18px 0; position:sticky; top:0;
+        background:linear-gradient(180deg,#15202b 70%, transparent); z-index:5; }
+  .brand{ display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.1rem; letter-spacing:-0.02em; }
+  .brand .dot{ width:11px; height:11px; border-radius:50%; background:var(--accent); box-shadow:0 0 14px var(--accent); }
+  .tactions{ display:flex; align-items:center; gap:8px; }
+  .btn{ display:inline-flex; align-items:center; gap:7px; padding:9px 14px; border-radius:10px; border:1px solid var(--card-bd);
+        background:var(--card-bg); color:var(--fg); font-size:14px; font-weight:600; cursor:pointer; text-decoration:none; }
+  .btn:hover{ border-color:var(--accent); }
+  .btn.primary{ background:var(--accent); border-color:var(--accent); }
+  .btn.primary:hover{ background:var(--accent-h); }
+  .btn.danger{ color:#ff9db4; }
+  .btn.danger:hover{ border-color:var(--lock); color:#fff; background:var(--lock); }
+  .wrap{ max-width:1100px; width:100%; margin:0 auto; }
+  h1{ font-size:1.5rem; margin:4px 0 2px; }
+  .sub{ color:var(--muted); margin:0 0 20px; font-size:14px; }
+  .msg{ padding:11px 14px; border-radius:10px; margin:0 0 16px; font-size:14px; display:none; }
+  .msg.ok{ display:block; background:rgba(0,186,124,0.14); color:#58e0b4; }
+  .msg.err{ display:block; background:rgba(224,36,94,0.14); color:#ff9db4; }
+  .list{ display:flex; flex-direction:column; gap:14px; }
+  .urow{ background:var(--card-bg); border:1px solid var(--card-bd); box-shadow:var(--card-sh); border-radius:14px; padding:16px 18px; }
+  .uhead{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .av{ width:40px; height:40px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
+       font-weight:800; color:#fff; background:linear-gradient(135deg, var(--accent), #0a6cb0); }
+  .uname{ font-weight:800; font-size:1.05rem; }
+  .badges{ display:flex; gap:6px; flex-wrap:wrap; }
+  .badge{ font-size:11px; font-weight:700; border-radius:999px; padding:2px 9px; }
+  .badge.admin{ background:rgba(29,155,240,0.18); color:#79c7f6; }
+  .badge.wait{ background:rgba(255,212,0,0.16); color:#ffd400; }
+  .badge.lock{ background:rgba(224,36,94,0.18); color:#ff9db4; }
+  .badge.seen{ background:rgba(136,153,166,0.14); color:var(--muted); }
+  .uspace{ flex:1; }
+  .toggles{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:10px 18px; margin-top:14px;
+            padding-top:14px; border-top:1px solid var(--card-bd); }
+  .tg{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .tg span{ font-size:13.5px; color:var(--fg); }
+  .tg small{ display:block; color:var(--muted); font-size:11px; font-weight:400; }
+  .uactions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  /* switch */
+  .sw{ position:relative; width:42px; height:24px; flex:none; }
+  .sw input{ opacity:0; width:0; height:0; position:absolute; }
+  .sw .sl{ position:absolute; inset:0; background:#38444d; border-radius:999px; cursor:pointer; transition:background .15s; }
+  .sw .sl::before{ content:""; position:absolute; width:18px; height:18px; left:3px; top:3px; background:#fff; border-radius:50%; transition:transform .15s; }
+  .sw input:checked + .sl{ background:var(--accent); }
+  .sw input:checked + .sl::before{ transform:translateX(18px); }
+  .sw input:disabled + .sl{ opacity:.45; cursor:not-allowed; }
+  .cywrap{ background:rgba(29,155,240,0.06); border:1px dashed rgba(29,155,240,0.3); border-radius:10px; padding:8px 12px; }
+  /* create form */
+  .create{ background:var(--card-bg); border:1px solid var(--card-bd); border-radius:14px; padding:18px; margin:0 0 18px; display:none; }
+  .create.open{ display:block; }
+  .frow{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .frow .fld{ display:flex; flex-direction:column; gap:5px; }
+  label.lb{ font-size:12.5px; color:var(--muted); font-weight:600; }
+  input[type=text], input[type=password]{ width:100%; padding:11px 13px; border-radius:10px; border:1px solid var(--card-bd);
+        background:var(--input-bg); color:var(--fg); font-size:15px; }
+  input:focus{ outline:none; border-color:transparent; box-shadow:0 0 0 2px var(--ring); }
+  .cperms{ display:flex; gap:16px; flex-wrap:wrap; margin:12px 0; }
+  .cperms label{ display:flex; align-items:center; gap:7px; font-size:13.5px; color:var(--fg); }
+  .loading{ text-align:center; color:var(--muted); padding:40px 0; }
+  @media(max-width:620px){ .frow{ grid-template-columns:1fr; } }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand">Yönetim</div>
+    <div class="tactions">
+      <button class="btn" id="newBtn">+ Yeni kullanıcı</button>
+      <button class="btn" id="refreshBtn" title="Yenile">↻</button>
+      <a class="btn" href="/">← Panel</a>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <h1>Kullanıcı Yönetimi</h1>
+    <p class="sub">Merkezî hesaplar — izinler tüm uygulamalarda geçerlidir.</p>
+    <div class="msg" id="msg"></div>
+
+    <div class="create" id="createBox">
+      <div class="frow">
+        <div class="fld"><label class="lb" for="nu">Kullanıcı adı</label><input type="text" id="nu" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="3-32 karakter"></div>
+        <div class="fld"><label class="lb" for="np">Parola</label><input type="password" id="np" autocomplete="new-password" placeholder="en az 6 karakter"></div>
+      </div>
+      <div class="cperms">
+        <label><input type="checkbox" id="c_ext"> Eklenti</label>
+        <label><input type="checkbox" id="c_dl"> Video İndirme</label>
+        <label><input type="checkbox" id="c_vx"> VideoX</label>
+        <label><input type="checkbox" id="c_cy"> Canlı Yayın</label>
+      </div>
+      <div class="uactions">
+        <button class="btn primary" id="createGo">Oluştur</button>
+        <button class="btn" id="createCancel">Vazgeç</button>
+      </div>
+    </div>
+
+    <div class="loading" id="loading">Yükleniyor…</div>
+    <div class="list" id="list"></div>
+  </div>
+
+<script>
+(function(){
+  var msgEl = document.getElementById("msg");
+  var listEl = document.getElementById("list");
+  var loadingEl = document.getElementById("loading");
+  var USERS = [];
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function msg(t, tip){ msgEl.textContent = t; msgEl.className = "msg " + (tip||"ok"); if(t){ setTimeout(function(){ if(msgEl.textContent===t){ msgEl.className="msg"; } }, 4000); } }
+
+  function rel(ts){
+    if(!ts) return "hiç";
+    var s = Math.max(0, (Date.now()/1000) - ts);
+    if(s < 60) return "az önce";
+    if(s < 3600) return Math.floor(s/60) + " dk önce";
+    if(s < 86400) return Math.floor(s/3600) + " sa önce";
+    return Math.floor(s/86400) + " gün önce";
+  }
+
+  function post(url, body){
+    return fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin",
+      body:JSON.stringify(body||{})}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); });
+  }
+
+  function load(){
+    loadingEl.style.display = "block"; listEl.innerHTML = "";
+    fetch("/api/admin/users", {credentials:"same-origin"}).then(function(r){ return r.json(); }).then(function(d){
+      loadingEl.style.display = "none";
+      if(!d || !d.ok){ msg("Kullanıcılar alınamadı (yetki?).", "err"); return; }
+      USERS = d.users || [];
+      render();
+    }).catch(function(){ loadingEl.style.display="none"; msg("Bağlantı hatası.", "err"); });
+  }
+
+  function render(){
+    listEl.innerHTML = "";
+    USERS.forEach(function(u){
+      var p = u.perms || {};
+      var isAdmin = !!u.is_admin;
+      var mono = (u.username||"?").charAt(0).toUpperCase();
+      var badges = "";
+      if(isAdmin) badges += '<span class="badge admin">Yönetici</span>';
+      if(!isAdmin && !u.approved) badges += '<span class="badge wait">onay bekliyor</span>';
+      if(u.locked) badges += '<span class="badge lock">kilitli</span>';
+      badges += '<span class="badge seen">son: ' + rel(u.last_seen) + '</span>';
+
+      var row = document.createElement("div");
+      row.className = "urow";
+      var dd = 'data-u="' + esc(u.username) + '"';
+
+      var togglesHtml = isAdmin
+        ? '<div style="color:var(--muted);font-size:13px;margin-top:12px;padding-top:12px;border-top:1px solid var(--card-bd)">Yönetici — tüm izinler daima açık.</div>'
+        : '<div class="toggles">' +
+            tg("Eklenti", "p_ext", !!p.extension, false) +
+            tg("Video İndirme", "p_dl", !!p.download, !p.extension, "eklenti gerekir") +
+            tg("VideoX", "p_vx", !!p.videox, !p.extension, "eklenti gerekir") +
+            tg("Kestirme", "xvid", !!u.xvid_enabled, false, "iOS indirme anahtarı") +
+          '</div>' +
+          '<div class="toggles"><div class="tg cywrap" style="grid-column:1/-1">' +
+            '<span>Canlı Yayın <small>kapalıysa kullanıcı Canlı Yayın\'da kilit ekranı görür</small></span>' +
+            sw("cy", !!p.canliyayin, false) +
+          '</div></div>';
+
+      var actionsHtml = isAdmin ? '' :
+        '<div class="uactions">' +
+          (u.approved ? '' : '<button class="btn primary" data-act="approve" ' + dd + '>Onayla</button>') +
+          (u.approved ? '<button class="btn" data-act="unapprove" ' + dd + '>Onayı geri al</button>' : '') +
+          (u.locked ? '<button class="btn" data-act="unlock" ' + dd + '>Kilidi aç</button>'
+                    : '<button class="btn" data-act="lock" ' + dd + '>Kilitle</button>') +
+          '<button class="btn danger" data-act="delete" ' + dd + '>Sil</button>' +
+        '</div>';
+
+      row.innerHTML =
+        '<div class="uhead"><div class="av">' + esc(mono) + '</div>' +
+          '<div class="uname">' + esc(u.username) + '</div>' +
+          '<div class="uspace"></div><div class="badges">' + badges + '</div></div>' +
+        togglesHtml + actionsHtml;
+      listEl.appendChild(row);
+    });
+    bind();
+  }
+
+  function sw(key, checked, disabled){
+    return '<label class="sw"><input type="checkbox" data-sw="' + key + '"' + (checked?" checked":"") + (disabled?" disabled":"") + '><span class="sl"></span></label>';
+  }
+  function tg(label, key, checked, disabled, hint){
+    return '<div class="tg"><span>' + esc(label) + (hint?('<small>'+esc(hint)+'</small>'):'') + '</span>' + sw(key, checked, disabled) + '</div>';
+  }
+
+  function userOf(el){ var r = el.closest(".urow"); var u = r.querySelector(".uname").textContent; return (USERS.filter(function(x){return x.username===u;})[0]||null); }
+
+  function bind(){
+    // izin switch'leri
+    listEl.querySelectorAll('input[data-sw]').forEach(function(inp){
+      inp.addEventListener("change", function(){
+        var u = userOf(inp); if(!u) return;
+        var key = inp.getAttribute("data-sw");
+        if(key==="cy"){
+          post("/api/admin/users/cy", {username:u.username, enabled:inp.checked}).then(function(res){
+            if(res.ok && res.j.ok){ u.perms.canliyayin = inp.checked; msg("Canlı Yayın izni güncellendi."); }
+            else { inp.checked = !inp.checked; msg((res.j&&res.j.error)||"Değiştirilemedi.", "err"); }
+          });
+        } else if(key==="xvid"){
+          post("/api/admin/users/xvid", {username:u.username, enabled:inp.checked}).then(function(res){
+            if(res.ok && res.j.ok){ u.xvid_enabled = inp.checked; msg("Kestirme güncellendi."); }
+            else { inp.checked = !inp.checked; msg((res.j&&res.j.error)||"Değiştirilemedi.", "err"); }
+          });
+        } else {
+          // p_ext / p_dl / p_vx -> hepsini birlikte gonder (bagimlilik backend'de de uygulanir)
+          var row = inp.closest(".urow");
+          var ext = row.querySelector('input[data-sw="p_ext"]').checked;
+          var dl  = row.querySelector('input[data-sw="p_dl"]').checked;
+          var vx  = row.querySelector('input[data-sw="p_vx"]').checked;
+          if(!ext){ dl = false; vx = false; }
+          post("/api/admin/users/perms", {username:u.username, extension:ext, download:dl, videox:vx}).then(function(res){
+            if(res.ok && res.j.ok){ u.perms.extension=ext; u.perms.download=dl; u.perms.videox=vx; render(); msg("İzinler güncellendi."); }
+            else { render(); msg((res.j&&res.j.error)||"Değiştirilemedi.", "err"); }
+          });
+        }
+      });
+    });
+    // aksiyon butonlari
+    listEl.querySelectorAll('button[data-act]').forEach(function(b){
+      b.addEventListener("click", function(){
+        var act = b.getAttribute("data-act"); var un = b.getAttribute("data-u");
+        if(act==="delete"){
+          if(!confirm('"' + un + '" kullanıcısı silinsin mi? Bu işlem geri alınamaz.')) return;
+          post("/api/admin/users/delete", {username:un}).then(function(res){ done(res, "Silindi."); });
+        } else if(act==="lock"){ post("/api/admin/users/lock", {username:un, locked:true}).then(function(res){ done(res, "Kilitlendi."); });
+        } else if(act==="unlock"){ post("/api/admin/users/lock", {username:un, locked:false}).then(function(res){ done(res, "Kilit açıldı."); });
+        } else if(act==="approve"){ post("/api/admin/users/approve", {username:un, approved:true}).then(function(res){ done(res, "Onaylandı."); });
+        } else if(act==="unapprove"){ post("/api/admin/users/approve", {username:un, approved:false}).then(function(res){ done(res, "Onay geri alındı."); });
+        }
+      });
+    });
+  }
+  function done(res, okmsg){ if(res.ok && res.j.ok){ msg(okmsg); load(); } else { msg((res.j&&res.j.error)||"İşlem başarısız.", "err"); } }
+
+  // yeni kullanici
+  var box = document.getElementById("createBox");
+  document.getElementById("newBtn").addEventListener("click", function(){ box.classList.toggle("open"); });
+  document.getElementById("createCancel").addEventListener("click", function(){ box.classList.remove("open"); });
+  document.getElementById("createGo").addEventListener("click", function(){
+    var body = {
+      username: document.getElementById("nu").value.trim(),
+      password: document.getElementById("np").value,
+      extension: document.getElementById("c_ext").checked,
+      download: document.getElementById("c_dl").checked,
+      videox: document.getElementById("c_vx").checked,
+      canliyayin: document.getElementById("c_cy").checked
+    };
+    post("/api/admin/users/create", body).then(function(res){
+      if(res.ok && res.j.ok){ box.classList.remove("open"); document.getElementById("nu").value=""; document.getElementById("np").value=""; msg("Kullanıcı oluşturuldu."); load(); }
+      else { msg((res.j&&res.j.error)||"Oluşturulamadı.", "err"); }
+    });
+  });
+
+  document.getElementById("refreshBtn").addEventListener("click", load);
+  load();
+})();
+</script>
+</body>
+</html>

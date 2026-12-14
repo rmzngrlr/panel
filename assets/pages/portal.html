@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panel</title>
+<style>
+  :root{
+    --fg:#ffffff; --muted:#8899a6; --card-bg:#192734; --card-bd:#38444d;
+    --card-sh:0 10px 40px -12px rgba(0,0,0,0.6); --accent:#1d9bf0; --accent-h:#1a8cd8;
+    --ring:rgba(29,155,240,0.55); --lock:#e0245e; color-scheme:dark;
+  }
+  *{ box-sizing:border-box; }
+  html{ background-color:#15202b; }
+  body{
+    margin:0; min-height:100dvh; color:var(--fg);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background-color:#15202b;
+    background-image:
+      radial-gradient(1100px 760px at 12% -12%, rgba(29,155,240,0.12) 0%, transparent 60%),
+      radial-gradient(900px 640px at 100% 0%, rgba(29,155,240,0.07) 0%, transparent 55%),
+      linear-gradient(180deg, #15202b 0%, #0e1621 100%);
+    background-attachment:fixed; background-repeat:no-repeat;
+    display:flex; flex-direction:column;
+    padding:0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  }
+  .top{ display:flex; align-items:center; justify-content:space-between; gap:16px;
+        max-width:1000px; width:100%; margin:0 auto; padding:20px 0 8px; }
+  .brand{ display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.15rem; letter-spacing:-0.02em; }
+  .brand .dot{ width:12px; height:12px; border-radius:50%; background:var(--accent); box-shadow:0 0 14px var(--accent); }
+  .uchip{ display:flex; align-items:center; gap:10px; }
+  .uname{ color:var(--muted); font-size:14px; font-weight:600; max-width:40vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ico{ width:38px; height:38px; border:1px solid var(--card-bd); background:var(--card-bg); color:var(--muted);
+        border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .ico:hover{ color:var(--fg); border-color:var(--accent); }
+  .wrap{ flex:1; max-width:1000px; width:100%; margin:0 auto; padding:24px 0 40px; }
+  .head{ text-align:center; margin:16px 0 28px; }
+  .head h1{ margin:0 0 6px; font-size:clamp(1.6rem,6vw,2.1rem); font-weight:800; letter-spacing:-0.025em; }
+  .head p{ margin:0; color:var(--muted); }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:18px; }
+  .card{ position:relative; display:flex; align-items:center; gap:16px; text-decoration:none; color:inherit;
+         background:var(--card-bg); border:1px solid var(--card-bd); box-shadow:var(--card-sh);
+         border-radius:16px; padding:20px; transition:border-color .12s, transform .06s, box-shadow .12s; }
+  .card:hover{ border-color:var(--accent); transform:translateY(-2px); }
+  .card:active{ transform:translateY(0); }
+  .mono{ width:52px; height:52px; border-radius:14px; flex:none; display:flex; align-items:center; justify-content:center;
+         font-weight:800; font-size:22px; color:#fff; background:linear-gradient(135deg, var(--accent), #0a6cb0); }
+  .cbody{ min-width:0; flex:1; }
+  .cbody .nm{ font-weight:800; font-size:1.05rem; display:flex; align-items:center; gap:8px; }
+  .cbody .ds{ color:var(--muted); font-size:13.5px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .arrow{ color:var(--muted); flex:none; }
+  .card:hover .arrow{ color:var(--accent); }
+  .lock{ display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; color:#fff;
+         background:var(--lock); border-radius:999px; padding:2px 8px; }
+  .foot{ text-align:center; color:var(--muted); font-size:13px; padding:8px 0 24px; }
+  .empty{ text-align:center; color:var(--muted); padding:40px 0; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand"></div>
+    <div class="uchip">
+      <span class="uname" id="uname"></span>
+      <a class="ico" id="adminBtn" href="/admin" title="Yönetim" hidden aria-label="Yönetim">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7M14 6h7M3 14h3M10 14h11"/><circle cx="12" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg>
+      </a>
+      <button class="ico" id="logoutBtn" title="Çıkış" aria-label="Çıkış">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="head">
+      <h1>Gitmek istediğiniz uygulamayı seçin</h1>
+      <p>Hesabınızla tüm uygulamalara tek girişle erişirsiniz.</p>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" hidden>Erişebileceğiniz bir uygulama yok. Yönetici ile iletişime geçin.</div>
+  </div>
+
+  <div class="foot">© 2026 rgmedya. Tüm Hakları Saklıdır.</div>
+
+<script>
+(function(){
+  var P = (window.__panel || {username:"", isAdmin:false, apps:[]});
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+
+  // Kullanici chip + admin butonu
+  try{ document.getElementById("uname").textContent = P.username || ""; }catch(e){}
+  if(P.isAdmin){ try{ document.getElementById("adminBtn").hidden = false; }catch(e){} }
+
+  // Kartlar
+  var grid = document.getElementById("grid");
+  var apps = P.apps || [];
+  if(!apps.length){ try{ document.getElementById("empty").hidden = false; }catch(e){} }
+  apps.forEach(function(a){
+    var mono = (a.ad || "?").trim().charAt(0).toUpperCase();
+    var lockHtml = a.kilitli
+      ? '<span class="lock"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> erişim yok</span>'
+      : '';
+    var c = document.createElement("a");
+    c.className = "card";
+    c.href = a.url;
+    c.innerHTML =
+      '<div class="mono">' + esc(mono) + '</div>' +
+      '<div class="cbody">' +
+        '<div class="nm">' + esc(a.ad) + ' ' + lockHtml + '</div>' +
+        '<div class="ds">' + esc(a.aciklama || "") + '</div>' +
+      '</div>' +
+      '<svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
+    grid.appendChild(c);
+  });
+
+  // Cikis
+  try{
+    document.getElementById("logoutBtn").addEventListener("click", function(){
+      fetch("/api/auth/logout", {method:"POST", credentials:"same-origin"})
+        .then(function(){ location.replace("/login"); })
+        .catch(function(){ location.replace("/login"); });
+    });
+  }catch(e){}
+
+  // [CANLI] Kilit/oturum yoklamasi: ~4sn'de /api/auth/me — oturum dustu/kitlendi -> gate'e birak (reload).
+  setInterval(function(){
+    fetch("/api/auth/me", {credentials:"same-origin"}).then(function(r){ return r.json(); }).then(function(d){
+      if(!d || !d.loggedIn || d.locked){ location.reload(); }
+    }).catch(function(){});
+  }, 4000);
+})();
+</script>
+</body>
+</html>
