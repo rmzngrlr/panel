@@ -138,6 +138,43 @@
   .axft .axok:hover{ box-shadow:0 0 16px rgba(29,155,240,0.35); }
   .axft .axok.danger{ background:var(--err); }
   .axft .axok.danger:hover{ box-shadow:0 0 16px rgba(244,33,46,0.4); }
+  /* [HAZIR KANALLAR] Canli Yayin preset yonetimi akordiyonu (CY API proxy). */
+  .hk-acc{ margin-top:22px; border:1px solid var(--border); border-radius:16px; background:linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary); overflow:hidden; }
+  .hk-head{ display:flex; align-items:center; justify-content:space-between; width:100%; padding:16px 18px; border:0; background:transparent; color:var(--text-primary); cursor:pointer; font:600 16px 'Outfit',sans-serif; }
+  .hk-title{ display:inline-flex; align-items:center; gap:10px; }
+  .hk-title svg{ width:19px; height:19px; color:var(--accent); }
+  .hk-chev{ width:18px; height:18px; transition:transform .2s ease; color:var(--text-secondary); }
+  .hk-head[aria-expanded="true"] .hk-chev{ transform:rotate(180deg); }
+  .hk-body{ padding:0 14px 16px; }
+  .hk-body .card{ border-radius:12px; margin-bottom:14px; }
+  .hk-body table{ min-width:560px; }
+  .hk-src{ color:var(--text-secondary); font-size:12px; font-variant-numeric:tabular-nums; word-break:break-all; }
+  .hk-type{ display:inline-block; font-size:10px; font-weight:700; color:#fff; padding:1.5px 7px; border-radius:99px; background:var(--accent); }
+  .hk-type.hls{ background:#8b5cf6; }
+  .hk-act{ display:inline-flex; gap:5px; justify-content:center; }
+  .hk-ab{ display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border:1px solid var(--border); background:rgba(255,255,255,0.05); color:var(--text-primary); border-radius:7px; cursor:pointer; transition:background .15s; }
+  .hk-ab:hover{ background:var(--accent-glow); }
+  .hk-ab:disabled{ opacity:.35; cursor:default; }
+  .hk-ab.sil{ color:var(--err); }
+  .hk-ab.sil:hover{ background:rgba(244,33,46,0.12); }
+  .hk-ab svg{ width:15px; height:15px; }
+  .hk-edit{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:4px 0; }
+  .hk-inp{ flex:1 1 180px; min-width:0; height:38px; padding:0 12px; border:1px solid var(--border); border-radius:9px; background:var(--bg-primary); color:var(--text-primary); font:400 13.5px 'Outfit',sans-serif; outline:none; }
+  .hk-inp:focus{ border-color:var(--accent); }
+  .hk-sel{ height:38px; padding:0 10px; border:1px solid var(--border); border-radius:9px; background:var(--bg-primary); color:var(--text-primary); font:400 13.5px 'Outfit',sans-serif; }
+  .hk-form{ display:flex; flex-direction:column; gap:10px; padding:14px; border:1px solid var(--border); border-radius:12px; background:rgba(255,255,255,0.02); }
+  .hk-form h4{ margin:0; font-size:14px; font-weight:600; display:flex; align-items:center; gap:7px; }
+  .hk-frow{ display:flex; gap:10px; flex-wrap:wrap; }
+  .hk-fg{ display:flex; flex-direction:column; gap:5px; flex:1 1 180px; min-width:0; }
+  .hk-fg label{ font-size:12px; color:var(--text-secondary); font-weight:600; }
+  .hk-btn{ height:40px; padding:0 18px; border:0; border-radius:10px; background:var(--accent); color:#fff; font:600 13.5px 'Outfit',sans-serif; cursor:pointer; display:inline-flex; align-items:center; gap:7px; align-self:flex-start; }
+  .hk-btn:hover{ box-shadow:0 0 16px rgba(29,155,240,0.35); }
+  .hk-btn.compact{ height:38px; padding:0 14px; flex:none; }
+  .hk-btn svg{ width:16px; height:16px; }
+  .hk-hint{ font-size:12px; color:var(--text-secondary); margin:0; }
+  body.light-theme .hk-ab{ background:rgba(0,0,0,0.04); }
+  body.light-theme .hk-inp, body.light-theme .hk-sel{ background:#fff; }
+  body.light-theme .hk-form{ background:rgba(0,0,0,0.02); }
 </style>
 </head>
 <body>
@@ -181,6 +218,32 @@
         </tr></thead>
         <tbody id="rows"><tr><td colspan="9" class="empty">Yükleniyor...</td></tr></tbody>
       </table>
+    </div>
+    <!-- [HAZIR KANALLAR] Canli Yayin preset kanallari (panel -> CY API proxy). Akordiyon: ac -> yukle. -->
+    <div class="hk-acc">
+      <button type="button" class="hk-head" id="hkHead" aria-expanded="false">
+        <span class="hk-title"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M7.5 18h5"/><path d="M8.5 8.3l3.6 1.9-3.6 1.9z"/></svg> Hazır Kanallar</span>
+        <svg class="hk-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8l4.5 4.5 4.5-4.5"/></svg>
+      </button>
+      <div class="hk-body" id="hkBody" hidden>
+        <p class="sub" style="margin:4px 2px 12px;">Canlı Yayın'ın "Yayın Ekle" ekranındaki tek-tık hazır kanallar. Link veya ad değişince o kanalı eklemiş kullanıcıların listesi otomatik güncellenir.</p>
+        <div class="card">
+          <table>
+            <thead><tr><th>Kanal</th><th class="c">Tür</th><th>Kaynak</th><th class="c" style="width:1%; white-space:nowrap;">İşlem</th></tr></thead>
+            <tbody id="hkRows"><tr><td colspan="4" class="empty">Açınca yüklenir…</td></tr></tbody>
+          </table>
+        </div>
+        <form class="hk-form" id="hkAdd">
+          <h4><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg> Yeni Hazır Kanal</h4>
+          <div class="hk-frow">
+            <div class="hk-fg"><label>Kanal Adı</label><input class="hk-inp" id="hkAd" required placeholder="Örn. Show TV"></div>
+            <div class="hk-fg" style="flex:0 1 160px;"><label>Tür</label><select class="hk-sel" id="hkTur"><option value="youtube">YouTube (kanal)</option><option value="hls">HLS (.m3u8)</option></select></div>
+          </div>
+          <div class="hk-fg"><label id="hkLinkLbl">YouTube Linki</label><input class="hk-inp" id="hkLink" required placeholder="Kanal, video veya canlı yayın linki (ya da UC... ID)"></div>
+          <p class="hk-hint" id="hkHlsHint" hidden>Not: Yeni HLS kaynağı farklı CDN'deyse ve CORS vermiyorsa, oynatma için sunucu proxy allowlist'ine host eklenmesi gerekebilir.</p>
+          <button type="submit" class="hk-btn"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg> Kanal Ekle</button>
+        </form>
+      </div>
     </div>
   </div>
   <div id="gmenu" class="gmenu" hidden></div>
@@ -466,6 +529,113 @@
       if(d && d.loggedIn && d.username){ var ad=document.getElementById("gxAd"); var av=document.getElementById("gxAv");
         if(ad) ad.textContent=d.username; if(av) av.textContent=d.username.charAt(0); } }).catch(function(){}); }catch(e){}
   })();
+  // ===== [HAZIR KANALLAR] Canli Yayin preset yonetimi (panel proxy -> CY API). Akordiyon; ac -> yukle. =====
+  var hkRows = document.getElementById("hkRows");
+  var hkYuklendi = false, hkListe = [], hkDuzenSlug = null;
+  var HK_YUKARI = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 15V5M5.5 9.5L10 5l4.5 4.5\"/></svg>";
+  var HK_ASAGI = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 5v10M5.5 10.5L10 15l4.5-4.5\"/></svg>";
+  var HK_DUZEN = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 4l3 3-8.5 8.5L4 16l.5-3.5z\"/></svg>";
+  var HK_KAPAT = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\"><path d=\"M5 5l10 10M15 5L5 15\"/></svg>";
+  var HK_KAYDET = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 10.5l3.5 3.5L15 6\"/></svg>";
+  function hkKaynak(p){ return p.type === "youtube" ? (p.channelId || "") : (p.url || ""); }
+  function hkCiz(){
+    if(!hkListe.length){ hkRows.innerHTML = "<tr><td colspan=\"4\" class=\"empty\">Henüz hazır kanal yok.</td></tr>"; return; }
+    var html = "";
+    hkListe.forEach(function(p, idx){
+      var duzen = (hkDuzenSlug === p.slug);
+      html += "<tr>"
+        + "<td class=\"u\">" + esc(p.name) + "</td>"
+        + "<td class=\"c\"><span class=\"hk-type" + (p.type==="hls"?" hls":"") + "\">" + esc(p.type) + "</span></td>"
+        + "<td><span class=\"hk-src\">" + esc(hkKaynak(p)) + "</span></td>"
+        + "<td class=\"c\"><div class=\"hk-act\">"
+          + "<button class=\"hk-ab\" data-hk-act=\"up\" data-hk-slug=\"" + esc(p.slug) + "\" title=\"Yukarı taşı\"" + (idx===0?" disabled":"") + ">" + HK_YUKARI + "</button>"
+          + "<button class=\"hk-ab\" data-hk-act=\"down\" data-hk-slug=\"" + esc(p.slug) + "\" title=\"Aşağı taşı\"" + (idx===hkListe.length-1?" disabled":"") + ">" + HK_ASAGI + "</button>"
+          + "<button class=\"hk-ab\" data-hk-act=\"edit\" data-hk-slug=\"" + esc(p.slug) + "\" title=\"Düzenle\">" + (duzen?HK_KAPAT:HK_DUZEN) + "</button>"
+          + "<button class=\"hk-ab sil\" data-hk-act=\"del\" data-hk-slug=\"" + esc(p.slug) + "\" title=\"Sil\">" + IK_SIL + "</button>"
+          + "</div></td>"
+        + "</tr>";
+      if(duzen){
+        html += "<tr><td colspan=\"4\"><div class=\"hk-edit\">"
+          + "<input class=\"hk-inp\" id=\"hkEdAd\" value=\"" + esc(p.name) + "\" placeholder=\"Kanal adı\">"
+          + "<input class=\"hk-inp\" id=\"hkEdLink\" value=\"" + esc(hkKaynak(p)) + "\" placeholder=\"" + (p.type==="youtube"?"Kanal/video/canlı linki veya UC... ID":"HLS .m3u8 linki") + "\">"
+          + "<button class=\"hk-btn compact\" data-hk-act=\"save\" data-hk-slug=\"" + esc(p.slug) + "\">" + HK_KAYDET + " Kaydet</button>"
+          + "</div></td></tr>";
+      }
+    });
+    hkRows.innerHTML = html;
+  }
+  function hkYukle(){
+    hkRows.innerHTML = "<tr><td colspan=\"4\" class=\"empty\">Yükleniyor…</td></tr>";
+    fetch("/api/admin/presets",{credentials:"same-origin"})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(x){ if(!x.ok){ throw new Error((x.j&&x.j.error)||"Yüklenemedi"); } hkListe = (x.j&&x.j.presets)||[]; hkDuzenSlug=null; hkCiz(); })
+      .catch(function(e){ hkRows.innerHTML = "<tr><td colspan=\"4\" class=\"empty\">" + esc(e.message||"Hazır kanallar alınamadı.") + "</td></tr>"; });
+  }
+  var hkHead = document.getElementById("hkHead"), hkBody = document.getElementById("hkBody");
+  if(hkHead){ hkHead.addEventListener("click", function(){
+    var acik = hkHead.getAttribute("aria-expanded")==="true";
+    hkHead.setAttribute("aria-expanded", acik?"false":"true");
+    hkBody.hidden = acik;
+    if(!acik && !hkYuklendi){ hkYuklendi = true; hkYukle(); }
+  }); }
+  var hkTur = document.getElementById("hkTur"), hkLinkLbl = document.getElementById("hkLinkLbl"), hkHlsHint = document.getElementById("hkHlsHint"), hkLink = document.getElementById("hkLink");
+  if(hkTur){ hkTur.addEventListener("change", function(){
+    var yt = hkTur.value === "youtube";
+    if(hkLinkLbl){ hkLinkLbl.textContent = yt ? "YouTube Linki" : "HLS .m3u8 Linki"; }
+    if(hkLink){ hkLink.placeholder = yt ? "Kanal, video veya canlı yayın linki (ya da UC... ID)" : "https://.../stream.m3u8"; }
+    if(hkHlsHint){ hkHlsHint.hidden = yt; }
+  }); }
+  var hkAdd = document.getElementById("hkAdd");
+  if(hkAdd){ hkAdd.addEventListener("submit", function(ev){ ev.preventDefault();
+    var ad = (document.getElementById("hkAd").value||"").trim();
+    var tur = document.getElementById("hkTur").value;
+    var link = (document.getElementById("hkLink").value||"").trim();
+    if(!ad || !link){ apBildir("Ad ve link gerekli.","err"); return; }
+    fetch("/api/admin/presets",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({name:ad,type:tur,link:link})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
+      .then(function(x){ if(!x.ok){ throw new Error((x.j&&x.j.error)||"Eklenemedi"); } apBildir("Eklendi: "+ad,"ok"); document.getElementById("hkAd").value=""; document.getElementById("hkLink").value=""; hkYukle(); })
+      .catch(function(e){ apBildir(e.message||"Eklenemedi","err"); });
+  }); }
+  hkRows.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-hk-act]") : null;
+    if(!b){ return; }
+    var act = b.getAttribute("data-hk-act"), slug = b.getAttribute("data-hk-slug");
+    var idx = -1; for(var i=0;i<hkListe.length;i++){ if(hkListe[i].slug===slug){ idx=i; break; } }
+    if(idx<0){ return; }
+    if(act==="edit"){ hkDuzenSlug = (hkDuzenSlug===slug ? null : slug); hkCiz(); return; }
+    if(act==="up" || act==="down"){ hkTasi(idx, act==="up"?-1:1); return; }
+    if(act==="save"){ hkKaydet(slug); return; }
+    if(act==="del"){
+      var p = hkListe[idx];
+      axOnay({ title:"Hazır kanalı sil", message:"\""+p.name+"\" hazır kanalı listeden kaldırılsın mı?\nBu kanalı zaten eklemiş kullanıcıların yayınları silinmez.", okText:"Sil", cancelText:"Vazgeç", danger:true, icon:IK_SIL_BUYUK }).then(function(ok){
+        if(!ok){ return; }
+        fetch("/api/admin/presets/"+encodeURIComponent(slug),{method:"DELETE",credentials:"same-origin"})
+          .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
+          .then(function(x){ if(!x.ok){ throw new Error((x.j&&x.j.error)||"Silinemedi"); } apBildir("Silindi: "+p.name,"ok"); hkYukle(); })
+          .catch(function(e){ apBildir(e.message||"Silinemedi","err"); });
+      });
+      return;
+    }
+  });
+  function hkKaydet(slug){
+    var adEl = document.getElementById("hkEdAd"), linkEl = document.getElementById("hkEdLink");
+    if(!adEl || !linkEl){ return; }
+    var ad = (adEl.value||"").trim(), link = (linkEl.value||"").trim();
+    fetch("/api/admin/presets/"+encodeURIComponent(slug),{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({name:ad,link:link})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
+      .then(function(x){ if(!x.ok){ throw new Error((x.j&&x.j.error)||"Güncellenemedi"); } apBildir((x.j&&x.j.message)||"Güncellendi","ok"); hkDuzenSlug=null; hkYukle(); })
+      .catch(function(e){ apBildir(e.message||"Güncellenemedi","err"); });
+  }
+  function hkTasi(idx, dir){
+    var j = idx + dir; if(j<0 || j>=hkListe.length){ return; }
+    var yeni = hkListe.slice();
+    var tmp = yeni[idx]; yeni[idx]=yeni[j]; yeni[j]=tmp;
+    hkListe = yeni; hkCiz();
+    fetch("/api/admin/presets/reorder",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({order:yeni.map(function(p){ return p.slug; })})})
+      .then(function(r){ if(!r.ok){ return r.json().then(function(j2){ throw new Error((j2&&j2.error)||"Sıralanamadı"); }); } })
+      .catch(function(e){ apBildir(e.message||"Sıralanamadı","err"); hkYukle(); });
+  }
+
   cek();
   // [CANLI] Admin tablo ~2sn'de otomatik tazelenir. Etkilesim sirasinda (gear menu / onay diyalogu acik) re-render ATLANIR.
   setInterval(function(){

@@ -66,6 +66,12 @@ SSO_DOMAIN = _env("SSO_DOMAIN", "")         # uretim: ".rgmedya.tr" ; yerel: bos
 SSO_MAXAGE = int(_env("SSO_MAXAGE", str(30 * 24 * 3600)))   # cerez/JWT omru (sn)
 JWT_ALG = "HS256"
 
+# ---- Canli Yayin backend API (Hazir Kanallar yonetimi panel admin'den CY'ye PROXY'lenir) ----
+# Panel preset yonetim UI'si bu adrese sunucu-tarafli istek atar; admin'in sso_session cerezi
+# iletilir (CY authenticate SSO_KABUL ile kabul eder, requireAdmin is_admin'i merkezi DB'den okur).
+# Karmasik mantik (YouTube kanal cozumu + kullanici streams yayilimi) CY'de TEK yerde kalir.
+CY_API_URL = _env("PANEL_CY_API_URL", _env("URL_CANLIYAYIN", "https://canliyayin.rgmedya.tr").rstrip("/") + "/api")
+
 # ---- Portal kartlari: giris sonrasi listelenen uygulamalar ----
 # gate (ERISIM YOKSA KART TAMAMEN GIZLENIR, rozet YOK): "all" (tum onayli) |
 #   "perm:<kolon>" (o izin kolonu 1 ise) | "anyperm:<k1,k2,..>" (kolonlardan en az biri 1 ise) |

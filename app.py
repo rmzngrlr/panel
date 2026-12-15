@@ -1117,6 +1117,74 @@ def api_admin_users():
                     "app_build": PANEL_SURUM, "ext_latest_version": _ext_latest_version()})
 
 
+# ===== [HAZIR KANALLAR] Canli Yayin preset yonetimi — panel admin UI -> CY API proxy =====
+# Preset mantigi (YouTube kanal cozumu + kullanici streams yayilimi) CY'ye sikica bagli; panele
+# Python olarak ikizlemek riskli (semantik ayrismasi presetleri bozar). Bu yuzden panel SADECE
+# ince proxy: admin'in sso_session cerezini CY'ye iletir (CY authenticate kabul eder, requireAdmin
+# is_admin'i merkezi DB'den okur). Panel tarafinda da _admin_guard() ile cift korumali.
+def _cy_preset_proxy(method, sub_path, body=None):
+    """CY /api/preset-channels{sub_path} cagrisini admin'in sso_session cerezini ileterek yapar.
+    Doner: (http_status:int, ham_govde:bytes)."""
+    import urllib.request, urllib.error, urllib.parse
+    url = config.CY_API_URL.rstrip("/") + "/preset-channels" + sub_path
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("Content-Type", "application/json")
+    req.add_header("User-Agent", "panel-admin")
+    sso = request.cookies.get(config.SSO_COOKIE)
+    if sso:
+        req.add_header("Cookie", config.SSO_COOKIE + "=" + sso)
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+    except Exception:
+        return 502, json.dumps({"error": "Canlı Yayın API'sine ulaşılamadı."}).encode("utf-8")
+
+
+def _cy_preset_cevap(st, raw):
+    return Response(raw, status=st, mimetype="application/json")
+
+
+@app.route("/api/admin/presets", methods=["GET"])
+def api_admin_presets_list():
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    return _cy_preset_cevap(*_cy_preset_proxy("GET", ""))
+
+
+@app.route("/api/admin/presets", methods=["POST"])
+def api_admin_presets_add():
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    return _cy_preset_cevap(*_cy_preset_proxy("POST", "", request.get_json(silent=True) or {}))
+
+
+@app.route("/api/admin/presets/reorder", methods=["POST"])
+def api_admin_presets_reorder():
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    return _cy_preset_cevap(*_cy_preset_proxy("POST", "/reorder", request.get_json(silent=True) or {}))
+
+
+@app.route("/api/admin/presets/<slug>", methods=["PUT"])
+def api_admin_presets_edit(slug):
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    import urllib.parse
+    return _cy_preset_cevap(*_cy_preset_proxy("PUT", "/" + urllib.parse.quote(slug, safe=""),
+                                              request.get_json(silent=True) or {}))
+
+
+@app.route("/api/admin/presets/<slug>", methods=["DELETE"])
+def api_admin_presets_delete(slug):
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    import urllib.parse
+    return _cy_preset_cevap(*_cy_preset_proxy("DELETE", "/" + urllib.parse.quote(slug, safe="")))
+
+
 @app.route("/api/admin/users/perms", methods=["POST"])
 def api_admin_perms():
     if not _admin_guard():
