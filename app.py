@@ -21,7 +21,7 @@ import threading
 import sqlite3
 
 import jwt as _pyjwt
-from flask import Flask, request, jsonify, Response, send_from_directory
+from flask import Flask, request, jsonify, Response, send_from_directory, redirect
 from werkzeug.security import generate_password_hash, check_password_hash
 
 import config
@@ -851,6 +851,12 @@ def index():
         if gorunur:
             kartlar.append({"ad": a["ad"], "url": a["url"], "aciklama": a.get("aciklama", ""),
                             "logo": a.get("logo", "")})
+    # [TEK UYGULAMA OTO-YÖNLENDİR] Admin olmayan kullanicinin TAM 1 erisilebilir uygulamasi
+    # varsa portal'i atla, dogrudan ona git. (Hesap kilitli ise buraya zaten ulasmaz -> locked.html.)
+    if ud and not _admin and getattr(config, "TEK_PANEL_OTOYON", True) and len(kartlar) == 1:
+        hedef = kartlar[0]["url"]
+        if hedef:
+            return redirect(hedef, code=302)
     veri = {
         "username": (ud["username"] if ud else ""),
         "isAdmin": bool(ud and ud["is_admin"]),

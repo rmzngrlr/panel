@@ -87,3 +87,8 @@ UYGULAMALAR = [
      "gate": "admin", "aciklama": "Yönetici aracı",
      "logo": "/logos/hesabinibil.svg"},
 ]
+
+# [TEK UYGULAMA OTO-YÖNLENDİR] Admin olmayan kullanıcının TAM 1 erişilebilir uygulaması
+# varsa portal '/' onu göstermeden doğrudan o uygulamaya 302 yönlendirir. False -> portal
+# her zaman gösterilir (eski davranış). Hesap kilitli ise gate zaten locked.html gösterir.
+TEK_PANEL_OTOYON = _env("TEK_PANEL_OTOYON", "1") not in ("0", "false", "False", "")
