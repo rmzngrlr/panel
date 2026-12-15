@@ -652,20 +652,69 @@ def _auth_bootstrap_admin():
 #                                  SAYFALAR + SURUM
 # =====================================================================================
 LOGIN_PAGE = _asset_oku("pages/login.html")
-LOCKED_PAGE = _asset_oku("pages/locked.html")
-PENDING_PAGE = _asset_oku("pages/beklemede.html")
 PORTAL_PAGE = _asset_oku("pages/portal.html")
 ADMIN_PAGE = _asset_oku("pages/admin.html")
 AYARLAR_PAGE = _asset_oku("pages/ayarlar.html")
-_ERISIM_YOK_SABLON = _asset_oku("pages/erisim-yok.html")
+
+# [DURUM EKRANI — TEK SABLON] kilitli / onay-bekliyor / erisim-yok hepsi pages/durum.html'den
+# uretilir (ortak iskelet + token). Aksan (kirmizi/mavi), ikon, metin, aksiyon ve canli-poll burada.
+_DURUM_SABLON = _asset_oku("pages/durum.html")
+_DURUM_IKON = {
+    "kilit": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+    "saat": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    "giris-yok": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/></svg>',
+}
+_DURUM_KIRMIZI = {"bg": "rgba(243,33,46,0.14)", "bd": "rgba(243,33,46,0.42)", "fg": "#ff5a63", "glow": "rgba(243,33,46,0.10)"}
+_DURUM_MAVI = {"bg": "rgba(29,155,240,0.14)", "bd": "rgba(29,155,240,0.42)", "fg": "#4fb0f5", "glow": "rgba(29,155,240,0.09)"}
+
+_CIKIS_JS = ('function _cikisYap(){ fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"})'
+             '.then(function(){ location.replace("/login"); }).catch(function(){ location.replace("/login"); }); }')
+_AKSIYON_CIKIS = '<button type="button" class="durum-btn hayalet" onclick="_cikisYap()">Çıkış yap</button>'
+_AKSIYON_PANELE_DON = ('<a class="durum-btn dolgulu" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                       'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/>'
+                       '<polyline points="12 5 5 12 12 19"/></svg>Panele dön</a>')
+
+
+def _durum_doldur(*, title, ikon, renk, rozet, icerik_html, aksiyon_html, script=""):
+    h = _DURUM_SABLON
+    h = h.replace("__TITLE__", title).replace("__GLOW__", renk["glow"])
+    h = h.replace("__ROZET_BG__", renk["bg"]).replace("__ROZET_BD__", renk["bd"]).replace("__ROZET_FG__", renk["fg"])
+    h = h.replace("__IKON__", ikon).replace("__ROZET__", rozet)
+    h = h.replace("__ICERIK__", icerik_html).replace("__AKSIYON__", aksiyon_html)
+    h = h.replace("__POLL__", ("<script>" + script + "</script>") if script else "")
+    return h
+
+
+_POLL_KILIT = (_CIKIS_JS + ' function _kilitYokla(){ fetch("/api/auth/me",{credentials:"same-origin"})'
+               '.then(function(r){ return r.json(); }).then(function(d){ if(!(d && d.loggedIn && d.locked)){ location.reload(); } })'
+               '.catch(function(){}); } setInterval(_kilitYokla, 4000);')
+_POLL_ONAY = (_CIKIS_JS + ' function _onayYokla(){ fetch("/api/auth/me",{credentials:"same-origin"})'
+              '.then(function(r){ return r.json(); }).then(function(d){ if(!(d && d.loggedIn && d.approved===false)){ location.reload(); } })'
+              '.catch(function(){}); } setInterval(_onayYokla, 4000);')
+
+LOCKED_PAGE = _durum_doldur(
+    title="Hesap kilitli", ikon=_DURUM_IKON["kilit"], renk=_DURUM_KIRMIZI, rozet="Hesap kilitli",
+    icerik_html=('<p class="durum-baslik">Hesabınız yönetici tarafından kilitlendi.</p>'
+                 '<p class="durum-aciklama">Panel erişiminiz geçici olarak durduruldu. Erişiminiz yeniden açıldığında '
+                 'bu sayfa kendiliğinden panele dönecektir. Sorularınız için yöneticinizle iletişime geçebilirsiniz.</p>'),
+    aksiyon_html=_AKSIYON_CIKIS, script=_POLL_KILIT)
+
+PENDING_PAGE = _durum_doldur(
+    title="Hesap onay bekliyor", ikon=_DURUM_IKON["saat"], renk=_DURUM_MAVI, rozet="Hesabın onay bekliyor",
+    icerik_html=('<p class="durum-baslik">Aramıza hoş geldin! 👋</p>'
+                 '<p class="durum-aciklama">Hesabın başarıyla oluşturuldu. Paneli kullanabilmen için hesabının '
+                 'yönetici tarafından onaylanması gerekiyor.</p>'
+                 '<p class="durum-aciklama">Yöneticin hesabını etkinleştirip erişim izinlerini tanımladığında bu sayfa '
+                 'kendiliğinden panele dönecek — bu ekranı açık bırakman yeterli. Onay genellikle kısa sürer.</p>'),
+    aksiyon_html=_AKSIYON_CIKIS, script=_POLL_ONAY)
 
 
 def _erisim_yok_sayfa(baslik, aciklama, badge="Erişim yok"):
-    h = _ERISIM_YOK_SABLON
-    h = h.replace("__BADGE__", badge)
-    h = h.replace("__BASLIK__", baslik)
-    h = h.replace("__ACIKLAMA__", aciklama)
-    return h
+    return _durum_doldur(
+        title="Erişim yok", ikon=_DURUM_IKON["giris-yok"], renk=_DURUM_KIRMIZI, rozet=badge,
+        icerik_html=('<p class="durum-baslik">' + baslik + '</p>'
+                     '<p class="durum-aciklama">' + aciklama + '</p>'),
+        aksiyon_html=_AKSIYON_PANELE_DON, script="")
 
 
 def _panel_surum_hesapla():
@@ -800,9 +849,16 @@ def saglik():
     return jsonify({"ok": True, "servis": "panel", "surum": PANEL_SURUM})
 
 
+# [FAVICON] Panel kimligi = A baslatici logosu (markasiz soyut amblem). SVG; /favicon.ico ve
+# sayfa head'lerindeki <link rel=icon href=/logos/panel.svg> ayni dosyayi gosterir.
+_FAVICON_SVG = _asset_oku("logos/panel.svg")
+
+
 @app.route("/favicon.ico", methods=["GET"])
 def favicon():
-    return ("", 204)
+    resp = Response(_FAVICON_SVG, mimetype="image/svg+xml")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
 
 
 # [LOGO] Portal kart logolari (uygulamalarin orijinal ikonlari). assets/logos/ altindan servis.
