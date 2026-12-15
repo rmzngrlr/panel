@@ -139,6 +139,7 @@ def _merkezi_sema_garanti(raw):
         "ADD COLUMN p_dl TINYINT(1) NOT NULL DEFAULT 0",
         "ADD COLUMN p_vx TINYINT(1) NOT NULL DEFAULT 0",
         "ADD COLUMN p_cy TINYINT(1) NOT NULL DEFAULT 0",
+        "ADD COLUMN p_gx TINYINT(1) NOT NULL DEFAULT 1",
         "ADD COLUMN locked TINYINT(1) NOT NULL DEFAULT 0",
         "ADD COLUMN approved TINYINT(1) NOT NULL DEFAULT 1",
         "ADD COLUMN ext_version VARCHAR(255) NULL",
@@ -147,6 +148,7 @@ def _merkezi_sema_garanti(raw):
         "ADD COLUMN xvid_enabled TINYINT(1) NOT NULL DEFAULT 0",
         "ADD COLUMN created DOUBLE NULL",
         "ADD COLUMN last_seen DOUBLE NULL",
+        "ADD COLUMN sira INTEGER NULL",
     ]
     with raw.cursor() as cur:
         for a in eklemeler:
@@ -244,7 +246,7 @@ def _auth_db_init():
         for _es_tanim in ("locked INTEGER DEFAULT 0", "ext_version TEXT", "ext_seen REAL",
                           "sec_q TEXT", "sec_a_hash TEXT", "xvid_key TEXT",
                           "xvid_enabled INTEGER DEFAULT 0", "approved INTEGER DEFAULT 1",
-                          "p_cy INTEGER DEFAULT 0"):
+                          "p_cy INTEGER DEFAULT 0", "p_gx INTEGER DEFAULT 1", "sira INTEGER"):
             try:
                 db.execute("ALTER TABLE users ADD COLUMN " + _es_tanim)
             except Exception:
@@ -289,7 +291,8 @@ def _auth_user_dict(row):
     return {
         "username": row["username"], "is_admin": bool(row["is_admin"]),
         "perms": {"extension": bool(row["p_ext"]), "download": bool(row["p_dl"]),
-                  "videox": bool(row["p_vx"]), "canliyayin": bool(_row_val(row, "p_cy", 0))},
+                  "videox": bool(row["p_vx"]), "canliyayin": bool(_row_val(row, "p_cy", 0)),
+                  "goruntux": bool(_row_val(row, "p_gx", 1))},
         "locked": _row_locked(row),
         "approved": _row_approved(row),
         "ext_version": _row_val(row, "ext_version", ""),
@@ -454,11 +457,33 @@ def _auth_set_cy(username, enabled):
         _auth_db().commit()
 
 
+def _auth_set_gx(username, enabled):
+    # [GX] GörüntüX kullanma izni (p_gx) — ANA erisim anahtari. Kapali -> kullanici goruntux.rgmedya.tr'de
+    # erisim-yok gorur (enforcement GX tarafinda). Alt-izinler (p_ext/p_dl/p_vx/xvid) KORUNUR -> GX tekrar
+    # acilinca eski hali doner. Yalniz izni tutar; cascade YOK (GX off = salt erisim kapisi).
+    with _AUTH_LOCK:
+        _auth_db().execute("UPDATE users SET p_gx=? WHERE username=?", (1 if enabled else 0, username))
+        _auth_db().commit()
+
+
+def _auth_set_sira(order):
+    # [SIRALAMA] Elle ozel sira: verilen kullanici-adi listesinde sira = index (0,1,2,...). Listede OLMAYAN
+    # (yeni) kullanicilar dokunulmaz -> sira NULL kalir, created ile en altta kalir. Admin is_admin DESC ile
+    # zaten en uste sabit; listede olsa da olmasa da ustte kalir.
+    with _AUTH_LOCK:
+        db = _auth_db()
+        for i, uname in enumerate(order):
+            db.execute("UPDATE users SET sira=? WHERE username=?", (i, uname))
+        db.commit()
+
+
 def _auth_list_users():
     with _AUTH_LOCK:
-        # [SIRALAMA] Yeni kaydolan kullanici DAIMA en altta: created ASC (en eski ustte, en yeni altta).
-        # created NULL (migrasyon oncesi eski satirlar) -> en ustte; yeni kayitlarin created'i hep dolu (time.time()).
-        rows = _auth_db().execute("SELECT * FROM users ORDER BY created ASC").fetchall()
+        # [SIRALAMA] Oncelik: (1) admin DAIMA en ustte (is_admin DESC); (2) elle verilen ozel sira (sira ASC);
+        # (3) sira verilmemis (yeni) kullanicilar created ASC ile EN ALTTA (en yeni en dipte). sira NULL -> grup sonu.
+        rows = _auth_db().execute(
+            "SELECT * FROM users ORDER BY is_admin DESC, (sira IS NULL) ASC, sira ASC, created ASC"
+        ).fetchall()
     out = []
     for r in rows:
         d = _auth_user_dict(r)
@@ -1034,7 +1059,8 @@ def api_auth_me():
         "locked": _row_locked(r),
         "approved": _row_approved(r) or bool(r["is_admin"]),
         "perms": {"extension": bool(r["p_ext"]), "download": bool(r["p_dl"]),
-                  "videox": bool(r["p_vx"]), "canliyayin": bool(_row_val(r, "p_cy", 0)) or bool(r["is_admin"])},
+                  "videox": bool(r["p_vx"]), "canliyayin": bool(_row_val(r, "p_cy", 0)) or bool(r["is_admin"]),
+                  "goruntux": bool(_row_val(r, "p_gx", 1)) or bool(r["is_admin"])},
         "sec_q": _row_val(r, "sec_q", "") or "",
         "has_sec": bool(_row_val(r, "sec_a_hash", "")),
         "xvid_enabled": bool(_row_val(r, "xvid_enabled", 0)) or bool(r["is_admin"]),
@@ -1295,6 +1321,46 @@ def api_admin_cy():
         return jsonify({"ok": False, "error": "Admin daima erişimli."}), 400
     _auth_set_cy(target, bool(d.get("enabled")))
     return jsonify({"ok": True})
+
+
+@app.route("/api/admin/users/gx", methods=["POST"])
+def api_admin_gx():
+    # [GX] GörüntüX ANA erisim izni ac/kapat. Alt-izinler (eklenti/indirme/videox/kestirme) KORUNUR;
+    # GX kapaliyken pasif gorunur, tekrar acilinca eski haline doner.
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    d = request.get_json(silent=True) or {}
+    _, target = _auth_ad_gecerli(d.get("username"))
+    if not _auth_get_user(target):
+        return jsonify({"ok": False, "error": "Kullanıcı yok."}), 404
+    if target == GX_ADMIN_KULLANICI:
+        return jsonify({"ok": False, "error": "Admin daima erişimli."}), 400
+    _auth_set_gx(target, bool(d.get("enabled")))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/users/sira", methods=["POST"])
+def api_admin_sira():
+    # [SIRALAMA] Admin kullanici listesini ELLE sirala. Body: {order:["user1","user2",...]}.
+    # Yalniz var olan kullanicilar; tekrarsiz; verilen sira = index. Listede olmayanlar sira NULL (en altta).
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    d = request.get_json(silent=True) or {}
+    order = d.get("order")
+    if not isinstance(order, list):
+        return jsonify({"ok": False, "error": "Geçersiz sıra."}), 400
+    temiz, gorulen = [], set()
+    for x in order:
+        if not isinstance(x, str):
+            continue
+        u = x.strip()
+        if not u or u in gorulen:
+            continue
+        if _auth_get_user(u):
+            temiz.append(u)
+            gorulen.add(u)
+    _auth_set_sira(temiz)
+    return jsonify({"ok": True, "count": len(temiz)})
 
 
 @app.route("/api/admin/users/xvid", methods=["POST"])

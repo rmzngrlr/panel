@@ -75,6 +75,15 @@
   .sub{ color:var(--text-secondary); margin:0 0 18px; font-size:13px; max-width:820px; }
   /* [BÖLÜM BAŞLIĞI] Kullanıcılar başlığı — Hazır Kanallar (.hk-title) estetiğiyle eş. */
   .sec-head{ display:flex; align-items:center; margin:0 0 12px; font:600 16px 'Outfit',sans-serif; color:var(--text-primary); }
+  /* [SIRALAMA] Elle sira: baslik yani "Sırala" dugmesi + metin-kutulu modal (surukleme YOK). */
+  .sira-btn{ margin-left:auto; display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 14px; border:1px solid var(--border); border-radius:10px; background:rgba(255,255,255,0.04); color:var(--text-primary); font:600 13px 'Outfit',sans-serif; cursor:pointer; transition:background .15s; }
+  .sira-btn:hover{ background:rgba(255,255,255,0.09); }
+  .sira-btn svg{ width:17px; height:17px; color:var(--accent); }
+  body.light-theme .sira-btn{ background:rgba(0,0,0,0.04); }
+  body.light-theme .sira-btn:hover{ background:rgba(0,0,0,0.08); }
+  .sira-aciklama{ padding:11px 20px 0; color:var(--text-secondary); font-size:12.5px; line-height:1.55; }
+  .sira-ta{ display:block; margin:12px 20px 2px; width:calc(100% - 40px); box-sizing:border-box; height:220px; resize:vertical; background:var(--bg-primary); border:1px solid var(--border); border-radius:10px; color:var(--text-primary); font:13px ui-monospace,Menlo,Consolas,monospace; line-height:1.75; padding:10px 12px; }
+  .sira-ta:focus{ outline:none; border-color:var(--accent); }
   .card{ background:linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary); border:1px solid var(--border); border-radius:16px; overflow-x:auto; }
   table{ width:100%; border-collapse:collapse; min-width:720px; }
   th,td{ padding:13px 14px; text-align:left; border-bottom:1px solid var(--border); font-size:13.5px; }
@@ -83,6 +92,10 @@
   td.c,th.c{ text-align:center; }
   .u{ font-weight:600; color:var(--text-primary); }
   .na{ color:var(--text-secondary); opacity:.5; }
+  /* [PROGRAM GRUPLARI] GörüntüX vs Canlı Yayın ayri programlar: iki-seviyeli baslik + dikey ayrac + logo */
+  .grp{ font-weight:800; font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--text-secondary); padding-bottom:7px; white-space:nowrap; }
+  .grp-logo{ width:15px; height:15px; border-radius:4px; vertical-align:-3px; margin-right:6px; }
+  .col-gx-start, .col-cy-start{ border-left:2px solid rgba(128,128,128,0.30); }
   /* [KESTIRME] sutun: ac/kapat toggle + 'x/3 cihaz' rozeti */
   .xvcell{ display:inline-flex; align-items:center; gap:8px; }
   .xvdev{ font-size:11px; font-weight:700; color:var(--text-secondary); background:rgba(255,255,255,0.06); border-radius:6px; padding:2px 6px; cursor:default; white-space:nowrap; }
@@ -223,14 +236,23 @@
     <p class="sub">Kullanıcıların uygulama izinlerini ve hesap kilidini buradan yönetirsin. Video İndirme ve VideoX, Eklenti iznine bağlıdır; eklenti kapalıyken görünmez. Merkezî hesap deposu — izinler ilgili uygulamalarda geçerlidir.</p>
     <div class="sec-head">
       <span class="hk-title"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="3"/><path d="M1.8 17a5.2 5.2 0 0 1 10.4 0"/><path d="M13 4.4a3 3 0 0 1 0 5.6"/><path d="M14.6 17a5.2 5.2 0 0 0-1.4-3.5"/></svg> Kullanıcılar</span>
+      <button type="button" class="sira-btn" id="siraBtn" title="Kullanıcı listesini elle sırala"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h9M3 10h6M3 15h4"/><path d="M15 6v9M12.8 12.5L15 15l2.2-2.5"/></svg> Sırala</button>
     </div>
     <div class="card">
       <table id="tbl">
-        <thead><tr>
-          <th>Kullanıcı</th><th>Son görülme</th><th class="c">Eklenti Sürümü</th>
-          <th class="c">Eklenti</th><th class="c">Video İndirme</th><th class="c">Kestirme</th><th class="c">VideoX</th><th class="c">Canlı Yayın</th><th class="c"></th>
-        </tr></thead>
-        <tbody id="rows"><tr><td colspan="9" class="empty">Yükleniyor...</td></tr></tbody>
+        <thead>
+          <tr>
+            <th rowspan="2">Kullanıcı</th><th rowspan="2">Son görülme</th><th class="c" rowspan="2">Eklenti Sürümü</th>
+            <th class="c grp col-gx-start" colspan="5"><img class="grp-logo" src="/logos/goruntux.png" alt="">GörüntüX</th>
+            <th class="c grp col-cy-start" colspan="1"><img class="grp-logo" src="/logos/canliyayin.svg" alt="">Canlı Yayın</th>
+            <th class="c" rowspan="2"></th>
+          </tr>
+          <tr>
+            <th class="c col-gx-start">GX</th><th class="c">Eklenti</th><th class="c">Video İndirme</th><th class="c">Kestirme</th><th class="c">VideoX</th>
+            <th class="c col-cy-start">Canlı Yayın</th>
+          </tr>
+        </thead>
+        <tbody id="rows"><tr><td colspan="10" class="empty">Yükleniyor...</td></tr></tbody>
       </table>
     </div>
     <!-- [HAZIR KANALLAR] Canli Yayin preset kanallari (panel -> CY API proxy). Akordiyon: ac -> yukle. -->
@@ -266,6 +288,14 @@
       <div class="axhd" id="axhd"><span class="axico" id="axico"></span><h3 id="axttl">Onay</h3></div>
       <div class="axmsg" id="axmsg"></div>
       <div class="axft"><button type="button" class="axno" id="axno">Vazgeç</button><button type="button" class="axok" id="axok">Tamam</button></div>
+    </div>
+  </div>
+  <div id="siraov" class="axov" role="dialog" aria-modal="true">
+    <div class="axbox">
+      <div class="axhd"><span class="axico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h9M3 10h6M3 15h4"/><path d="M15 6v9M12.8 12.5L15 15l2.2-2.5"/></svg></span><h3>Kullanıcı sırası</h3></div>
+      <div class="sira-aciklama">Her satıra bir kullanıcı adı, yukarıdan aşağıya istediğin sırayla. Admin (rgurler) zaten en üstte sabittir; listede olmayan veya sonradan kaydolan kullanıcılar en altta kalır.</div>
+      <textarea id="siraTa" class="sira-ta" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <div class="axft"><button type="button" class="axno" id="siraNo">Vazgeç</button><button type="button" class="axok" id="siraOk">Uygula</button></div>
     </div>
   </div>
 <script>
@@ -336,6 +366,10 @@
   function cyToggleHtml(user, enabled, disabled){
     return "<label class=\"sw\"><input type=\"checkbox\" data-cy=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
   }
+  // [GX] GörüntüX ANA erisim toggle (data-gx -> /api/admin/users/gx). Kapali -> alt GX toggle'lari pasif (deger korunur).
+  function gxToggleHtml(user, enabled, disabled){
+    return "<label class=\"sw\"><input type=\"checkbox\" data-gx=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
+  }
   function tarihKisa(ts){ if(!ts){ return "-"; } try{ return new Date(ts*1000).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}); }catch(e){ return "-"; } }
   // [KESTIRME] ayri toggle (data-xvid -> /api/admin/users/xvid) + 'x/3 cihaz' rozeti
   function xvidToggleHtml(user, enabled, disabled){
@@ -371,32 +405,36 @@
         if(!d || !d.ok){ throw new Error("veri yok"); }
         NOW = d.now || (Date.now()/1000);
         gxSurumKontrol(d.app_build);
-        if(!d.users || !d.users.length){ rows.innerHTML = "<tr><td colspan=\"9\" class=\"empty\">Henüz kullanıcı yok.</td></tr>"; return; }
+        window.__sonUsers = (d.users || []);   // [SIRALAMA] modal prefill icin son liste (sunucu sirali)
+        if(!d.users || !d.users.length){ rows.innerHTML = "<tr><td colspan=\"10\" class=\"empty\">Henüz kullanıcı yok.</td></tr>"; return; }
         var sonSurum = d.ext_latest_version || "";
         var html = "";
         d.users.forEach(function(u){
           var adm = u.is_admin;
           var kilitli = !!u.locked;
           var pending = (u.approved === false) && !adm;   // [ONAY] yeni kayit, henuz onaylanmadi
-          var permDis = adm || kilitli || pending;
+          var gxOn = (u.perms.goruntux !== false);        // [GX] ANA erisim; kapaliyken alt GX toggle'lari pasif (deger korunur)
+          var gxDis = adm || kilitli || pending;          // GX master: admin daima acik; kilit/onay pasif
+          var permDis = adm || kilitli || pending || !gxOn;  // GX alt-izinleri: GX kapaliysa da pasif
           var cyDis = adm || kilitli || pending;          // CY: admin daima acik; kilit/onay pasif
           var extOn = !!u.perms.extension;                // [BAGIMLILIK] indirme+videox eklentiye bagli
           html += "<tr" + (kilitli?" class=\"lkd\"":(pending?" class=\"pend-row\"":"")) + ">"
             + "<td class=\"u\">" + esc(u.username) + (adm?"<span class=\"adm\">ADMIN</span>":"") + (kilitli?"<span class=\"lk\">KİLİTLİ</span>":"") + (pending?"<span class=\"pend\">ONAY BEKLİYOR</span>":"") + "</td>"
             + "<td>" + sonGorulme(u.last_seen) + "</td>"
             + "<td class=\"c\">" + eklentiSurum(u, sonSurum) + "</td>"
+            + "<td class=\"c col-gx-start\">" + (adm ? gxToggleHtml(u.username, true, true) : gxToggleHtml(u.username, gxOn, gxDis)) + "</td>"
             + "<td class=\"c\">" + toggleHtml(u.username,"extension", u.perms.extension, permDis) + "</td>"
             + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"download", u.perms.download, permDis) : "<span class=\"na\">—</span>") + "</td>"
-            + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : xvidHucre(u, kilitli)) + "</td>"
+            + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : xvidHucre(u, kilitli || !gxOn)) + "</td>"
             + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"videox", u.perms.videox, permDis) : "<span class=\"na\">—</span>") + "</td>"
-            + "<td class=\"c\">" + (adm ? cyToggleHtml(u.username, true, true) : cyToggleHtml(u.username, u.perms.canliyayin, cyDis)) + "</td>"
+            + "<td class=\"c col-cy-start\">" + (adm ? cyToggleHtml(u.username, true, true) : cyToggleHtml(u.username, u.perms.canliyayin, cyDis)) + "</td>"
             + "<td class=\"c\">" + (adm ? "<span class=\"na\">—</span>" : ("<button class=\"gear\" data-gear=\"" + esc(u.username) + "\" data-locked=\"" + (kilitli?"1":"0") + "\" data-approved=\"" + (pending?"0":"1") + "\" title=\"İşlemler\" aria-label=\"İşlemler\">" + GEAR + "</button>")) + "</td>"
             + "</tr>";
         });
         rows.innerHTML = html;
       })
       .catch(function(e){
-        rows.innerHTML = "<tr><td colspan=\"9\" class=\"empty\">" + (e.message==="yetkisiz"?"Bu sayfaya erişim yetkiniz yok.":"Liste alınamadı.") + "</td></tr>";
+        rows.innerHTML = "<tr><td colspan=\"10\" class=\"empty\">" + (e.message==="yetkisiz"?"Bu sayfaya erişim yetkiniz yok.":"Liste alınamadı.") + "</td></tr>";
       });
   }
   // [EKLENTI SURUM] Kullanicinin KULLANDIGI eklenti surumu: "surum·hash" -> yalniz surum + guncel/eski/cevrimdisi rozeti.
@@ -430,6 +468,13 @@
       .then(function(j){ apBildir((j&&j.ok)?((enabled?"Canlı Yayın açıldı: ":"Canlı Yayın kapatıldı: ")+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); })
       .catch(function(){ apBildir("Bağlantı hatası.","err"); });
   }
+  // [GX] GörüntüX ANA erisim ac/kapat. Alt-izinler korunur; GX kapaliyken pasif gorunur. j.ok -> cek() grup yeniden ciz.
+  function gxAcKapat(user, enabled){
+    fetch("/api/admin/users/gx",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, enabled:enabled})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ apBildir((j&&j.ok)?((enabled?"GörüntüX açıldı: ":"GörüntüX kapatıldı: ")+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); if(j&&j.ok){ cek(); } })
+      .catch(function(){ apBildir("Bağlantı hatası.","err"); });
+  }
   function onayla(user){
     fetch("/api/admin/users/approve",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, approved:true})})
       .then(function(r){ return r.json(); })
@@ -448,7 +493,30 @@
       .then(function(j){ apBildir((j&&j.ok)?((enabled?"Kestirme açıldı: ":"Kestirme kapatıldı: ")+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); })
       .catch(function(){ apBildir("Bağlantı hatası.","err"); });
   }
+  // [SIRALAMA] Elle sira modali: "Sırala" -> metin kutusu (her satir bir kullanici adi) -> /api/admin/users/sira.
+  var siraov = document.getElementById("siraov");
+  var siraTa = document.getElementById("siraTa");
+  var siraBtn = document.getElementById("siraBtn");
+  function siraAc(){
+    var us = (window.__sonUsers || []).filter(function(u){ return !u.is_admin; });  // admin zaten en ustte sabit
+    siraTa.value = us.map(function(u){ return u.username; }).join("\n");
+    siraov.classList.add("acik");
+    setTimeout(function(){ try{ siraTa.focus(); }catch(e){} }, 40);
+  }
+  function siraKapat(){ siraov.classList.remove("acik"); }
+  function siraUygula(){
+    var order = siraTa.value.split("\n").map(function(s){ return s.trim(); }).filter(Boolean);
+    fetch("/api/admin/users/sira",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({order:order})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ apBildir((j&&j.ok)?("Sıra uygulandı — "+(j.count||0)+" kullanıcı"):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); if(j&&j.ok){ siraKapat(); cek(); } })
+      .catch(function(){ apBildir("Bağlantı hatası.","err"); });
+  }
+  if(siraBtn){ siraBtn.addEventListener("click", siraAc); }
+  if(document.getElementById("siraOk")){ document.getElementById("siraOk").addEventListener("click", siraUygula); }
+  if(document.getElementById("siraNo")){ document.getElementById("siraNo").addEventListener("click", siraKapat); }
+  if(siraov){ siraov.addEventListener("click", function(ev){ if(ev.target===siraov){ siraKapat(); } }); }
   rows.addEventListener("change", function(ev){ var t=ev.target; if(!t||!t.dataset){ return; }
+    if(t.dataset.gx){ gxAcKapat(t.dataset.gx, t.checked); return; }      // [GX] ANA erisim toggle
     if(t.dataset.cy){ cyAcKapat(t.dataset.cy, t.checked); return; }      // [CANLI YAYIN] ayri toggle
     if(t.dataset.xvid){ xvidAcKapat(t.dataset.xvid, t.checked); return; }  // [KESTIRME] ayri toggle
     if(t.dataset.u){ perm(t.dataset.u, t.dataset.k === "extension"); }
