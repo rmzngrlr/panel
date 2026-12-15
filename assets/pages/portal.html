@@ -42,12 +42,14 @@
   .gx-prof-ad{ font-weight:600; font-size:13px; color:var(--fg); max-width:38vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .gx-prof-av{ width:30px; height:30px; border-radius:50%; background:var(--accent); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex:none; text-transform:uppercase; }
   .wrap{ flex:1; max-width:1000px; width:100%; margin:0 auto; padding:24px 0 40px; }
-  .head{ text-align:center; margin:16px 0 28px; }
+  /* [BAŞLIK KONUMU] Profil pill'in (top:40) ALTINDA kalsın diye üstten boşluk. */
+  .head{ text-align:center; margin:64px 0 28px; }
   .head h1{ margin:0 0 6px; font-size:clamp(1.6rem,6vw,2.1rem); font-weight:800; letter-spacing:-0.025em; }
   .head p{ margin:0; color:var(--muted); }
   /* [DIKEY TILE] Galeri kartı: logo üstte büyük, isim+açıklama altında ortalı. */
-  .grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:18px; }
-  .card{ position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; gap:14px;
+  /* [ORTALAMA] Kartlar yatayda DAİMA tam ortada (2 de olsa 3 de olsa); auto-fill sola yaslıyordu. */
+  .grid{ display:flex; flex-wrap:wrap; justify-content:center; align-items:stretch; gap:18px; }
+  .card{ position:relative; width:236px; max-width:100%; display:flex; flex-direction:column; align-items:center; text-align:center; gap:14px;
          text-decoration:none; color:inherit;
          background:var(--card-bg); border:1px solid var(--card-bd); box-shadow:var(--card-sh);
          border-radius:18px; padding:28px 20px 24px; transition:border-color .12s, transform .07s, box-shadow .12s; }
