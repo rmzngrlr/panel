@@ -26,7 +26,9 @@
   .hback:hover{ color:var(--text-primary); border-color:var(--accent); background:var(--accent-glow); }
   .hback svg{ width:16px; height:16px; flex:none; }
   /* [ÜST BAR] Geri butonu solda, profil pill sağda. */
-  .topbar2{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .topbar2{ display:flex; align-items:center; gap:12px; margin-top:12px; }
+  /* [PROFIL KONUMU] GörüntüX ile birebir: pill sağ-üst köşeden absolute 40/40. */
+  .acts{ position:absolute; top:40px; right:40px; z-index:10; display:flex; gap:12px; align-items:center; }
   /* [PROFIL PILL] admin/portal ile aynı pill; ayarlardayız diye DİŞLİ/ayarlar butonu YOK. */
   .gx-profile{ display:inline-flex; align-items:center; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:99px; padding:3px; position:relative; }
   .gx-prof-menu{ display:flex; align-items:center; overflow:hidden; max-width:0; opacity:0; transition:max-width .3s ease, opacity .25s ease; }
@@ -161,6 +163,8 @@
   <div class="wrap">
     <div class="topbar2">
       <a href="/" class="hback" id="hback"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"/></svg>Geri</a>
+    </div>
+    <div class="acts">
       <div class="gx-profile" id="gxprof">
         <div class="gx-prof-menu">
           <a class="gx-prof-item gx-nav" id="gxAdmin" href="/admin" title="Yönetim" hidden aria-label="Yönetim"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.3l6 2.1v4.2c0 3.6-2.5 5.6-6 6.9-3.5-1.3-6-3.3-6-6.9V4.4z"/><path d="M7.6 10l1.6 1.6L12.7 8"/></svg></a>

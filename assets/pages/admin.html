@@ -37,6 +37,11 @@
   .wrap{ margin:0; padding:28px max(32px,env(safe-area-inset-right)) 0 max(32px,env(safe-area-inset-left)); }
   @media (max-width:720px){ .wrap{ padding:20px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left)); } }
   .topbar{ display:flex; align-items:flex-start; gap:14px; margin-bottom:26px; }
+  /* [GERI] Sol-üst, önceki sayfaya dönüş (ayarlardaki .hback stili). */
+  .backrow{ display:flex; align-items:center; gap:12px; margin:12px 0 16px; }
+  .hback{ display:inline-flex; align-items:center; gap:7px; padding:7px 13px 7px 10px; border:1px solid var(--border); border-radius:99px; background:rgba(255,255,255,0.04); color:var(--text-secondary); text-decoration:none; font-size:13px; font-weight:600; cursor:pointer; transition:all .15s ease; }
+  .hback:hover{ color:var(--text-primary); border-color:var(--accent); background:var(--accent-glow); }
+  .hback svg{ width:16px; height:16px; flex:none; }
   .brand{ flex:1 1 auto; min-width:0; }
   .brand h1{ margin:0 0 8px; font-size:30px; font-weight:700; display:flex; align-items:center; gap:12px; color:var(--text-primary); }
   .brand p{ margin:0; color:var(--text-secondary); font-size:14px; }
@@ -183,6 +188,9 @@
   <script>(function(){try{if(localStorage.getItem('theme')==='light'){document.body.classList.add('light-theme');}}catch(e){}})();</script>
   <div id="apToastWrap" aria-live="polite"></div>
   <div class="wrap">
+    <div class="backrow">
+      <button type="button" class="hback" id="hback" onclick="if(history.length>1){history.back();}else{location.href='/';}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"/></svg>Geri</button>
+    </div>
     <div class="topbar">
       <div class="brand">
         <h1>Yönetim</h1>

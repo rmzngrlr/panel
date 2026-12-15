@@ -24,8 +24,8 @@
     display:flex; flex-direction:column;
     padding:0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
   }
-  .top{ display:flex; align-items:center; justify-content:space-between; gap:16px;
-        max-width:1000px; width:100%; margin:0 auto; padding:20px 0 8px; }
+  /* [PROFIL KONUMU] GörüntüX ile birebir: pill sağ-üst köşeden absolute 40/40 (header-controls eşi). */
+  .top{ position:absolute; top:40px; right:40px; z-index:10; display:flex; align-items:center; gap:12px; }
   .brand{ display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.15rem; letter-spacing:-0.02em; }
   .brand .dot{ width:12px; height:12px; border-radius:50%; background:var(--accent); box-shadow:0 0 14px var(--accent); }
   /* [PROFIL PILL] Sag-ust acilir hesap hapi (GörüntüX profil kart alani); avatar+ad -> akordiyon menu. */
@@ -59,12 +59,6 @@
   .cbody{ min-width:0; width:100%; }
   .cbody .nm{ font-weight:800; font-size:1.08rem; }
   .cbody .ds{ color:var(--muted); font-size:13px; margin-top:4px; line-height:1.4; }
-  /* [ADMIN GERI] Sol-üst admin kısayolu — ayarlardaki .hback stilinin eşi (yalnız admin). */
-  .pback{ display:inline-flex; align-items:center; gap:7px; padding:7px 14px 7px 11px; border:1px solid var(--card-bd);
-          border-radius:99px; background:rgba(255,255,255,0.04); color:var(--muted); text-decoration:none;
-          font-size:13px; font-weight:600; transition:border-color .15s, color .15s, background .15s; }
-  .pback:hover{ color:var(--fg); border-color:var(--accent); background:rgba(29,155,240,0.12); }
-  .pback svg{ width:16px; height:16px; flex:none; }
   .lock{ display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; color:#fff;
          background:var(--lock); border-radius:999px; padding:2px 8px; }
   .foot{ text-align:center; color:var(--muted); font-size:13px; padding:8px 0 24px; }
@@ -74,9 +68,6 @@
 </head>
 <body>
   <div class="top">
-    <a class="pback" id="pback" href="/admin" hidden>
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"/></svg>Admin Panel
-    </a>
     <div class="gx-profile" id="gxprof">
       <div class="gx-prof-menu">
         <a class="gx-prof-item gx-nav" id="adminItem" href="/admin" title="Yönetim" hidden aria-label="Yönetim">
@@ -122,7 +113,6 @@
   }catch(e){}
   if(P.isAdmin){
     try{ document.getElementById("adminItem").hidden = false; document.getElementById("adminSep").hidden = false; }catch(e){}
-    try{ document.getElementById("pback").hidden = false; }catch(e){}   // sol-üst admin kısayolu
   }
   // Profil hapi akordiyon: avatar -> ac/kapa; dis-tik kapatir
   (function(){
