@@ -1089,11 +1089,25 @@ def _admin_guard():
     return u
 
 
+def _ext_latest_version():
+    """GX'in merkeze yazdigi EN GUNCEL eklenti damgasi ("surum·hash"). Admin 'guncel/eski'
+    rozetini bununla belirler (kullanicinin ext_version'u == bu ise 'guncel'). GX x-word/
+    dosyalarinin tek sahibi -> damgayi o yazar (app_meta). Tablo/satir yoksa veya merkezi DB
+    kapaliysa bos doner; admin JS bos sonSurum'da rozeti notr birakir (yanlis 'eski' demez)."""
+    try:
+        with _AUTH_LOCK:
+            rows = _auth_db().execute("SELECT v FROM app_meta WHERE k='ext_latest_version'").fetchall()
+        return (rows[0]["v"] if rows else "") or ""
+    except Exception:
+        return ""
+
+
 @app.route("/api/admin/users", methods=["GET"])
 def api_admin_users():
     if not _admin_guard():
         return jsonify({"ok": False}), 403
-    return jsonify({"ok": True, "users": _auth_list_users(), "now": time.time(), "app_build": PANEL_SURUM})
+    return jsonify({"ok": True, "users": _auth_list_users(), "now": time.time(),
+                    "app_build": PANEL_SURUM, "ext_latest_version": _ext_latest_version()})
 
 
 @app.route("/api/admin/users/perms", methods=["POST"])
