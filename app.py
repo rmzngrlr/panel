@@ -182,6 +182,13 @@ def _mysql_baglan():
         host=config.MYSQL_HOST, port=config.MYSQL_PORT, user=config.MYSQL_USER,
         password=config.MYSQL_PASSWORD, database=config.MYSQL_DB, charset="utf8mb4",
         cursorclass=pymysql.cursors.DictCursor, autocommit=False)
+    # [CANLI OKUMA] MySQL varsayilani REPEATABLE READ + uzun omurlu paylasik baglanti = donmus
+    # snapshot: baska baglantinin (GX) commit'ledigi satirlar (ext_seen, app_meta) poll'da ancak
+    # bir sonraki yerel commit'ten sonra gorunur. READ COMMITTED -> her SELECT en son commit'li
+    # veriyi gorur -> admin ~2sn poll gercekten canli. Yazma deseni (execute+commit) aynen kalir.
+    with raw.cursor() as _c:
+        _c.execute("SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED")
+    raw.commit()
     _merkezi_sema_garanti(raw)
     print("[panel] MERKEZI DB aktif: MySQL %s:%s/%s" % (config.MYSQL_HOST, config.MYSQL_PORT, config.MYSQL_DB), flush=True)
     return _MyConn(raw)
