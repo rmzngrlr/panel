@@ -21,7 +21,7 @@ import threading
 import sqlite3
 
 import jwt as _pyjwt
-from flask import Flask, request, jsonify, Response
+from flask import Flask, request, jsonify, Response, send_from_directory
 from werkzeug.security import generate_password_hash, check_password_hash
 
 import config
@@ -805,6 +805,24 @@ def favicon():
     return ("", 204)
 
 
+# [LOGO] Portal kart logolari (uygulamalarin orijinal ikonlari). assets/logos/ altindan servis.
+# Yalniz .png/.svg allowlist + path-traversal guard; uzun cache. Uzanti .png/.svg oldugundan
+# _auth_public_path zaten girissiz erisime izin verir (logolar login oncesi de yuklenebilir).
+_LOGO_DIR = os.path.join(_ASSET_DIR, "logos")
+
+
+@app.route("/logos/<path:fn>", methods=["GET"])
+def logos(fn):
+    if "/" in fn or "\\" in fn or ".." in fn or not fn.lower().endswith((".png", ".svg")):
+        return ("", 404)
+    try:
+        resp = send_from_directory(_LOGO_DIR, fn)
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
+    except Exception:
+        return ("", 404)
+
+
 @app.route("/login", methods=["GET"])
 def login_page():
     return Response(LOGIN_PAGE, mimetype="text/html; charset=utf-8")
@@ -831,7 +849,8 @@ def index():
         else:                                        # "all" -> tum onayli kullanicilar
             gorunur = bool(ud)
         if gorunur:
-            kartlar.append({"ad": a["ad"], "url": a["url"], "aciklama": a.get("aciklama", "")})
+            kartlar.append({"ad": a["ad"], "url": a["url"], "aciklama": a.get("aciklama", ""),
+                            "logo": a.get("logo", "")})
     veri = {
         "username": (ud["username"] if ud else ""),
         "isAdmin": bool(ud and ud["is_admin"]),

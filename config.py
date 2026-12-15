@@ -78,9 +78,12 @@ CY_API_URL = _env("PANEL_CY_API_URL", _env("URL_CANLIYAYIN", "https://canliyayin
 #   "admin" (yalniz rgurler). Admin her zaman tum kartlari gorur.
 UYGULAMALAR = [
     {"ad": "GörüntüX", "url": _env("URL_GORUNTUX", "https://goruntux.rgmedya.tr"),
-     "gate": "anyperm:p_ext,p_dl,p_vx,xvid_enabled", "aciklama": "Sosyal medya rapor paneli"},
+     "gate": "anyperm:p_ext,p_dl,p_vx,xvid_enabled", "aciklama": "Sosyal medya rapor paneli",
+     "logo": "/logos/goruntux.png"},
     {"ad": "Canlı Yayın", "url": _env("URL_CANLIYAYIN", "https://canliyayin.rgmedya.tr"),
-     "gate": "perm:p_cy", "aciklama": "Canlı yayın takip paneli"},
+     "gate": "perm:p_cy", "aciklama": "Canlı yayın takip paneli",
+     "logo": "/logos/canliyayin.svg"},
     {"ad": "Hesabını Bil", "url": _env("URL_HESABINIBIL", "https://hesabinibil.rgmedya.tr"),
-     "gate": "admin", "aciklama": "Yönetici aracı"},
+     "gate": "admin", "aciklama": "Yönetici aracı",
+     "logo": "/logos/hesabinibil.svg"},
 ]

@@ -45,19 +45,26 @@
   .head{ text-align:center; margin:16px 0 28px; }
   .head h1{ margin:0 0 6px; font-size:clamp(1.6rem,6vw,2.1rem); font-weight:800; letter-spacing:-0.025em; }
   .head p{ margin:0; color:var(--muted); }
-  .grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:18px; }
-  .card{ position:relative; display:flex; align-items:center; gap:16px; text-decoration:none; color:inherit;
+  /* [DIKEY TILE] Galeri kartı: logo üstte büyük, isim+açıklama altında ortalı. */
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:18px; }
+  .card{ position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; gap:14px;
+         text-decoration:none; color:inherit;
          background:var(--card-bg); border:1px solid var(--card-bd); box-shadow:var(--card-sh);
-         border-radius:16px; padding:20px; transition:border-color .12s, transform .06s, box-shadow .12s; }
-  .card:hover{ border-color:var(--accent); transform:translateY(-2px); }
+         border-radius:18px; padding:28px 20px 24px; transition:border-color .12s, transform .07s, box-shadow .12s; }
+  .card:hover{ border-color:var(--accent); transform:translateY(-3px); }
   .card:active{ transform:translateY(0); }
-  .mono{ width:52px; height:52px; border-radius:14px; flex:none; display:flex; align-items:center; justify-content:center;
-         font-weight:800; font-size:22px; color:#fff; background:linear-gradient(135deg, var(--accent), #0a6cb0); }
-  .cbody{ min-width:0; flex:1; }
-  .cbody .nm{ font-weight:800; font-size:1.05rem; display:flex; align-items:center; gap:8px; }
-  .cbody .ds{ color:var(--muted); font-size:13.5px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .arrow{ color:var(--muted); flex:none; }
-  .card:hover .arrow{ color:var(--accent); }
+  .logo{ width:64px; height:64px; object-fit:contain; flex:none; }
+  .mono{ width:64px; height:64px; border-radius:16px; flex:none; display:flex; align-items:center; justify-content:center;
+         font-weight:800; font-size:26px; color:#fff; background:linear-gradient(135deg, var(--accent), #0a6cb0); }
+  .cbody{ min-width:0; width:100%; }
+  .cbody .nm{ font-weight:800; font-size:1.08rem; }
+  .cbody .ds{ color:var(--muted); font-size:13px; margin-top:4px; line-height:1.4; }
+  /* [ADMIN GERI] Sol-üst admin kısayolu — ayarlardaki .hback stilinin eşi (yalnız admin). */
+  .pback{ display:inline-flex; align-items:center; gap:7px; padding:7px 14px 7px 11px; border:1px solid var(--card-bd);
+          border-radius:99px; background:rgba(255,255,255,0.04); color:var(--muted); text-decoration:none;
+          font-size:13px; font-weight:600; transition:border-color .15s, color .15s, background .15s; }
+  .pback:hover{ color:var(--fg); border-color:var(--accent); background:rgba(29,155,240,0.12); }
+  .pback svg{ width:16px; height:16px; flex:none; }
   .lock{ display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; color:#fff;
          background:var(--lock); border-radius:999px; padding:2px 8px; }
   .foot{ text-align:center; color:var(--muted); font-size:13px; padding:8px 0 24px; }
@@ -67,7 +74,9 @@
 </head>
 <body>
   <div class="top">
-    <div class="brand"></div>
+    <a class="pback" id="pback" href="/admin" hidden>
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"/></svg>Admin Panel
+    </a>
     <div class="gx-profile" id="gxprof">
       <div class="gx-prof-menu">
         <a class="gx-prof-item gx-nav" id="adminItem" href="/admin" title="Yönetim" hidden aria-label="Yönetim">
@@ -111,7 +120,10 @@
     document.getElementById("uname").textContent = _nm;
     document.getElementById("uav").textContent = _nm ? _nm.charAt(0) : "?";
   }catch(e){}
-  if(P.isAdmin){ try{ document.getElementById("adminItem").hidden = false; document.getElementById("adminSep").hidden = false; }catch(e){} }
+  if(P.isAdmin){
+    try{ document.getElementById("adminItem").hidden = false; document.getElementById("adminSep").hidden = false; }catch(e){}
+    try{ document.getElementById("pback").hidden = false; }catch(e){}   // sol-üst admin kısayolu
+  }
   // Profil hapi akordiyon: avatar -> ac/kapa; dis-tik kapatir
   (function(){
     var prof=document.getElementById("gxprof"); var pbtn=document.getElementById("gxprofbtn");
@@ -124,18 +136,20 @@
   var apps = P.apps || [];
   if(!apps.length){ try{ document.getElementById("empty").hidden = false; }catch(e){} }
   apps.forEach(function(a){
-    var mono = (a.ad || "?").trim().charAt(0).toUpperCase();
     // Erisim yoksa kart sunucu tarafinda zaten listeye GIRMEZ (gizli). Burada rozet yok.
     var c = document.createElement("a");
     c.className = "card";
     c.href = a.url;
+    // Orijinal logo (uygulamanin kendi ikonu); yoksa harf-rozete düş.
+    var ikon = a.logo
+      ? '<img class="logo" src="' + esc(a.logo) + '" alt="" loading="lazy">'
+      : '<div class="mono">' + esc((a.ad || "?").trim().charAt(0).toUpperCase()) + '</div>';
     c.innerHTML =
-      '<div class="mono">' + esc(mono) + '</div>' +
+      ikon +
       '<div class="cbody">' +
         '<div class="nm">' + esc(a.ad) + '</div>' +
         '<div class="ds">' + esc(a.aciklama || "") + '</div>' +
-      '</div>' +
-      '<svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
+      '</div>';
     grid.appendChild(c);
   });
 

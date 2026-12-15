@@ -25,6 +25,22 @@
   .hback{ display:inline-flex; align-items:center; gap:7px; padding:7px 13px 7px 10px; border:1px solid var(--border); border-radius:99px; background:rgba(255,255,255,0.04); color:var(--text-secondary); text-decoration:none; font-size:13px; font-weight:600; transition:all .15s ease; }
   .hback:hover{ color:var(--text-primary); border-color:var(--accent); background:var(--accent-glow); }
   .hback svg{ width:16px; height:16px; flex:none; }
+  /* [ÜST BAR] Geri butonu solda, profil pill sağda. */
+  .topbar2{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  /* [PROFIL PILL] admin/portal ile aynı pill; ayarlardayız diye DİŞLİ/ayarlar butonu YOK. */
+  .gx-profile{ display:inline-flex; align-items:center; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:99px; padding:3px; position:relative; }
+  .gx-prof-menu{ display:flex; align-items:center; overflow:hidden; max-width:0; opacity:0; transition:max-width .3s ease, opacity .25s ease; }
+  .gx-profile.open .gx-prof-menu{ max-width:120px; opacity:1; }
+  .gx-prof-item{ display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border:0; background:transparent; cursor:pointer; border-radius:50%; text-decoration:none; color:var(--text-primary); transition:background .15s ease; }
+  .gx-prof-item svg{ width:17px; height:17px; flex:none; }
+  .gx-prof-item.gx-nav:hover{ background:var(--accent-glow); }
+  .gx-prof-item.gx-cikis{ color:var(--err); }
+  .gx-prof-item.gx-cikis:hover{ background:rgba(244,33,46,0.14); }
+  .gx-prof-sep{ width:1px; height:18px; background:var(--border); margin:0 2px; flex:none; }
+  .gx-prof-btn{ display:inline-flex; align-items:center; gap:8px; padding:3px 3px 3px 10px; border:0; background:transparent; cursor:pointer; border-radius:99px; }
+  .gx-prof-ad{ font:600 13px 'Outfit',sans-serif; color:var(--text-primary); }
+  .gx-prof-av{ width:30px; height:30px; border-radius:50%; background:var(--accent); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex:none; text-transform:uppercase; }
+  body.light-theme .gx-profile{ background:rgba(0,0,0,0.04); }
   /* [BASLIK] indirme-ok ikonu */
   .hhead{ display:flex; align-items:center; gap:14px; margin:20px 0 24px; }
   .hhead-ico{ width:44px; height:44px; flex:none; border-radius:12px; background:var(--accent-glow); color:var(--accent); display:inline-flex; align-items:center; justify-content:center; }
@@ -143,7 +159,22 @@
 </head>
 <body>
   <div class="wrap">
-    <a href="/" class="hback" id="hback"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"/></svg>Geri</a>
+    <div class="topbar2">
+      <a href="/" class="hback" id="hback"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"/></svg>Geri</a>
+      <div class="gx-profile" id="gxprof">
+        <div class="gx-prof-menu">
+          <a class="gx-prof-item gx-nav" id="gxAdmin" href="/admin" title="Yönetim" hidden aria-label="Yönetim"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.3l6 2.1v4.2c0 3.6-2.5 5.6-6 6.9-3.5-1.3-6-3.3-6-6.9V4.4z"/><path d="M7.6 10l1.6 1.6L12.7 8"/></svg></a>
+          <div class="gx-prof-sep" id="gxAdminSep" hidden></div>
+          <a class="gx-prof-item gx-nav" href="/" title="Panel ana sayfa" aria-label="Panel ana sayfa"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5L10 4l6.5 5.5"/><path d="M5 8.5V16h10V8.5"/></svg></a>
+          <div class="gx-prof-sep"></div>
+          <button type="button" class="gx-prof-item gx-cikis" id="gxCik" title="Çıkış yap" aria-label="Çıkış"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M13 14l4-4-4-4"/><path d="M17 10H8"/></svg></button>
+        </div>
+        <button type="button" class="gx-prof-btn" id="gxprofbtn" aria-label="Profil menüsü">
+          <span class="gx-prof-ad" id="gxAd">—</span>
+          <span class="gx-prof-av" id="gxAv">?</span>
+        </button>
+      </div>
+    </div>
     <header class="hhead">
       <span class="hhead-ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7M14 6h3"/><path d="M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg></span>
       <div>
@@ -638,6 +669,34 @@
     var gecerli = { guvenlik:1, kestirme:1, kilavuz:1, gizlilik:1 };
     if(gecerli[h]){ var navK = document.getElementById("nav-kestirme"); if(h === "kestirme" && navK && navK.hidden) return; hSecGoster(h); }
   });
+</script>
+<script>
+/* [PROFIL PILL] Ayarlar sağ-üst profil hapı: ad+avatar, (admin) Yönetim + Panel ana sayfa + Çıkış.
+   DİŞLİ/ayarlar butonu yok (zaten ayarlardayız). Veri: window.__gxUser + /api/auth/me (otorite). */
+(function(){
+  function pillDoldur(u){
+    try{
+      var nm = (u && u.username) || "";
+      var ad = document.getElementById("gxAd"); if(ad) ad.textContent = nm || "—";
+      var av = document.getElementById("gxAv"); if(av) av.textContent = nm ? nm.charAt(0) : "?";
+      if(u && u.isAdmin){
+        var a = document.getElementById("gxAdmin"); if(a) a.hidden = false;
+        var s = document.getElementById("gxAdminSep"); if(s) s.hidden = false;
+      }
+    }catch(e){}
+  }
+  try{ if(window.__gxUser) pillDoldur(window.__gxUser); }catch(e){}
+  try{ fetch("/api/auth/me",{credentials:"same-origin"}).then(function(r){return r.json();}).then(pillDoldur).catch(function(){}); }catch(e){}
+  var prof=document.getElementById("gxprof"), pbtn=document.getElementById("gxprofbtn");
+  if(pbtn){ pbtn.addEventListener("click", function(ev){ ev.stopPropagation(); if(prof) prof.classList.toggle("open"); }); }
+  document.addEventListener("click", function(ev){ if(prof && !prof.contains(ev.target)) prof.classList.remove("open"); });
+  var cik=document.getElementById("gxCik");
+  if(cik){ cik.addEventListener("click", function(){
+    fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"})
+      .then(function(){ location.replace("/login"); })
+      .catch(function(){ location.replace("/login"); });
+  }); }
+})();
 </script>
 </body>
 </html>
