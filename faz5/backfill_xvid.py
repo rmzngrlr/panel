@@ -77,11 +77,22 @@ def read_gx_devices(path):
 def mysql_connect(args):
     import pymysql  # yalnız gerektiğinde
     pw = args.mysql_password if args.mysql_password is not None else os.environ.get("MYSQL_PASSWORD", "")
-    return pymysql.connect(
+    kw = dict(
         host=args.mysql_host, port=args.mysql_port, user=args.mysql_user,
         password=pw, database=args.mysql_db, charset="utf8mb4",
         cursorclass=pymysql.cursors.DictCursor, autocommit=False,
     )
+    try:
+        return pymysql.connect(**kw)
+    except Exception:
+        # MySQL 8 caching_sha2_password + TLS'siz baglanti parolayi RSA ile sifreler; bazi sistem
+        # pymysql/cryptography surumlerinde "Encryption/decryption failed" patlar. TLS ile
+        # (dogrulamasiz) baglaninca parola sifreli kanaldan duz gider, RSA gerekmez.
+        import ssl as _ssl
+        ctx = _ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = _ssl.CERT_NONE
+        return pymysql.connect(ssl=ctx, **kw)   # bu da patlarsa gercek hata (or. yanlis parola) yukselir
 
 
 def main():
