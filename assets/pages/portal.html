@@ -155,12 +155,20 @@
     });
   }catch(e){}
 
-  // [CANLI] Kilit/oturum yoklamasi: ~4sn'de /api/auth/me — oturum dustu/kitlendi -> gate'e birak (reload).
+  // [CANLI] Kilit/oturum + KART yoklamasi (~1.5sn /api/auth/me). Oturum dustu/kitlendi -> reload.
+  // Admin program ATADI/KALDIRDI (izin imzasi degisti) -> F5'siz reload -> kart gelir/gider.
+  function kartImza(d){
+    if(!d || !d.loggedIn){ return ""; }
+    var p = d.perms || {};
+    // Kart gate'leri: GX=goruntux(p_gx), CY=canliyayin(p_cy), Hesabini Bil=admin. (app.py sig ile AYNI sira)
+    return [d.isAdmin?1:0, p.goruntux?1:0, p.canliyayin?1:0].join("|");
+  }
   setInterval(function(){
     fetch("/api/auth/me", {credentials:"same-origin"}).then(function(r){ return r.json(); }).then(function(d){
-      if(!d || !d.loggedIn || d.locked){ location.reload(); }
+      if(!d || !d.loggedIn || d.locked){ location.reload(); return; }
+      if(typeof P.sig === "string" && kartImza(d) !== P.sig){ location.reload(); }   // program atandi/kaldirildi -> kart gelir/gider
     }).catch(function(){});
-  }, 4000);
+  }, 1500);
 })();
 </script>
 </body>

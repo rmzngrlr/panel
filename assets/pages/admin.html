@@ -95,7 +95,7 @@
   /* [PROGRAM GRUPLARI] GörüntüX vs Canlı Yayın ayri programlar: iki-seviyeli baslik + dikey ayrac + logo */
   .grp{ font-weight:800; font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--text-secondary); padding-bottom:7px; white-space:nowrap; }
   .grp-logo{ width:15px; height:15px; border-radius:4px; vertical-align:-3px; margin-right:6px; }
-  .col-gx-start, .col-cy-start{ border-left:2px solid rgba(128,128,128,0.30); }
+  .col-gx-start, .col-cy-start, .col-islem-start{ border-left:2px solid rgba(128,128,128,0.30); }
   /* [KESTIRME] sutun: ac/kapat toggle + 'x/3 cihaz' rozeti */
   .xvcell{ display:inline-flex; align-items:center; gap:8px; }
   .xvdev{ font-size:11px; font-weight:700; color:var(--text-secondary); background:rgba(255,255,255,0.06); border-radius:6px; padding:2px 6px; cursor:default; white-space:nowrap; }
@@ -236,7 +236,8 @@
     <p class="sub">Kullanıcıların uygulama izinlerini ve hesap kilidini buradan yönetirsin. Video İndirme ve VideoX, Eklenti iznine bağlıdır; eklenti kapalıyken görünmez. Merkezî hesap deposu — izinler ilgili uygulamalarda geçerlidir.</p>
     <div class="sec-head">
       <span class="hk-title"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="3"/><path d="M1.8 17a5.2 5.2 0 0 1 10.4 0"/><path d="M13 4.4a3 3 0 0 1 0 5.6"/><path d="M14.6 17a5.2 5.2 0 0 0-1.4-3.5"/></svg> Kullanıcılar</span>
-      <button type="button" class="sira-btn" id="siraBtn" title="Kullanıcı listesini elle sırala"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h9M3 10h6M3 15h4"/><path d="M15 6v9M12.8 12.5L15 15l2.2-2.5"/></svg> Sırala</button>
+      <!-- [SIRALAMA] Sira uygulandi -> dugme GIZLI (kod+modal+endpoint KALIR; gerekince style kaldir). -->
+      <button type="button" class="sira-btn" id="siraBtn" style="display:none" title="Kullanıcı listesini elle sırala"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h9M3 10h6M3 15h4"/><path d="M15 6v9M12.8 12.5L15 15l2.2-2.5"/></svg> Sırala</button>
     </div>
     <div class="card">
       <table id="tbl">
@@ -245,7 +246,7 @@
             <th rowspan="2">Kullanıcı</th><th rowspan="2">Son görülme</th><th class="c" rowspan="2">Eklenti Sürümü</th>
             <th class="c grp col-gx-start" colspan="5"><img class="grp-logo" src="/logos/goruntux.png" alt="">GörüntüX</th>
             <th class="c grp col-cy-start" colspan="1"><img class="grp-logo" src="/logos/canliyayin.svg" alt="">Canlı Yayın</th>
-            <th class="c" rowspan="2"></th>
+            <th class="c col-islem-start" rowspan="2"></th>
           </tr>
           <tr>
             <th class="c col-gx-start">GX</th><th class="c">Eklenti</th><th class="c">Video İndirme</th><th class="c">Kestirme</th><th class="c">VideoX</th>
@@ -428,7 +429,7 @@
             + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : xvidHucre(u, kilitli || !gxOn)) + "</td>"
             + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"videox", u.perms.videox, permDis) : "<span class=\"na\">—</span>") + "</td>"
             + "<td class=\"c col-cy-start\">" + (adm ? cyToggleHtml(u.username, true, true) : cyToggleHtml(u.username, u.perms.canliyayin, cyDis)) + "</td>"
-            + "<td class=\"c\">" + (adm ? "<span class=\"na\">—</span>" : ("<button class=\"gear\" data-gear=\"" + esc(u.username) + "\" data-locked=\"" + (kilitli?"1":"0") + "\" data-approved=\"" + (pending?"0":"1") + "\" title=\"İşlemler\" aria-label=\"İşlemler\">" + GEAR + "</button>")) + "</td>"
+            + "<td class=\"c col-islem-start\">" + (adm ? "<span class=\"na\">—</span>" : ("<button class=\"gear\" data-gear=\"" + esc(u.username) + "\" data-locked=\"" + (kilitli?"1":"0") + "\" data-approved=\"" + (pending?"0":"1") + "\" title=\"İşlemler\" aria-label=\"İşlemler\">" + GEAR + "</button>")) + "</td>"
             + "</tr>";
         });
         rows.innerHTML = html;

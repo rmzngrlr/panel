@@ -940,10 +940,16 @@ def index():
         hedef = kartlar[0]["url"]
         if hedef:
             return redirect(hedef, code=302)
+    # [CANLI PORTAL] Kart-etkileyen izin imzasi (/api/auth/me ile AYNI degerler): admin|GX(p_gx)|CY(p_cy).
+    # Istemci poll'de bu imza degisirse (admin program atadi/kaldirdi) portal F5'siz reload eder.
+    # ⚠ Yeni uygulama/gate eklenirse hem burayi hem portal.html kartImza()'yi guncelle.
+    _gx_gorunur = _admin or bool(ud and _row_val(row, "p_gx", 1))
+    _cy_gorunur = _admin or bool(ud and _row_val(row, "p_cy", 0))
     veri = {
         "username": (ud["username"] if ud else ""),
         "isAdmin": bool(ud and ud["is_admin"]),
         "apps": kartlar,
+        "sig": "{}|{}|{}".format(int(_admin), int(_gx_gorunur), int(_cy_gorunur)),
         "build": PANEL_SURUM,
     }
     html = PORTAL_PAGE.replace("</head>",
