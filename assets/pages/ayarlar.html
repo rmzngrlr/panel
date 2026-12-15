@@ -38,6 +38,10 @@
   .hnav button svg{ width:18px; height:18px; flex:none; opacity:.9; }
   .hnav button:hover{ background:rgba(255,255,255,0.05); color:var(--text-primary); }
   .hnav button.active{ background:var(--accent-glow); color:var(--accent); border-color:rgba(29,155,240,0.3); }
+  /* [UYGULAMA AYRIMI] sol menuyu uygulamaya gore gruplar: Hesap (paylasimli) / GoruntuX / Canli Yayin */
+  .hnav-grup{ font:700 12px 'Outfit',sans-serif; letter-spacing:.2px; color:var(--text-secondary); opacity:.7; padding:14px 13px 4px; }
+  .hnav-grup:first-child{ padding-top:2px; }
+  .hnav-yakinda{ font-size:12px; font-style:italic; color:var(--text-secondary); opacity:.5; padding:5px 13px 2px; }
   .hbody{ min-width:0; }
   /* [GENISLIK+FORM] canli-yayin Settings BIREBIR (dosyadan: canli-yayin/src/App.css .settings-card + .settings-form).
      Kart icerik kolonunu DOLDURUR (cerceveli tam genislik, cıplak sayfa boslugu yok); form icerigi kart ICINDE
@@ -132,6 +136,9 @@
     .layout{ grid-template-columns:1fr; gap:14px; }
     .hnav{ flex-direction:row; position:static; overflow-x:auto; gap:6px; padding-bottom:2px; -webkit-overflow-scrolling:touch; }
     .hnav button{ width:auto; white-space:nowrap; padding:9px 14px; }
+    .hnav-grup{ align-self:center; white-space:nowrap; padding:0 4px 0 8px; }
+    .hnav-grup:first-child{ padding-left:4px; }
+    .hnav-yakinda{ align-self:center; white-space:nowrap; padding:0 8px; }
     .hhead h1{ font-size:21px; }
   }
 </style>
@@ -148,10 +155,14 @@
     </header>
     <div class="layout">
       <nav class="hnav" aria-label="Ayarlar menüsü">
+        <div class="hnav-grup">Hesap</div>
         <button type="button" data-sec="guvenlik" class="active"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="9" width="11" height="7.5" rx="1.8"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg>Güvenlik</button>
+        <div class="hnav-grup">GörüntüX</div>
         <button type="button" data-sec="kestirme" id="nav-kestirme" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10"/><path d="M6 9.5l4 3.5 4-3.5"/><path d="M4.5 16.5h11"/></svg>Kestirme</button>
-        <button type="button" data-sec="kilavuz"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5.5S8.5 4 4 4v11c4.5 0 6 1.5 6 1.5S11.5 15 16 15V4c-4.5 0-6 1.5-6 1.5z"/><path d="M10 5.5v11"/></svg>GörüntüX Kılavuzu</button>
-        <button type="button" data-sec="gizlilik"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.6l5.5 2.1v4.3c0 3.4-2.3 6-5.5 7-3.2-1-5.5-3.6-5.5-7V4.7z"/><path d="M7.7 9.9l1.6 1.6 3-3.2"/></svg>GörüntüX Gizlilik</button>
+        <button type="button" data-sec="kilavuz"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5.5S8.5 4 4 4v11c4.5 0 6 1.5 6 1.5S11.5 15 16 15V4c-4.5 0-6 1.5-6 1.5z"/><path d="M10 5.5v11"/></svg>Kılavuz</button>
+        <button type="button" data-sec="gizlilik"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.6l5.5 2.1v4.3c0 3.4-2.3 6-5.5 7-3.2-1-5.5-3.6-5.5-7V4.7z"/><path d="M7.7 9.9l1.6 1.6 3-3.2"/></svg>Gizlilik</button>
+        <div class="hnav-grup">Canlı Yayın</div>
+        <span class="hnav-yakinda">Yakında eklenecek</span>
       </nav>
       <div class="hbody">
         <section class="hsec active" data-sec="guvenlik">
