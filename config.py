@@ -39,6 +39,18 @@ def _env(k, d=""):
 DATA_DIR = _env("PANEL_DATA_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "_data")
 DB_YOL = os.path.join(DATA_DIR, "panel.db")
 
+# ---- [FAZ 5b] MERKEZI DB (MySQL xserver/cctv_db = Canli Yayin'in DB'si) ----
+# Bayrak KAPALIYKEN (varsayilan "0") yukaridaki SQLite kullanilir -> SIFIR regresyon.
+# ACIK ("1") iken auth cekirdegi MySQL uzerinde calisir (app.py _mysql_baglan + sim katmani).
+# Uretimde panel konteyneri xserver'a ayni docker agindan (external network) veya host 127.0.0.1:3306
+# ile erisir. Sifre .env'den (PANEL_MYSQL_PASSWORD) — ASLA commit edilmez.
+MERKEZI_DB = (_env("PANEL_MERKEZI_DB", "0") == "1")
+MYSQL_HOST = _env("PANEL_MYSQL_HOST", "xserver")
+MYSQL_PORT = int(_env("PANEL_MYSQL_PORT", "3306"))
+MYSQL_USER = _env("PANEL_MYSQL_USER", "root")
+MYSQL_PASSWORD = _env("PANEL_MYSQL_PASSWORD", "")
+MYSQL_DB = _env("PANEL_MYSQL_DB", "cctv_db")
+
 # ---- Tek admin (rezerve kullanici adi) — her iki uygulamanin da yoneticisi ----
 ADMIN_KULLANICI = "rgurler"
 

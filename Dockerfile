@@ -2,7 +2,7 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-RUN pip install --no-cache-dir Flask gunicorn PyJWT
+RUN pip install --no-cache-dir Flask gunicorn PyJWT PyMySQL bcrypt
 
 COPY app.py /app/app.py
 COPY config.py /app/config.py
