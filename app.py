@@ -456,7 +456,9 @@ def _auth_set_cy(username, enabled):
 
 def _auth_list_users():
     with _AUTH_LOCK:
-        rows = _auth_db().execute("SELECT * FROM users ORDER BY created DESC").fetchall()
+        # [SIRALAMA] Yeni kaydolan kullanici DAIMA en altta: created ASC (en eski ustte, en yeni altta).
+        # created NULL (migrasyon oncesi eski satirlar) -> en ustte; yeni kayitlarin created'i hep dolu (time.time()).
+        rows = _auth_db().execute("SELECT * FROM users ORDER BY created ASC").fetchall()
     out = []
     for r in rows:
         d = _auth_user_dict(r)
