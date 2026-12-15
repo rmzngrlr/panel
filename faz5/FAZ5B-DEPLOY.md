@@ -16,33 +16,25 @@ SQLite kullanır — sıfır davranış değişikliği.** Aşağıdaki adımlar 
 - `Dockerfile`/`requirements.txt`: `PyMySQL` + `bcrypt` eklendi.
 
 ## Ağ: panel konteyneri `xserver`'a (MySQL) ulaşmalı
-Panel ve xserver ayrı compose ağlarında. **Önerilen: paylaşılan external Docker ağı.**
-
-1. Paylaşılan ağ oluştur (bir kez):
-```bash
-docker network create rg_sso_net
-```
-2. `canli-yayin/docker-compose.yml` → `db` (xserver) servisine ağı ekle:
+Panel ve xserver ayrı compose ağlarında. **Birincil yol: host-gateway** (xserver 3306'yı host'a
+yayınladığı için panel, host üzerinden erişir). `docker-compose.yml`'de panel servisine zaten
+eklendi:
 ```yaml
-  db:
-    # ...mevcut...
-    networks: [default, rg_sso_net]
-# dosya sonu:
-networks:
-  rg_sso_net:
-    external: true
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 ```
-3. `panel/docker-compose.yml` → panel servisine ağı ekle (aynı `networks:` external bloğu +
-   servise `networks: [default, rg_sso_net]`).
+CY compose'una DOKUNMAYA + xserver'ı yeniden oluşturmaya (CY kesintisi) GEREK YOK. `.env`'de
+`PANEL_MYSQL_HOST=host.docker.internal` yeterli.
 
-> Alternatif (ağ eklemek istemezsen): panel host'un yayınlanmış portuna bağlanır —
-> `PANEL_MYSQL_HOST=172.17.0.1` (docker köprü geçidi) veya compose'a `extra_hosts:
-> ["host.docker.internal:host-gateway"]` + `PANEL_MYSQL_HOST=host.docker.internal`.
+> Alternatif (ileride, daha temiz): paylaşılan external Docker ağı. `docker network create
+> rg_sso_net`; CY `db` servisine ve panel servisine `networks: [default, rg_sso_net]` + dosya
+> sonuna `networks: { rg_sso_net: { external: true } }`; sonra `PANEL_MYSQL_HOST=xserver`. Bu,
+> xserver'ı yeniden oluşturur (CY'de kısa MySQL kesintisi) — o yüzden şimdilik host-gateway.
 
 ## .env (panel) — ASLA commit edilmez
 ```
 PANEL_MERKEZI_DB=1
-PANEL_MYSQL_HOST=xserver
+PANEL_MYSQL_HOST=host.docker.internal
 PANEL_MYSQL_PORT=3306
 PANEL_MYSQL_USER=root
 PANEL_MYSQL_PASSWORD=<CY .env DB_ROOT_PASSWORD ile aynı>
@@ -54,7 +46,7 @@ PANEL_MYSQL_DB=cctv_db
 ```bash
 cd ~/panel && git pull && docker compose up -d --build
 ```
-- Doğrula: panel log'unda `[panel] MERKEZI DB aktif: MySQL xserver:3306/cctv_db`; panele
+- Doğrula: panel log'unda `[panel] MERKEZI DB aktif: MySQL host.docker.internal:3306/cctv_db`; panele
   giriş + `/ayarlar` çalışır; admin kullanıcı listesi MySQL'den gelir.
 - **Geri alma:** `.env`'de `PANEL_MERKEZI_DB=0` yap + rebuild → anında SQLite'a döner
   (SQLite DB'si olduğu gibi duruyordu). Hiçbir yıkıcı adım yok.

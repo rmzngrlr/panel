@@ -11,6 +11,12 @@ services:
     # [AUTH] Merkezi SQLite kullanici/oturum DB'si KALICI volume'de. Olmazsa her rebuild hesaplari SILER.
     volumes:
       - panel_data:/data
+    # [FAZ 5b] Panel merkezi MySQL'e (xserver) HOST uzerinden erisir: host.docker.internal ->
+    # host-gateway. xserver 3306'yi host'a yayinladigi icin ic ag paylasimina/xserver'i yeniden
+    # olusturmaya gerek YOK. .env: PANEL_MERKEZI_DB=1 + PANEL_MYSQL_HOST=host.docker.internal.
+    # Bayrak kapali (varsayilan) iken bu satir ETKISIZ.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     # Host port eslemesi YOK -> IP'den disari acilmaz; cloudflared ic agdan panel:3021'e erisir.
     restart: always
 
