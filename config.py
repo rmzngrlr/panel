@@ -67,10 +67,12 @@ SSO_MAXAGE = int(_env("SSO_MAXAGE", str(30 * 24 * 3600)))   # cerez/JWT omru (sn
 JWT_ALG = "HS256"
 
 # ---- Portal kartlari: giris sonrasi listelenen uygulamalar ----
-# gate: "all" (tum onayli kullanicilar) | "perm:<kolon>" (o izin kolonu 1 ise) | "admin" (yalniz rgurler)
+# gate (ERISIM YOKSA KART TAMAMEN GIZLENIR, rozet YOK): "all" (tum onayli) |
+#   "perm:<kolon>" (o izin kolonu 1 ise) | "anyperm:<k1,k2,..>" (kolonlardan en az biri 1 ise) |
+#   "admin" (yalniz rgurler). Admin her zaman tum kartlari gorur.
 UYGULAMALAR = [
     {"ad": "GörüntüX", "url": _env("URL_GORUNTUX", "https://goruntux.rgmedya.tr"),
-     "gate": "all", "aciklama": "Sosyal medya rapor paneli"},
+     "gate": "anyperm:p_ext,p_dl,p_vx,xvid_enabled", "aciklama": "Sosyal medya rapor paneli"},
     {"ad": "Canlı Yayın", "url": _env("URL_CANLIYAYIN", "https://canliyayin.rgmedya.tr"),
      "gate": "perm:p_cy", "aciklama": "Canlı yayın takip paneli"},
     {"ad": "Hesabını Bil", "url": _env("URL_HESABINIBIL", "https://hesabinibil.rgmedya.tr"),

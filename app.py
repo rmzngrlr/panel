@@ -449,7 +449,7 @@ def _auth_set_cy(username, enabled):
 
 def _auth_list_users():
     with _AUTH_LOCK:
-        rows = _auth_db().execute("SELECT * FROM users ORDER BY created ASC").fetchall()
+        rows = _auth_db().execute("SELECT * FROM users ORDER BY created DESC").fetchall()
     out = []
     for r in rows:
         d = _auth_user_dict(r)
@@ -809,17 +809,22 @@ def index():
     row = _auth_current()
     ud = _auth_user_dict(row) if row else None
     kartlar = []
+    _admin = bool(ud and ud["is_admin"])
     for a in config.UYGULAMALAR:
         gate = a.get("gate", "all")
-        gorunur, kilitli = True, False
+        # ERISIM YOKSA KART GIZLENIR (rozet yok). Admin her zaman gorur.
         if gate == "admin":
-            gorunur = bool(ud and ud["is_admin"])
+            gorunur = _admin
         elif gate.startswith("perm:"):
             kolon = gate.split(":", 1)[1]            # ornek p_cy
-            izinli = bool(ud and _row_val(row, kolon, 0)) or bool(ud and ud["is_admin"])
-            kilitli = not izinli                      # kart gorunur ama izin yoksa kilit rozeti
+            gorunur = _admin or bool(ud and _row_val(row, kolon, 0))
+        elif gate.startswith("anyperm:"):
+            kolonlar = [k.strip() for k in gate.split(":", 1)[1].split(",") if k.strip()]
+            gorunur = _admin or bool(ud and any(_row_val(row, k, 0) for k in kolonlar))
+        else:                                        # "all" -> tum onayli kullanicilar
+            gorunur = bool(ud)
         if gorunur:
-            kartlar.append({"ad": a["ad"], "url": a["url"], "aciklama": a.get("aciklama", ""), "kilitli": kilitli})
+            kartlar.append({"ad": a["ad"], "url": a["url"], "aciklama": a.get("aciklama", "")})
     veri = {
         "username": (ud["username"] if ud else ""),
         "isAdmin": bool(ud and ud["is_admin"]),
