@@ -101,6 +101,9 @@
   .kv-onay input{ width:17px; height:17px; margin:2px 0 0; flex:none; accent-color:var(--accent); cursor:pointer; }
   .kv-onay input:disabled{ opacity:.45; cursor:not-allowed; }
   .kv-onay a{ color:var(--accent); font-weight:600; text-decoration:underline; cursor:pointer; }
+  /* [BENI HATIRLA] giris remember satiri */
+  .kv-remember{ display:flex; align-items:center; gap:9px; margin-top:-2px; font-size:13.5px; color:var(--fg); cursor:pointer; user-select:none; }
+  .kv-remember input{ width:17px; height:17px; margin:0; flex:none; accent-color:var(--accent); cursor:pointer; }
   /* [KVKK] gizlilik modal */
   .gizov{ position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,0.6); }
   .gizbox{ width:100%; max-width:640px; max-height:86vh; display:flex; flex-direction:column; background:var(--card-bg); border:1px solid var(--card-bd); border-radius:16px; box-shadow:var(--card-sh); overflow:hidden; }
@@ -177,6 +180,7 @@
           </button>
         </div>
         <div id="phint" class="hint" hidden>En az 6 karakter.</div>
+        <label id="rememberRow" class="kv-remember"><input type="checkbox" id="rememberMe"><span>Beni hatırla</span></label>
         <div id="regSec" class="secblk" hidden>
           <label for="rq">Güvenlik Sorusu</label>
           <input id="rq" placeholder="Örn: İlk evcil hayvanınızın adı?" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -263,6 +267,12 @@
   // [SON HESAP] Hatirlanan kullanici adi: girişte yazilir, logout SILMEZ (localStorage redirect'ten sag cikar).
   function sonHesapOku(){ try{ var v = localStorage.getItem("panel_last_user"); return (v && v.trim()) ? v.trim() : null; }catch(e){ return null; } }
   function sonHesapYaz(u){ try{ if(u) localStorage.setItem("panel_last_user", u); }catch(e){} }
+  function sonHesapSil(){ try{ localStorage.removeItem("panel_last_user"); }catch(e){} }
+  // [BENI HATIRLA] yerel tercih (default: hatirla). Kapaliysa son hesap yazilmaz + "hos geldin" cikmaz.
+  function rememberOku(){ try{ return localStorage.getItem("panel_remember") !== "0"; }catch(e){ return true; } }
+  function rememberYaz(v){ try{ localStorage.setItem("panel_remember", v ? "1" : "0"); }catch(e){} }
+  // [AUTOFILL SIZINTISI] Ayna (#u_pw) hangi kullanici icin dolduruldu + hesap elle degistirildi mi.
+  var _mirrorOwner = null, _hesapDegisti = false;
   function welcomeGoster(u){
     hata("");
     step1.hidden = true; step2.hidden = true; stepF.hidden = true; step0.hidden = false; foot.hidden = true;
@@ -277,6 +287,8 @@
     el("s2btn").textContent = (m === "login") ? "Giriş Yap" : "Kayıt Ol";
     el("phint").hidden = (m === "login");
     el("regSec").hidden = (m !== "register");      // [GUVENLIK SORUSU] yalniz kayitta soru+cevap alanlari
+    el("rememberRow").hidden = (m !== "login");     // [BENI HATIRLA] yalniz giriste
+    if(m === "login" && el("rememberMe")){ el("rememberMe").checked = rememberOku(); }
     el("forgotWrap").hidden = (m !== "login");      // "Sifremi unuttum" yalniz giriste
     pInput.setAttribute("autocomplete", (m === "login") ? "current-password" : "new-password");
     if(m === "register" && uPwMirror){ uPwMirror.value = ""; }   // [AUTOFILL] kayitta eski parola aynasi sizmasin
@@ -305,8 +317,9 @@
         var u = uInput.value.trim();
         el("uname").textContent = u;
         el("av").textContent = (u.charAt(0) || "?").toUpperCase();
-        // [AUTOFILL] step1'deki ekran-disi ayna doldurulduysa parolayi tasi; yoksa bos.
-        pInput.value = (uPwMirror && uPwMirror.value) ? uPwMirror.value : "";
+        // [AUTOFILL] Ayna parolasini YALNIZ ait oldugu hesap icin tasi; hesap degistiyse ASLA (sizinti fix).
+        var _tasi = uPwMirror && uPwMirror.value && !_hesapDegisti && (_mirrorOwner === null || uInput.value.trim() === _mirrorOwner);
+        pInput.value = _tasi ? uPwMirror.value : "";
         if(regSubmitBtn){ regSubmitBtn.disabled = false; }
         setTimeout(function(){ try{ pInput.focus(); }catch(e){} }, 20);
       }
@@ -354,7 +367,12 @@
     uInput.value = u;
     kullaniciKontrol(u, el("w0btn"));
   };
-  el("w0other").onclick = function(){ step0.hidden = true; uInput.value = ""; adim(1); };
+  el("w0other").onclick = function(){
+    step0.hidden = true; uInput.value = "";
+    // [SIZINTI FIX] Hesap elle degistiriliyor: Chrome'un doldurdugu eski parola aynasini + alani temizle.
+    if(uPwMirror){ uPwMirror.value = ""; } pInput.value = ""; _hesapDegisti = true; _mirrorOwner = null;
+    adim(1);
+  };
 
   el("eye").onclick = function(){
     var show = pInput.type === "password";
@@ -390,7 +408,11 @@
     fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify(body)})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(res){
-        if(res.ok && res.j && res.j.ok){ sonHesapYaz(u); if(res.j.locked){ location.replace("/"); return; } try{var _o=document.getElementById("gx-acil");if(_o)_o.style.display="flex";}catch(e){} location.replace("/"); return; }
+        if(res.ok && res.j && res.j.ok){
+          // [BENI HATIRLA] Giriste kutuya gore: isaretliyse kullanici adini yaz, degilse yereli temizle. Kayit DAIMA yazar.
+          if(mode === "login"){ var _rem = el("rememberMe") ? el("rememberMe").checked : true; rememberYaz(_rem); if(_rem){ sonHesapYaz(u); } else { sonHesapSil(); } }
+          else { sonHesapYaz(u); }
+          if(res.j.locked){ location.replace("/"); return; } try{var _o=document.getElementById("gx-acil");if(_o)_o.style.display="flex";}catch(e){} location.replace("/"); return; }
         busy = false; sbtn.textContent = eski;
         hata((res.j && res.j.error) ? res.j.error : "İşlem başarısız.");
       })
@@ -468,6 +490,10 @@
       .catch(function(){ fbusy = false; fb.textContent = eskiF; hata("Bağlantı hatası."); });
   });
 
+  // [BENI HATIRLA] Giris checkbox'ini yerel tercihe gore baslat.
+  if(el("rememberMe")){ el("rememberMe").checked = rememberOku(); }
+  // [AUTOFILL SIZINTISI] Acilista Chrome ayna (#u_pw) + #u'yu doldurduysa, aynanin AIT OLDUGU kullaniciyi stampla.
+  setTimeout(function(){ try{ if(uPwMirror && uPwMirror.value && !_hesapDegisti){ _mirrorOwner = (uInput.value.trim() || sonHesapOku() || null); } }catch(e){} }, 350);
   // [SON HESAP] Baslangic: hatirlanan hesap varsa "Tekrar hos geldin" ekrani (yalniz giris modu, henuz girisli degilken).
   (function(){ var son = sonHesapOku(); if(son && mode === "login"){ welcomeGoster(son); } })();
 })();
