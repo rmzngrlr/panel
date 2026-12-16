@@ -88,6 +88,12 @@
   }
   .empty{ text-align:center; color:var(--muted); padding:40px 0; }
   [hidden]{ display:none !important; }
+  /* [MOBİL] Dar ekranda sağ-üst absolute pill ortalı başlıkla çakışıyordu -> pill'i akışa al (üstte, sağa yaslı). */
+  @media (max-width: 640px){
+    .top{ position:static; width:100%; justify-content:flex-end;
+          padding-top:max(12px, env(safe-area-inset-top)); }
+    .wrap{ padding-top:12px; }
+  }
 </style>
 </head>
 <body>
