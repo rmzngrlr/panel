@@ -768,6 +768,7 @@
     try {
       var gm = document.getElementById("gmenu"); if(gm && !gm.hidden){ return; }
       if(document.querySelector(".axov.acik")){ return; }
+      if(document.querySelector(".xvlim-inp")){ return; }   // [KESTIRME LIMIT] inline sayi girisi acikken re-render ATLA (input silinmesin)
       cek();
     } catch(e){}
   }, 2000);
