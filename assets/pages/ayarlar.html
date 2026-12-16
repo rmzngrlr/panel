@@ -624,20 +624,17 @@
       try{ var sk = document.querySelector('.hsec[data-sec="kestirme"]'); if(sk && !sk.hidden){ hSecGoster("guvenlik"); } }catch(e){}
     }
   }
-  // [PANELE DÖN] "Önceki sayfaya dön" davranışı: /ayarlar panelden de admin'den de açılabilir -> her zaman '/'
-  // yerine GELİNEN sayfaya dön. Sekme nav'ı replaceState kullanır (geçmişe push YOK) -> history.back() güvenle
-  // önceki SAYFAYA gider (sekme değişimine takılmaz). Güvenlik: yalnız aynı-site + /ayarlar-DIŞI referrer varsa
-  // geri git; yoksa (doğrudan açılış / dış site / geçmiş yok) panele (/) düş. href="/" JS'siz fallback kalır.
+  // [GERİ] DAİMA bir önceki sayfaya dön (history.back). /ayarlar panelden, admin'den VEYA GX/CY
+  // uygulamasından (302 ile) açılabilir -> ÇAPRAZ-ORIGIN de olsa önceki sayfaya gider (eski ayniSite
+  // kontrolü GX/CY'den gelişte panele düşürüyordu). Sekme nav'ı replaceState kullanır (geçmişe push YOK)
+  // -> back() /ayarlar'a takılmaz. Geçmiş yoksa (doğrudan açılış) panele (/) düş; href="/" JS'siz fallback.
   (function(){
     var hb = document.getElementById("hback");
     if(!hb) return;
     hb.addEventListener("click", function(ev){
       ev.preventDefault();
       try{
-        var ref = document.referrer || "";
-        var ayniSite = ref.indexOf(location.origin) === 0;
-        var refYol = ayniSite ? ref.slice(location.origin.length).split(/[?#]/)[0] : "";
-        if(window.history.length > 1 && ayniSite && refYol !== "/ayarlar"){ window.history.back(); }
+        if(window.history.length > 1){ window.history.back(); }
         else{ window.location.href = "/"; }
       }catch(e){ window.location.href = "/"; }
     });
