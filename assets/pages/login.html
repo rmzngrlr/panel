@@ -273,6 +273,11 @@
   function rememberYaz(v){ try{ localStorage.setItem("panel_remember", v ? "1" : "0"); }catch(e){} }
   // [AUTOFILL SIZINTISI] Ayna (#u_pw) hangi kullanici icin dolduruldu + hesap elle degistirildi mi.
   var _mirrorOwner = null, _hesapDegisti = false;
+  // [AUTOFILL] Ayna (#u_pw) her dolunca sahibini #u'daki kullaniciya bagla. Chrome kayit SECIMI input olayi
+  // tetikler; setTimeout(0): Chrome once #u'yu, sonra #u_pw'yi doldursun -> sahip dogru. Boylece "Farkli hesapla
+  // gir" sonrasi SECILEN hesabin parolasi #p'ye dogru tasinir (eski hesap sizmadan).
+  function _aynaSahipGuncelle(){ setTimeout(function(){ try{ var v = uInput.value.trim(); if(v){ _mirrorOwner = v; } }catch(e){} }, 0); }
+  if(uPwMirror){ uPwMirror.addEventListener("input", _aynaSahipGuncelle); uPwMirror.addEventListener("change", _aynaSahipGuncelle); }
   function welcomeGoster(u){
     hata("");
     step1.hidden = true; step2.hidden = true; stepF.hidden = true; step0.hidden = false; foot.hidden = true;
@@ -317,8 +322,9 @@
         var u = uInput.value.trim();
         el("uname").textContent = u;
         el("av").textContent = (u.charAt(0) || "?").toUpperCase();
-        // [AUTOFILL] Ayna parolasini YALNIZ ait oldugu hesap icin tasi; hesap degistiyse ASLA (sizinti fix).
-        var _tasi = uPwMirror && uPwMirror.value && !_hesapDegisti && (_mirrorOwner === null || uInput.value.trim() === _mirrorOwner);
+        // [AUTOFILL] Ayna parolasini #p'ye tasi: sahibi BILINIYORSA sadece eslesirse (Chrome seciminde stamplanir);
+        // bilinmiyorsa yalnizca hesap elle degistirilmediyse. Boylece switch sonrasi SECILEN hesap dolar, eski sizmaz.
+        var _tasi = uPwMirror && uPwMirror.value && (_mirrorOwner !== null ? (u === _mirrorOwner) : !_hesapDegisti);
         pInput.value = _tasi ? uPwMirror.value : "";
         if(regSubmitBtn){ regSubmitBtn.disabled = false; }
         setTimeout(function(){ try{ pInput.focus(); }catch(e){} }, 20);
