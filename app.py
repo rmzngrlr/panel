@@ -151,6 +151,7 @@ def _merkezi_sema_garanti(raw):
         "ADD COLUMN sira INTEGER NULL",
         "ADD COLUMN xvid_dev_limit INT NOT NULL DEFAULT 1",
         "ADD COLUMN kvkk_onay BIGINT NOT NULL DEFAULT 0",
+        "ADD COLUMN kvkk_kapsam TEXT NULL",   # [KVKK] "<surum>|<apps>" onay kapsami (uygulama + metin surumu)
     ]
     with raw.cursor() as cur:
         for a in eklemeler:
@@ -257,7 +258,7 @@ def _auth_db_init():
                           "sec_q TEXT", "sec_a_hash TEXT", "xvid_key TEXT",
                           "xvid_enabled INTEGER DEFAULT 0", "approved INTEGER DEFAULT 1",
                           "p_cy INTEGER DEFAULT 0", "p_gx INTEGER DEFAULT 1", "sira INTEGER",
-                          "xvid_dev_limit INTEGER DEFAULT 1", "kvkk_onay INTEGER DEFAULT 0"):
+                          "xvid_dev_limit INTEGER DEFAULT 1", "kvkk_onay INTEGER DEFAULT 0", "kvkk_kapsam TEXT"):
             try:
                 db.execute("ALTER TABLE users ADD COLUMN " + _es_tanim)
             except Exception:
@@ -292,6 +293,48 @@ def _row_kvkk(row):
     except Exception:
         pass
     return bool(_row_val(row, "kvkk_onay", 0))
+
+
+def _kvkk_apps(row):
+    # [KVKK KAPSAM] Kullaniciya ATANMIS onay-gerektiren uygulama anahtarlari (sirali). Admin TUMU (muaf).
+    # GX p_gx (default 1), CY p_cy (default 0). Yeni uygulama eklenirse buraya + gate'lere eklenir.
+    if row is None:
+        return []
+    try:
+        adm = bool(row["is_admin"])
+    except Exception:
+        adm = False
+    apps = []
+    if adm or _row_val(row, "p_cy", 0):
+        apps.append("cy")
+    if adm or _row_val(row, "p_gx", 1):
+        apps.append("gx")
+    return sorted(apps)
+
+
+def _kvkk_kapsam_coz(row):
+    # Saklanan kvkk_kapsam "<surum>|<app1,app2>" -> (surum, set(apps)). Yoksa ("", set()).
+    raw = _row_val(row, "kvkk_kapsam", "") or ""
+    if "|" not in raw:
+        return ("", set())
+    surum, _, apps = raw.partition("|")
+    return (surum, set(a for a in apps.split(",") if a))
+
+
+def _kvkk_tam(row):
+    # [KVKK] Onay GUNCEL mi: metin surumu eslesir VE atanmis uygulamalarin TUMU onay kapsaminda.
+    # Admin MUAF. Panel'de kullanilir (surum + uygulama). GX/CY yalniz uygulama-uyeligini denetler.
+    try:
+        if bool(row["is_admin"]):
+            return True
+    except Exception:
+        pass
+    if not bool(_row_val(row, "kvkk_onay", 0)):
+        return False
+    surum, onayli = _kvkk_kapsam_coz(row)
+    if surum != GIZ_SURUM:
+        return False
+    return set(_kvkk_apps(row)).issubset(onayli)
 
 
 def _auth_ad_gecerli(u):
@@ -561,20 +604,32 @@ def _auth_set_approved(username, approved):
 
 
 def _auth_set_kvkk(username, ts=None):
-    # KVKK/Gizlilik onayini kaydet (onay epoch'u). Kolon yoksa (sema ADD COLUMN atlanmissa) sessiz gec.
+    # KVKK/Gizlilik onayini kaydet: onay epoch'u + KAPSAM ("<surum>|<apps>"). Kapsam onay anindaki metin
+    # surumu + atanmis uygulamalari tutar -> surum veya uygulama degisince re-onay. Kolon yoksa geriye-donuk.
     if ts is None:
         ts = time.time()
     try:
+        kapsam = GIZ_SURUM + "|" + ",".join(_kvkk_apps(_auth_get_user(username)))
+    except Exception:
+        kapsam = GIZ_SURUM + "|"
+    try:
         with _AUTH_LOCK:
-            _auth_db().execute("UPDATE users SET kvkk_onay=? WHERE username=?", (int(ts), username))
+            _auth_db().execute("UPDATE users SET kvkk_onay=?, kvkk_kapsam=? WHERE username=?", (int(ts), kapsam, username))
             _auth_db().commit()
         return True
     except Exception as e:
+        # [DAYANIKLILIK] kvkk_kapsam kolonu yoksa (eski sema) -> yalniz kvkk_onay yaz.
         try:
-            print("[panel kvkk] onay yazilamadi: " + str(e), flush=True)
-        except Exception:
-            pass
-        return False
+            with _AUTH_LOCK:
+                _auth_db().execute("UPDATE users SET kvkk_onay=? WHERE username=?", (int(ts), username))
+                _auth_db().commit()
+            return True
+        except Exception as e2:
+            try:
+                print("[panel kvkk] onay yazilamadi: " + str(e2), flush=True)
+            except Exception:
+                pass
+            return False
 
 
 def _auth_new_session(username, ua=""):
@@ -750,6 +805,10 @@ AYARLAR_PAGE = _asset_oku("pages/ayarlar.html")
 # [GIZLILIK — TEK KAYNAK] KVKK/Gizlilik metni tek partial'dan; <!--GIZLILIK_ICERIK--> yer-tutucusu olan
 # sayfalara (ayarlar #gizlilik + portal onay modali + login kayit modali) modul yuklenirken gomulur.
 GIZLILIK_ICERIK = _asset_oku("pages/_gizlilik_icerik.html")
+# [KVKK SURUM] Metin surumu partial'daki data-giz-surum'den (TEK KAYNAK). Metin degisince bump edilir ->
+# herkes yeniden onaylar. kvkk_kapsam = "<GIZ_SURUM>|<apps>" olarak saklanir; surum/uygulama degisince re-onay.
+_giz_m = re.search(r'data-giz-surum="([^"]+)"', GIZLILIK_ICERIK)
+GIZ_SURUM = _giz_m.group(1) if _giz_m else "0"
 LOGIN_PAGE = LOGIN_PAGE.replace("<!--GIZLILIK_ICERIK-->", GIZLILIK_ICERIK)
 PORTAL_PAGE = PORTAL_PAGE.replace("<!--GIZLILIK_ICERIK-->", GIZLILIK_ICERIK)
 AYARLAR_PAGE = AYARLAR_PAGE.replace("<!--GIZLILIK_ICERIK-->", GIZLILIK_ICERIK)
@@ -1008,7 +1067,7 @@ def index():
     # [TEK UYGULAMA OTO-YÖNLENDİR] Admin olmayan kullanicinin TAM 1 erisilebilir uygulamasi
     # varsa portal'i atla, dogrudan ona git. (Hesap kilitli ise buraya zaten ulasmaz -> locked.html.)
     # [KVKK] Onay vermemis kullanici tek-uygulama olsa bile portal'a DUSMELI (onay modalini gorsun).
-    if ud and not _admin and getattr(config, "TEK_PANEL_OTOYON", True) and len(kartlar) == 1 and _row_kvkk(row):
+    if ud and not _admin and getattr(config, "TEK_PANEL_OTOYON", True) and len(kartlar) == 1 and _kvkk_tam(row):
         hedef = kartlar[0]["url"]
         if hedef:
             return redirect(hedef, code=302)
@@ -1022,7 +1081,7 @@ def index():
         "isAdmin": bool(ud and ud["is_admin"]),
         "apps": kartlar,
         "sig": "{}|{}|{}".format(int(_admin), int(_gx_gorunur), int(_cy_gorunur)),
-        "kvkkOnay": bool(row and _row_kvkk(row)),   # [KVKK] false -> portal onay modali (admin muaf)
+        "kvkkOnay": bool(row and _kvkk_tam(row)),   # [KVKK] false -> portal onay modali (surum/uygulama kapsami dahil; admin muaf)
         "build": PANEL_SURUM,
     }
     html = PORTAL_PAGE.replace("</head>",
@@ -1151,7 +1210,7 @@ def api_auth_me():
         "isAdmin": bool(r["is_admin"]),
         "locked": _row_locked(r),
         "approved": _row_approved(r) or bool(r["is_admin"]),
-        "kvkk_onay": _row_kvkk(r),
+        "kvkk_onay": _kvkk_tam(r),
         "perms": {"extension": bool(r["p_ext"]), "download": bool(r["p_dl"]),
                   "videox": bool(r["p_vx"]), "canliyayin": bool(_row_val(r, "p_cy", 0)) or bool(r["is_admin"]),
                   "goruntux": bool(_row_val(r, "p_gx", 1)) or bool(r["is_admin"])},
