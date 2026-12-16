@@ -149,6 +149,7 @@ def _merkezi_sema_garanti(raw):
         "ADD COLUMN created DOUBLE NULL",
         "ADD COLUMN last_seen DOUBLE NULL",
         "ADD COLUMN sira INTEGER NULL",
+        "ADD COLUMN xvid_dev_limit INT NOT NULL DEFAULT 1",
     ]
     with raw.cursor() as cur:
         for a in eklemeler:
@@ -246,7 +247,8 @@ def _auth_db_init():
         for _es_tanim in ("locked INTEGER DEFAULT 0", "ext_version TEXT", "ext_seen REAL",
                           "sec_q TEXT", "sec_a_hash TEXT", "xvid_key TEXT",
                           "xvid_enabled INTEGER DEFAULT 0", "approved INTEGER DEFAULT 1",
-                          "p_cy INTEGER DEFAULT 0", "p_gx INTEGER DEFAULT 1", "sira INTEGER"):
+                          "p_cy INTEGER DEFAULT 0", "p_gx INTEGER DEFAULT 1", "sira INTEGER",
+                          "xvid_dev_limit INTEGER DEFAULT 1"):
             try:
                 db.execute("ALTER TABLE users ADD COLUMN " + _es_tanim)
             except Exception:
@@ -299,6 +301,7 @@ def _auth_user_dict(row):
         "ext_seen": _row_val(row, "ext_seen", None),
         "xvid_enabled": bool(_row_val(row, "xvid_enabled", 0)),
         "has_xvid_key": bool(_row_val(row, "xvid_key", "")),
+        "xvid_dev_limit": _xvid_limit_from_row(row),
         "created": row["created"], "last_seen": row["last_seen"],
     }
 
@@ -387,7 +390,31 @@ def _auth_set_xvid_enabled(username, enabled):
         _auth_db().commit()
 
 
-_XVID_CIHAZ_LIMIT = 3
+_XVID_CIHAZ_LIMIT = 1   # [KESTIRME CIHAZ] VARSAYILAN cihaz limiti (per-user users.xvid_dev_limit yoksa fallback). Admin per-user degistirir.
+
+
+def _xvid_limit_from_row(row):
+    # [KESTIRME CIHAZ] Kullanici basina cihaz limiti (users.xvid_dev_limit); yok/NULL -> _XVID_CIHAZ_LIMIT. 1..99.
+    # Admin -> cihaz limiti yok (daima acik, cok cihaz serbest).
+    try:
+        if row is not None and _row_val(row, "is_admin", 0):
+            return 999
+        v = _row_val(row, "xvid_dev_limit", None)
+        return _XVID_CIHAZ_LIMIT if v is None else min(99, max(1, int(v)))
+    except Exception:
+        return _XVID_CIHAZ_LIMIT
+
+
+def _auth_set_xvid_limit(username, limit):
+    # [KESTIRME CIHAZ] Admin: kullanici basina cihaz limitini yaz (1..99). Donus: yazilan limit.
+    try:
+        lim = min(99, max(1, int(limit)))
+    except Exception:
+        lim = _XVID_CIHAZ_LIMIT
+    with _AUTH_LOCK:
+        _auth_db().execute("UPDATE users SET xvid_dev_limit=? WHERE username=?", (lim, username))
+        _auth_db().commit()
+    return lim
 
 
 def _xvid_norm_dev(dev):
@@ -488,7 +515,7 @@ def _auth_list_users():
     for r in rows:
         d = _auth_user_dict(r)
         d["xvid_dev_count"] = _xvid_device_count(r["username"])
-        d["xvid_dev_limit"] = _XVID_CIHAZ_LIMIT
+        d["xvid_dev_limit"] = _xvid_limit_from_row(r)
         d["xvid_devices"] = _xvid_device_list(r["username"])
         out.append(d)
     return out
@@ -980,7 +1007,7 @@ def ayarlar_page():
         "xvidOn": bool(ud and (ud["xvid_enabled"] or ud["is_admin"])),
     }
     enjekte = ("<script>window.__gxUser=" + json.dumps(gxu, ensure_ascii=False)
-               + ";window.__gxXvidLimit=" + json.dumps(_XVID_CIHAZ_LIMIT)
+               + ";window.__gxXvidLimit=" + json.dumps((ud or {}).get("xvid_dev_limit", _XVID_CIHAZ_LIMIT))
                + ";window.__gxAppBuild=" + json.dumps(PANEL_SURUM) + ";</script></head>")
     html = AYARLAR_PAGE.replace("</head>", enjekte, 1)
     return Response(html, mimetype="text/html; charset=utf-8")
@@ -1073,7 +1100,7 @@ def api_auth_me():
         # [KESTIRME ANAHTARI] ortak /ayarlar Kestirme sekmesi icin: sahibine kendi anahtari + cihaz listesi
         "xvid_key": _row_val(r, "xvid_key", "") or "",
         "xvid_dev_count": _xvid_device_count(r["username"]),
-        "xvid_dev_limit": _XVID_CIHAZ_LIMIT,
+        "xvid_dev_limit": _xvid_limit_from_row(r),
         "xvid_devices": _xvid_device_list(r["username"]),
     })
     return jsonify(out)
@@ -1200,7 +1227,7 @@ def api_auth_xvid_device_remove():
         return jsonify({"ok": False, "error": "Cihaz belirtilmedi."}), 400
     _xvid_remove_device(r["username"], dev)
     return jsonify({"ok": True, "devices": _xvid_device_list(r["username"]),
-                    "count": _xvid_device_count(r["username"]), "limit": _XVID_CIHAZ_LIMIT})
+                    "count": _xvid_device_count(r["username"]), "limit": _xvid_limit_from_row(r)})
 
 
 # ------------------------------- ADMIN UCLARI -------------------------------
@@ -1381,6 +1408,23 @@ def api_admin_xvid():
         return jsonify({"ok": False, "error": "Admin kestirmesi daima açık."}), 400
     _auth_set_xvid_enabled(target, bool(d.get("enabled")))
     return jsonify({"ok": True})
+
+
+@app.route("/api/admin/users/xvid-limit", methods=["POST"])
+def api_admin_xvid_limit():
+    # [KESTIRME CIHAZ] Admin kullanici basina cihaz limitini (users.xvid_dev_limit) ayarlar (1..99).
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    d = request.get_json(silent=True) or {}
+    _, target = _auth_ad_gecerli(d.get("username"))
+    if not _auth_get_user(target):
+        return jsonify({"ok": False, "error": "Kullanıcı yok."}), 404
+    try:
+        istenen = int(d.get("limit"))
+    except Exception:
+        return jsonify({"ok": False, "error": "Geçersiz limit."}), 400
+    lim = _auth_set_xvid_limit(target, istenen)
+    return jsonify({"ok": True, "limit": lim})
 
 
 @app.route("/api/admin/users/xvid-reset", methods=["POST"])

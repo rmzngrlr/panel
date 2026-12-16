@@ -100,6 +100,9 @@
   .xvcell{ display:inline-flex; align-items:center; gap:8px; }
   .xvdev{ font-size:11px; font-weight:700; color:var(--text-secondary); background:rgba(255,255,255,0.06); border-radius:6px; padding:2px 6px; cursor:default; white-space:nowrap; }
   .xvdev.dolu{ color:#fff; background:var(--err); }
+  .xvlim{ cursor:pointer; border-bottom:1px dashed currentColor; font-weight:700; }
+  .xvlim:hover{ opacity:.8; }
+  .xvlim-inp{ width:34px; font:700 11px 'Outfit',system-ui,sans-serif; text-align:center; border:1px solid var(--accent,#1d9bf0); border-radius:5px; background:var(--bg-primary,#000); color:var(--text-primary,#fff); padding:1px 2px; outline:none; }
   .adm{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:var(--accent); color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
   .lk{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:var(--err); color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
   .pend{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:#c17e0a; color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }   /* [ONAY] yeni kayit, onay bekliyor (kilitten AYRI; amber) */
@@ -386,11 +389,11 @@
     return "<label class=\"sw\"><input type=\"checkbox\" data-xvid=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
   }
   function xvidHucre(u, kilitli){
-    var c = (u.xvid_dev_count||0), lim = (u.xvid_dev_limit||3);
+    var c = (u.xvid_dev_count||0), lim = (u.xvid_dev_limit||1);
     var devs = (u.xvid_devices||[]);
     var ttl = devs.length ? devs.map(function(x){ return x.dev + " — " + tarihKisa(x.last_seen); }).join("\n") : "Henüz cihaz kaydı yok";
     return "<div class=\"xvcell\">" + xvidToggleHtml(u.username, u.xvid_enabled, kilitli)
-      + "<span class=\"xvdev" + (c>=lim?" dolu":"") + "\" title=\"" + esc(ttl) + "\">" + c + "/" + lim + "</span></div>";
+      + "<span class=\"xvdev" + (c>=lim?" dolu":"") + "\" title=\"" + esc(ttl) + "\">" + c + "/<b class=\"xvlim\" data-xvlim=\"" + esc(u.username) + "\" data-lim=\"" + lim + "\" title=\"Çift tıkla: cihaz limitini değiştir\">" + lim + "</b></span></div>";
   }
   // [SÜRÜM TOAST] Yüklü kod sürümü (window.__gxAppBuild) ile sunucunun CANLI app_build'i farklıysa -> yeni sürüm.
   var __gxSurumToastGosterildi = false;
@@ -503,6 +506,35 @@
       .then(function(j){ apBildir((j&&j.ok)?((enabled?"Kestirme açıldı: ":"Kestirme kapatıldı: ")+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); })
       .catch(function(){ apBildir("Bağlantı hatası.","err"); });
   }
+  // [KESTIRME LIMIT] Rozetteki limit sayisina cift-tik -> yerinde sayi girisi (1..99); Enter/blur kaydeder, Esc iptal.
+  function xvidLimitDuzenle(b){
+    if(b.querySelector("input")){ return; }   // zaten duzenleniyor
+    var user = b.getAttribute("data-xvlim"), cur = parseInt(b.getAttribute("data-lim"),10)||1;
+    var eski = b.textContent;
+    var inp = document.createElement("input");
+    inp.type="number"; inp.min="1"; inp.max="99"; inp.value=cur; inp.className="xvlim-inp";
+    b.textContent=""; b.appendChild(inp); inp.focus(); inp.select();
+    var bitti=false;
+    function iptal(){ if(bitti){ return; } bitti=true; b.textContent=eski; }
+    function kaydet(){
+      if(bitti){ return; } bitti=true;
+      var v=parseInt(inp.value,10); if(!v||v<1){ v=1; } if(v>99){ v=99; }
+      if(v===cur){ b.textContent=eski; return; }
+      b.textContent=v; b.setAttribute("data-lim",v);
+      xvidLimitKaydet(user, v);
+    }
+    inp.addEventListener("keydown", function(e){
+      if(e.key==="Enter"){ e.preventDefault(); kaydet(); }
+      else if(e.key==="Escape"){ e.preventDefault(); iptal(); }
+    });
+    inp.addEventListener("blur", kaydet);
+  }
+  function xvidLimitKaydet(user, limit){
+    fetch("/api/admin/users/xvid-limit",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, limit:limit})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ apBildir((j&&j.ok)?("Kestirme limiti "+j.limit+": "+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); cek(); })
+      .catch(function(){ apBildir("Bağlantı hatası.","err"); cek(); });
+  }
   // [SIRALAMA] Elle sira modali: "Sırala" -> metin kutusu (her satir bir kullanici adi) -> /api/admin/users/sira.
   var siraov = document.getElementById("siraov");
   var siraTa = document.getElementById("siraTa");
@@ -531,6 +563,8 @@
     if(t.dataset.xvid){ xvidAcKapat(t.dataset.xvid, t.checked); return; }  // [KESTIRME] ayri toggle
     if(t.dataset.u){ perm(t.dataset.u, t.dataset.k === "extension"); }
   });
+  // [KESTIRME LIMIT] cihaz limiti rozetine (x/N) cift-tik -> inline sayi girisi -> /api/admin/users/xvid-limit
+  rows.addEventListener("dblclick", function(ev){ var t=ev.target; if(t && t.dataset && t.dataset.xvlim){ xvidLimitDuzenle(t); } });
   // [AYAR MENUSU] Kilit + Sil tek cark butonu altinda. Menu fixed konumlu, body'ye bagli.
   function gmenuKapat(){
     if(gmenu.hidden){ return; }
