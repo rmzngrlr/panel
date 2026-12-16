@@ -195,6 +195,9 @@
   .hk-btn{ height:40px; padding:0 18px; border:0; border-radius:10px; background:var(--accent); color:#fff; font:600 13.5px 'Outfit',sans-serif; cursor:pointer; display:inline-flex; align-items:center; gap:7px; align-self:flex-start; }
   .hk-btn:hover{ box-shadow:0 0 16px rgba(29,155,240,0.35); }
   .hk-btn.compact{ height:38px; padding:0 14px; flex:none; }
+  /* 'Yeni Hazır Kanal' son satır: Yayın Linki (sol) + Kanal Ekle (sağ, Tür kolonuyla aynı 160px hiza). */
+  .hk-frow-son{ align-items:flex-end; }
+  .hk-btn-tur{ flex:0 1 160px; align-self:flex-end; justify-content:center; }
   .hk-btn svg{ width:16px; height:16px; }
   .hk-hint{ font-size:12px; color:var(--text-secondary); margin:0; }
   body.light-theme .hk-ab{ background:rgba(0,0,0,0.04); }
@@ -280,9 +283,11 @@
             <div class="hk-fg"><label>Kanal Adı</label><input class="hk-inp" id="hkAd" required placeholder="Örn. Show TV"></div>
             <div class="hk-fg" style="flex:0 1 160px;"><label>Tür</label><select class="hk-sel" id="hkTur"><option value="youtube">YouTube (kanal)</option><option value="hls">HLS (.m3u8)</option></select></div>
           </div>
-          <div class="hk-fg"><label id="hkLinkLbl">YouTube Linki</label><input class="hk-inp" id="hkLink" required placeholder="Kanal, video veya canlı yayın linki (ya da UC... ID)"></div>
+          <div class="hk-frow hk-frow-son">
+            <div class="hk-fg"><label id="hkLinkLbl">Yayın Linki</label><input class="hk-inp" id="hkLink" required placeholder="Kanal, video veya canlı yayın linki (ya da UC... ID)"></div>
+            <button type="submit" class="hk-btn hk-btn-tur"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg> Kanal Ekle</button>
+          </div>
           <p class="hk-hint" id="hkHlsHint" hidden>Not: Yeni HLS kaynağı farklı CDN'deyse ve CORS vermiyorsa, oynatma için sunucu proxy allowlist'ine host eklenmesi gerekebilir.</p>
-          <button type="submit" class="hk-btn"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg> Kanal Ekle</button>
         </form>
       </div>
     </div>
@@ -668,7 +673,7 @@
   var hkTur = document.getElementById("hkTur"), hkLinkLbl = document.getElementById("hkLinkLbl"), hkHlsHint = document.getElementById("hkHlsHint"), hkLink = document.getElementById("hkLink");
   if(hkTur){ hkTur.addEventListener("change", function(){
     var yt = hkTur.value === "youtube";
-    if(hkLinkLbl){ hkLinkLbl.textContent = yt ? "YouTube Linki" : "HLS .m3u8 Linki"; }
+    if(hkLinkLbl){ hkLinkLbl.textContent = "Yayın Linki"; }
     if(hkLink){ hkLink.placeholder = yt ? "Kanal, video veya canlı yayın linki (ya da UC... ID)" : "https://.../stream.m3u8"; }
     if(hkHlsHint){ hkHlsHint.hidden = yt; }
   }); }
