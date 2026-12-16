@@ -188,6 +188,10 @@
   .hk-frow{ display:flex; gap:10px; flex-wrap:wrap; }
   .hk-fg{ display:flex; flex-direction:column; gap:5px; flex:1 1 180px; min-width:0; }
   .hk-fg label{ font-size:12px; color:var(--text-secondary); font-weight:600; }
+  /* 'Yeni Hazır Kanal' formu: hk-inp/hk-fg satır-içi düzenleme için flex:1 1 180px taşır;
+     dikey (column) formda bu 180px yükseklik olup input'ları şişiriyordu. Burada sıfırla. */
+  .hk-form > .hk-fg{ flex:none; }
+  .hk-fg .hk-inp, .hk-fg .hk-sel{ flex:none; width:100%; }
   .hk-btn{ height:40px; padding:0 18px; border:0; border-radius:10px; background:var(--accent); color:#fff; font:600 13.5px 'Outfit',sans-serif; cursor:pointer; display:inline-flex; align-items:center; gap:7px; align-self:flex-start; }
   .hk-btn:hover{ box-shadow:0 0 16px rgba(29,155,240,0.35); }
   .hk-btn.compact{ height:38px; padding:0 14px; flex:none; }
