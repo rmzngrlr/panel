@@ -87,6 +87,15 @@
   .forgot{ text-align:center; margin-top:4px; }
   .forgot a{ color:var(--accent); font-weight:600; font-size:13.5px; text-decoration:none; cursor:pointer; }
   .forgot a:hover{ text-decoration:underline; }
+  /* [SON HESAP] "Tekrar hoş geldin" ekrani (Hesabini Bil budget_last_user deseni). */
+  .wc{ display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .wc-av{ width:60px; height:60px; font-size:24px; }
+  .wc-greet{ color:var(--muted); font-size:14px; margin-bottom:-6px; text-align:center; }
+  .wc-name{ font-weight:800; font-size:20px; color:var(--fg); line-height:1.2; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; }
+  .wc .btn{ width:100%; margin-top:6px; }
+  /* [AUTOFILL AYNASI] step1 formunda ekran-disi parola: parola yoneticisi kullanici-adi+sifre ciftini
+     birlikte doldurabilsin diye. display:none DEGIL (bazi yoneticiler atlar); 1px off-screen. */
+  .pw-mirror{ position:absolute; left:-9999px; top:0; width:1px; height:1px; opacity:0; padding:0; margin:0; border:0; }
   [hidden]{ display:none !important; }
 </style>
 </head>
@@ -101,9 +110,21 @@
         <span id="errtx"></span>
       </div>
 
+      <div id="step0" class="wc" hidden>
+        <div class="avatar wc-av" id="w0av">?</div>
+        <div class="wc-greet">Tekrar hoş geldin</div>
+        <div class="wc-name" id="w0name"></div>
+        <button class="btn" type="button" id="w0cont">
+          <span id="w0btn">Devam Et</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+        <div class="forgot"><a id="w0other">Farklı hesapla gir</a></div>
+      </div>
+
       <form id="step1" class="step">
         <label for="u">Kullanıcı Adı</label>
         <input id="u" name="username" placeholder="Kullanıcı adınız" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+        <input id="u_pw" class="pw-mirror" name="password" type="password" autocomplete="current-password" tabindex="-1" aria-hidden="true">
         <button class="btn" type="submit">
           <span id="s1btn">Devam</span>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -166,10 +187,21 @@
   var errBox = el("err"), errTx = el("errtx");
   var step1 = el("step1"), step2 = el("step2"), stepF = el("stepF");
   var uInput = el("u"), pInput = el("p");
+  var step0 = el("step0"), uPwMirror = el("u_pw");
   var foot = el("foot"), toggle = el("toggle");
   var busy = false, fbusy = false;
 
   function hata(msg){ if(!msg){ errBox.hidden = true; return; } errTx.textContent = msg; errBox.hidden = false; }
+
+  // [SON HESAP] Hatirlanan kullanici adi: girişte yazilir, logout SILMEZ (localStorage redirect'ten sag cikar).
+  function sonHesapOku(){ try{ var v = localStorage.getItem("panel_last_user"); return (v && v.trim()) ? v.trim() : null; }catch(e){ return null; } }
+  function sonHesapYaz(u){ try{ if(u) localStorage.setItem("panel_last_user", u); }catch(e){} }
+  function welcomeGoster(u){
+    hata("");
+    step1.hidden = true; step2.hidden = true; stepF.hidden = true; step0.hidden = false; foot.hidden = true;
+    el("w0name").textContent = u;
+    el("w0av").textContent = (u.charAt(0) || "?").toUpperCase();
+  }
 
   function modDegis(m){
     mode = m;
@@ -180,6 +212,7 @@
     el("regSec").hidden = (m !== "register");      // [GUVENLIK SORUSU] yalniz kayitta soru+cevap alanlari
     el("forgotWrap").hidden = (m !== "login");      // "Sifremi unuttum" yalniz giriste
     pInput.setAttribute("autocomplete", (m === "login") ? "current-password" : "new-password");
+    if(m === "register" && uPwMirror){ uPwMirror.value = ""; }   // [AUTOFILL] kayitta eski parola aynasi sizmasin
     foot.innerHTML = (m === "login")
       ? "Hesabınız yok mu? <a id=\"toggle\">Kayıt Ol</a>"
       : "Zaten hesabınız var mı? <a id=\"toggle\">Giriş Yap</a>";
@@ -196,8 +229,9 @@
       var u = uInput.value.trim();
       el("uname").textContent = u;
       el("av").textContent = (u.charAt(0) || "?").toUpperCase();
-      step1.hidden = true; step2.hidden = false; foot.hidden = true;
-      pInput.value = "";
+      step0.hidden = true; step1.hidden = true; step2.hidden = false; foot.hidden = true;
+      // [AUTOFILL] step1'deki ekran-disi ayna doldurulduysa parolayi tasi; yoksa bos.
+      pInput.value = (uPwMirror && uPwMirror.value) ? uPwMirror.value : "";
       setTimeout(function(){ try{ pInput.focus(); }catch(e){} }, 20);
     }
   }
@@ -206,30 +240,44 @@
   try{ fetch("/api/auth/me",{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(d){ if(d && d.loggedIn){ try{var _o=document.getElementById("gx-acil");if(_o)_o.style.display="flex";}catch(e){} location.replace("/"); } }).catch(function(){}); }catch(e){}
 
   var s1busy = false;
-  step1.addEventListener("submit", function(ev){
-    ev.preventDefault();
+  // [PAYLASIM] Kullanici adi dogrulama (step1 submit + welcome "Devam Et" ayni yolu kullanir).
+  function kullaniciKontrol(u, btnSpan){
     if(s1busy){ return; }
-    var u = uInput.value.trim();
     if(!u){ hata("Kullanıcı adı gerekli."); return; }
     s1busy = true; hata("");
-    var btn = el("s1btn"); var eski = btn.textContent; btn.textContent = "Kontrol...";
+    var eski = btnSpan ? btnSpan.textContent : null;
+    if(btnSpan){ btnSpan.textContent = "Kontrol..."; }
     fetch("/api/auth/exists?username=" + encodeURIComponent(u), {credentials:"same-origin"})
       .then(function(r){ return r.json(); })
       .then(function(d){
-        s1busy = false; btn.textContent = eski;
-        if(d && d.valid === false){ hata("Kullanıcı adı 3-32 karakter olmalı (harf, rakam, . _ -)."); return; }
+        s1busy = false; if(btnSpan){ btnSpan.textContent = eski; }
+        if(d && d.valid === false){ adim(1); hata("Kullanıcı adı 3-32 karakter olmalı (harf, rakam, . _ -)."); return; }
         if(mode === "login"){
           if(d && d.exists){ adim(2); }
-          else { hata("Bu kullanıcı adı bulunamadı. Hesabınız yoksa Kayıt Ol."); }
+          else { adim(1); hata("Bu kullanıcı adı bulunamadı. Hesabınız yoksa Kayıt Ol."); }
         } else {
-          if(d && (d.exists || d.reserved)){ hata("Bu kullanıcı adı zaten alınmış."); }
+          if(d && (d.exists || d.reserved)){ adim(1); hata("Bu kullanıcı adı zaten alınmış."); }
           else { adim(2); }
         }
       })
-      .catch(function(){ s1busy = false; btn.textContent = eski; hata("Bağlantı hatası."); });
+      .catch(function(){ s1busy = false; if(btnSpan){ btnSpan.textContent = eski; } adim(1); hata("Bağlantı hatası."); });
+  }
+  step1.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    kullaniciKontrol(uInput.value.trim(), el("s1btn"));
   });
 
   el("back").onclick = function(){ adim(1); };
+
+  // [SON HESAP] Welcome ekrani butonlari.
+  el("w0cont").onclick = function(){
+    var u = (el("w0name").textContent || "").trim();
+    step0.hidden = true;
+    if(!u){ adim(1); return; }
+    uInput.value = u;
+    kullaniciKontrol(u, el("w0btn"));
+  };
+  el("w0other").onclick = function(){ step0.hidden = true; uInput.value = ""; adim(1); };
 
   el("eye").onclick = function(){
     var show = pInput.type === "password";
@@ -262,7 +310,7 @@
     fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify(body)})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(res){
-        if(res.ok && res.j && res.j.ok){ if(res.j.locked){ location.replace("/"); return; } try{var _o=document.getElementById("gx-acil");if(_o)_o.style.display="flex";}catch(e){} location.replace("/"); return; }
+        if(res.ok && res.j && res.j.ok){ sonHesapYaz(u); if(res.j.locked){ location.replace("/"); return; } try{var _o=document.getElementById("gx-acil");if(_o)_o.style.display="flex";}catch(e){} location.replace("/"); return; }
         busy = false; sbtn.textContent = eski;
         hata((res.j && res.j.error) ? res.j.error : "İşlem başarısız.");
       })
@@ -320,6 +368,9 @@
       })
       .catch(function(){ fbusy = false; fb.textContent = eskiF; hata("Bağlantı hatası."); });
   });
+
+  // [SON HESAP] Baslangic: hatirlanan hesap varsa "Tekrar hos geldin" ekrani (yalniz giris modu, henuz girisli degilken).
+  (function(){ var son = sonHesapOku(); if(son && mode === "login"){ welcomeGoster(son); } })();
 })();
 </script>
 <style>@keyframes gxspin{to{transform:rotate(360deg)}}</style>
