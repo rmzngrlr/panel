@@ -94,6 +94,39 @@
           padding-top:max(12px, env(safe-area-inset-top)); }
     .wrap{ padding-top:12px; }
   }
+  /* [KVKK] onay modal + yumusak kilit */
+  .gizov{ position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,0.66); }
+  .gizbox{ width:100%; max-width:660px; max-height:88vh; display:flex; flex-direction:column; background:var(--card-bg); border:1px solid var(--card-bd); border-radius:16px; box-shadow:var(--card-sh); overflow:hidden; }
+  .gizhd{ padding:16px 18px; border-bottom:1px solid var(--card-bd); }
+  .gizhd h3{ margin:0; font-size:17px; font-weight:800; }
+  .gizintro{ padding:14px 18px 0; font-size:13.5px; color:var(--muted); }
+  .gizintro .giz-apps{ margin:8px 0 0; padding-left:20px; }
+  .gizintro .giz-apps li{ margin:2px 0; color:var(--fg); font-weight:600; }
+  .gizbody{ padding:14px 18px; overflow:auto; }
+  .gizft{ padding:12px 18px; border-top:1px solid var(--card-bd); display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; }
+  .giz-btn{ border:0; border-radius:11px; padding:12px 20px; font-size:15px; font-weight:700; cursor:pointer; background:var(--accent); color:#fff; }
+  .giz-btn:hover{ background:var(--accent-h); }
+  .giz-btn:disabled{ opacity:.5; cursor:default; }
+  .giz-btn-sec{ border:1px solid var(--card-bd); border-radius:11px; padding:12px 18px; font-size:15px; font-weight:600; cursor:pointer; background:transparent; color:var(--muted); }
+  .giz-btn-sec:hover{ color:var(--fg); background:rgba(255,255,255,0.05); }
+  .gizkilit{ position:fixed; inset:0; z-index:1001; display:flex; align-items:center; justify-content:center; padding:20px; background:#15202b; }
+  .gizkilit-box{ width:100%; max-width:440px; text-align:center; background:var(--card-bg); border:1px solid var(--card-bd); border-radius:16px; box-shadow:var(--card-sh); padding:28px 24px; }
+  .gizkilit-box .giz-lockicon{ width:52px; height:52px; margin:0 auto 14px; color:var(--lock); display:block; }
+  .gizkilit-box h3{ margin:0 0 8px; font-size:19px; font-weight:800; }
+  .gizkilit-box p{ margin:0 0 18px; color:var(--muted); font-size:14px; line-height:1.55; }
+  .gizkilit-box .giz-btn{ width:100%; margin-bottom:10px; }
+  .gizkilit-box .giz-btn-sec{ width:100%; color:var(--lock); border-color:transparent; }
+  .gizlilik-icerik{ font-size:13.5px; line-height:1.7; color:var(--muted); }
+  .gizlilik-icerik .gz-tarih{ font-size:12px; opacity:.85; margin:0 0 14px; }
+  .gizlilik-icerik h3{ font-size:14px; font-weight:800; color:var(--fg); margin:18px 0 7px; padding-bottom:5px; border-bottom:1px solid var(--card-bd); }
+  .gizlilik-icerik p{ margin:0 0 9px; }
+  .gizlilik-icerik ul{ padding-left:20px; margin:0 0 9px; }
+  .gizlilik-icerik li{ margin:0 0 5px; }
+  .gizlilik-icerik b,.gizlilik-icerik strong{ color:var(--fg); }
+  .gizlilik-icerik a{ color:var(--accent); }
+  .gizlilik-icerik code{ background:rgba(127,127,127,.2); padding:1px 5px; border-radius:4px; font-size:12px; }
+  .gizlilik-icerik .gz-kutu{ border:1px solid var(--card-bd); border-radius:12px; padding:12px 15px; margin:12px 0 16px; background:rgba(255,255,255,0.02); }
+  .gizov[hidden], .gizkilit[hidden]{ display:none !important; }
 </style>
 </head>
 <body>
@@ -164,6 +197,29 @@
 
   <div class="foot">© 2026 rgmedya. Tüm Hakları Saklıdır.</div>
 
+  <div id="gizov" class="gizov" hidden role="dialog" aria-modal="true" aria-labelledby="gizbaslik">
+    <div class="gizbox">
+      <div class="gizhd"><h3 id="gizbaslik">Gizlilik ve KVKK Onayı</h3></div>
+      <div class="gizintro">Devam etmek için aşağıdaki Aydınlatma Metni'ni onaylamanız gerekiyor. Bu, hesabınıza atanmış uygulama(lar) içindir:
+        <ul class="giz-apps" id="gizApps"></ul>
+      </div>
+      <div class="gizbody gizlilik-icerik"><!--GIZLILIK_ICERIK--></div>
+      <div class="gizft">
+        <button type="button" class="giz-btn-sec" id="gizReddet">Reddet</button>
+        <button type="button" class="giz-btn" id="gizOnayla">Okudum, onaylıyorum</button>
+      </div>
+    </div>
+  </div>
+  <div id="gizkilit" class="gizkilit" hidden>
+    <div class="gizkilit-box">
+      <svg class="giz-lockicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <h3>Gizlilik onayı gerekli</h3>
+      <p>Paneli kullanmak için Gizlilik ve KVKK Aydınlatma Metni'ni onaylamanız gerekiyor. Onaylamadığınız sürece panel kilitli kalır; istediğiniz zaman dönüp onaylayarak açabilirsiniz.</p>
+      <button type="button" class="giz-btn" id="gizKilitOnay">Metni aç ve onayla</button>
+      <button type="button" class="giz-btn-sec" id="gizKilitCikis">Çıkış yap</button>
+    </div>
+  </div>
+
 <script>
 (function(){
   var P = (window.__panel || {username:"", isAdmin:false, apps:[]});
@@ -230,6 +286,39 @@
       if(typeof P.sig === "string" && kartImza(d) !== P.sig){ location.reload(); }   // program atandi/kaldirildi -> kart gelir/gider
     }).catch(function(){});
   }, 1500);
+
+  // [KVKK] Onay kapisi: onaylanmamis (admin degil) kullaniciya modal; reddederse yumusak kilit (sonradan acilir).
+  (function(){
+    if(P.isAdmin || P.kvkkOnay !== false){ return; }
+    var ov = document.getElementById("gizov");
+    var kilit = document.getElementById("gizkilit");
+    try{
+      var ul = document.getElementById("gizApps");
+      if(ul){
+        if(apps && apps.length){ apps.forEach(function(a){ var li=document.createElement("li"); li.textContent=(a.ad||""); ul.appendChild(li); }); }
+        else { var li0=document.createElement("li"); li0.textContent="Panel hesabı (panel.rgmedya.tr)"; ul.appendChild(li0); }
+      }
+    }catch(e){}
+    function modalGoster(){ if(kilit){ kilit.hidden=true; } if(ov){ ov.hidden=false; } }
+    function kilitGoster(){ if(ov){ ov.hidden=true; } if(kilit){ kilit.hidden=false; } }
+    var onaylaBtn = document.getElementById("gizOnayla");
+    if(onaylaBtn){ onaylaBtn.onclick = function(){
+      onaylaBtn.disabled = true; onaylaBtn.textContent = "Kaydediliyor...";
+      fetch("/api/auth/kvkk-onay", {method:"POST", credentials:"same-origin"})
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          if(j && j.ok){ P.kvkkOnay = true; if(ov){ ov.hidden = true; } if(kilit){ kilit.hidden = true; } }
+          else { onaylaBtn.disabled = false; onaylaBtn.textContent = "Okudum, onaylıyorum"; alert((j && j.error) || "Kaydedilemedi."); }
+        })
+        .catch(function(){ onaylaBtn.disabled = false; onaylaBtn.textContent = "Okudum, onaylıyorum"; alert("Bağlantı hatası."); });
+    }; }
+    var redBtn = document.getElementById("gizReddet"); if(redBtn){ redBtn.onclick = kilitGoster; }
+    var kOnay = document.getElementById("gizKilitOnay"); if(kOnay){ kOnay.onclick = modalGoster; }
+    var kCikis = document.getElementById("gizKilitCikis"); if(kCikis){ kCikis.onclick = function(){
+      fetch("/api/auth/logout", {method:"POST", credentials:"same-origin"}).then(function(){ location.replace("/login"); }).catch(function(){ location.replace("/login"); });
+    }; }
+    modalGoster();
+  })();
 })();
 </script>
 </body>

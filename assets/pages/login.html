@@ -96,6 +96,31 @@
   /* [AUTOFILL AYNASI] step1 formunda ekran-disi parola: parola yoneticisi kullanici-adi+sifre ciftini
      birlikte doldurabilsin diye. display:none DEGIL (bazi yoneticiler atlar); 1px off-screen. */
   .pw-mirror{ position:absolute; left:-9999px; top:0; width:1px; height:1px; opacity:0; padding:0; margin:0; border:0; }
+  /* [KVKK] kayit onay satiri */
+  .kv-onay{ display:flex; align-items:flex-start; gap:9px; margin-top:-4px; font-size:13.5px; color:var(--fg); line-height:1.45; cursor:pointer; }
+  .kv-onay input{ width:17px; height:17px; margin:2px 0 0; flex:none; accent-color:var(--accent); cursor:pointer; }
+  .kv-onay input:disabled{ opacity:.45; cursor:not-allowed; }
+  .kv-onay a{ color:var(--accent); font-weight:600; text-decoration:underline; cursor:pointer; }
+  /* [KVKK] gizlilik modal */
+  .gizov{ position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,0.6); }
+  .gizbox{ width:100%; max-width:640px; max-height:86vh; display:flex; flex-direction:column; background:var(--card-bg); border:1px solid var(--card-bd); border-radius:16px; box-shadow:var(--card-sh); overflow:hidden; }
+  .gizhd{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px 18px; border-bottom:1px solid var(--card-bd); }
+  .gizhd h3{ margin:0; font-size:16px; font-weight:800; color:var(--fg); }
+  .gizx{ width:34px; height:34px; border:0; background:transparent; color:var(--muted); font-size:22px; line-height:1; cursor:pointer; border-radius:9px; }
+  .gizx:hover{ background:hsla(0,0%,100%,0.06); color:var(--fg); }
+  .gizbody{ padding:16px 18px; overflow:auto; }
+  .gizft{ padding:12px 18px; border-top:1px solid var(--card-bd); display:flex; justify-content:flex-end; }
+  .gizft .btn{ width:auto; min-width:120px; padding:11px 18px; }
+  .gizlilik-icerik{ font-size:13.5px; line-height:1.7; color:var(--muted); }
+  .gizlilik-icerik .gz-tarih{ font-size:12px; opacity:.85; margin:0 0 14px; }
+  .gizlilik-icerik h3{ font-size:14px; font-weight:800; color:var(--fg); margin:18px 0 7px; padding-bottom:5px; border-bottom:1px solid var(--card-bd); }
+  .gizlilik-icerik p{ margin:0 0 9px; }
+  .gizlilik-icerik ul{ padding-left:20px; margin:0 0 9px; }
+  .gizlilik-icerik li{ margin:0 0 5px; }
+  .gizlilik-icerik b,.gizlilik-icerik strong{ color:var(--fg); }
+  .gizlilik-icerik a{ color:var(--accent); }
+  .gizlilik-icerik code{ background:rgba(127,127,127,.2); padding:1px 5px; border-radius:4px; font-size:12px; }
+  .gizlilik-icerik .gz-kutu{ border:1px solid var(--card-bd); border-radius:12px; padding:12px 15px; margin:12px 0 16px; background:rgba(255,255,255,0.02); }
   [hidden]{ display:none !important; }
 </style>
 </head>
@@ -132,12 +157,17 @@
       </form>
 
       <form id="step2" class="step" hidden>
-        <div class="who">
+        <div class="who" id="whoRow">
           <button class="iconbtn" type="button" id="back" aria-label="Geri">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           </button>
           <div class="avatar" id="av">?</div>
           <div class="uname" id="uname"></div>
+        </div>
+        <div id="ruWrap" class="secblk" hidden>
+          <label for="ru">Kullanıcı Adı</label>
+          <input id="ru" name="username" placeholder="Kullanıcı adınız" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <div id="ruMsg" class="hint"></div>
         </div>
         <label for="p">Parola</label>
         <div class="pwrap">
@@ -153,6 +183,8 @@
           <label for="ra">Güvenlik Cevabı</label>
           <input id="ra" placeholder="Cevabınız" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
           <div class="hint">Şifrenizi unutursanız bu soruyla kurtarırsınız. Soruya veya cevaba gizli bilgi yazmayın.</div>
+          <label class="kv-onay"><input type="checkbox" id="regKvkk" disabled><span><a id="gizAc">Gizlilik ve KVKK Aydınlatma Metni</a>’ni okudum, onaylıyorum.</span></label>
+          <div id="kvHint" class="hint">Onaylamak için önce <b>metni açıp sonuna kadar</b> okuyun.</div>
         </div>
         <button class="btn" type="submit"><span id="s2btn">Giriş Yap</span></button>
         <div id="forgotWrap" class="forgot"><a id="forgotLink">Şifremi unuttum?</a></div>
@@ -180,6 +212,13 @@
     </div>
     <p class="foot" id="foot">Hesabınız yok mu? <a id="toggle">Kayıt Ol</a></p>
   </div>
+  <div id="gizov" class="gizov" hidden role="dialog" aria-modal="true">
+    <div class="gizbox">
+      <div class="gizhd"><h3>Gizlilik ve KVKK Aydınlatma Metni</h3><button type="button" class="gizx" id="gizKapat" aria-label="Kapat">×</button></div>
+      <div class="gizbody gizlilik-icerik"><!--GIZLILIK_ICERIK--></div>
+      <div class="gizft"><button type="button" class="btn" id="gizTamam">Kapat</button></div>
+    </div>
+  </div>
 <script>
 (function(){
   var mode = "login";        // login | register
@@ -190,8 +229,36 @@
   var step0 = el("step0"), uPwMirror = el("u_pw");
   var foot = el("foot"), toggle = el("toggle");
   var busy = false, fbusy = false;
+  var regSubmitBtn = step2 ? step2.querySelector('button[type="submit"]') : null;
+  var gizOkundu = false, ruOk = false, ruBusy = false;
 
   function hata(msg){ if(!msg){ errBox.hidden = true; return; } errTx.textContent = msg; errBox.hidden = false; }
+
+  // [KVKK] Kayit "Kayıt Ol" butonu: metin sonuna kadar okunup onay kutusu isaretlenene dek PASIF (silik).
+  function kvDurum(){
+    if(mode !== "register"){ if(regSubmitBtn){ regSubmitBtn.disabled = false; } return; }
+    var kv = el("regKvkk");
+    if(kv){ kv.disabled = !gizOkundu; }
+    if(regSubmitBtn){ regSubmitBtn.disabled = !(gizOkundu && kv && kv.checked); }
+  }
+
+  // [KAYIT TEK ADIM] Kullanici adi blur -> "alinmis mi" canli kontrol.
+  function ruKontrol(){
+    var inp = el("ru"); var msg = el("ruMsg"); if(!inp || !msg){ return; }
+    var u = inp.value.trim();
+    if(!u){ msg.textContent = ""; msg.style.color = ""; ruOk = false; return; }
+    if(ruBusy){ return; }
+    ruBusy = true;
+    fetch("/api/auth/exists?username=" + encodeURIComponent(u), {credentials:"same-origin"})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        ruBusy = false;
+        if(d && d.valid === false){ msg.textContent = "Kullanıcı adı 3-32 karakter olmalı (harf, rakam, . _ -)."; msg.style.color = "#ff7a90"; ruOk = false; }
+        else if(d && (d.exists || d.reserved)){ msg.textContent = "Bu kullanıcı adı zaten alınmış."; msg.style.color = "#ff7a90"; ruOk = false; }
+        else { msg.textContent = "Bu kullanıcı adı uygun."; msg.style.color = "#49d39e"; ruOk = true; }
+      })
+      .catch(function(){ ruBusy = false; });
+  }
 
   // [SON HESAP] Hatirlanan kullanici adi: girişte yazilir, logout SILMEZ (localStorage redirect'ten sag cikar).
   function sonHesapOku(){ try{ var v = localStorage.getItem("panel_last_user"); return (v && v.trim()) ? v.trim() : null; }catch(e){ return null; } }
@@ -217,7 +284,8 @@
       ? "Hesabınız yok mu? <a id=\"toggle\">Kayıt Ol</a>"
       : "Zaten hesabınız var mı? <a id=\"toggle\">Giriş Yap</a>";
     el("toggle").onclick = function(){ modDegis(m === "login" ? "register" : "login"); };
-    adim(1);
+    if(m === "register"){ try{ el("ru").value = ""; el("ruMsg").textContent = ""; }catch(e){} ruOk = false; }
+    adim(m === "register" ? 2 : 1);   // [KAYIT TEK ADIM] register dogrudan birlesik forma gider
   }
 
   function adim(n){
@@ -226,13 +294,22 @@
       step2.hidden = true; step1.hidden = false; foot.hidden = false;
       setTimeout(function(){ try{ uInput.focus(); }catch(e){} }, 20);
     } else {
-      var u = uInput.value.trim();
-      el("uname").textContent = u;
-      el("av").textContent = (u.charAt(0) || "?").toUpperCase();
-      step0.hidden = true; step1.hidden = true; step2.hidden = false; foot.hidden = true;
-      // [AUTOFILL] step1'deki ekran-disi ayna doldurulduysa parolayi tasi; yoksa bos.
-      pInput.value = (uPwMirror && uPwMirror.value) ? uPwMirror.value : "";
-      setTimeout(function(){ try{ pInput.focus(); }catch(e){} }, 20);
+      step0.hidden = true; step1.hidden = true; stepF.hidden = true; step2.hidden = false;
+      if(mode === "register"){
+        // [KAYIT TEK ADIM] kullanici adi + parola + guvenlik + onay hepsi burada; "who" basligi yok.
+        el("whoRow").hidden = true; el("ruWrap").hidden = false; foot.hidden = false;
+        kvDurum();
+        setTimeout(function(){ try{ el("ru").focus(); }catch(e){} }, 20);
+      } else {
+        el("whoRow").hidden = false; el("ruWrap").hidden = true; foot.hidden = true;
+        var u = uInput.value.trim();
+        el("uname").textContent = u;
+        el("av").textContent = (u.charAt(0) || "?").toUpperCase();
+        // [AUTOFILL] step1'deki ekran-disi ayna doldurulduysa parolayi tasi; yoksa bos.
+        pInput.value = (uPwMirror && uPwMirror.value) ? uPwMirror.value : "";
+        if(regSubmitBtn){ regSubmitBtn.disabled = false; }
+        setTimeout(function(){ try{ pInput.focus(); }catch(e){} }, 20);
+      }
     }
   }
 
@@ -292,8 +369,9 @@
   step2.addEventListener("submit", function(ev){
     ev.preventDefault();
     if(busy){ return; }
-    var u = uInput.value.trim();
+    var u = (mode === "register") ? el("ru").value.trim() : uInput.value.trim();
     var p = pInput.value;
+    if(mode === "register" && !u){ hata("Kullanıcı adı gerekli."); try{ el("ru").focus(); }catch(e){} return; }
     if(!p){ hata("Parola gerekli."); return; }
     if(mode === "register" && p.length < 6){ hata("Parola en az 6 karakter olmalı."); return; }
     var body = {username:u, password:p};
@@ -302,7 +380,9 @@
       var ra = el("ra").value;
       if(!rq){ hata("Güvenlik sorusu gerekli."); return; }
       if(ra.trim().length < 2){ hata("Güvenlik cevabı en az 2 karakter olmalı."); return; }
-      body.sec_q = rq; body.sec_a = ra;
+      var kv = el("regKvkk");
+      if(!kv || !kv.checked){ hata("Devam etmek için Gizlilik ve KVKK Aydınlatma Metni'ni onaylayın."); return; }
+      body.sec_q = rq; body.sec_a = ra; body.kvkk = true;
     }
     busy = true; hata("");
     var sbtn = el("s2btn"); var eski = sbtn.textContent; sbtn.textContent = "Lütfen bekleyin...";
@@ -318,6 +398,25 @@
   });
 
   el("toggle").onclick = function(){ modDegis(mode === "login" ? "register" : "login"); };
+
+  // [KVKK] Onay akisi: metni modalda goster; SONUNA KADAR okununca onay kutusu aktiflesir -> kutu + buton.
+  (function(){
+    var ov = el("gizov");
+    var govde = ov ? ov.querySelector(".gizbody") : null;
+    function okunduKontrol(){
+      if(!govde){ gizOkundu = true; }
+      else if(govde.scrollHeight - govde.clientHeight <= 6 || govde.scrollTop + govde.clientHeight >= govde.scrollHeight - 8){ gizOkundu = true; }
+      if(gizOkundu){ var h = el("kvHint"); if(h){ h.hidden = true; } kvDurum(); }
+    }
+    function kapat(){ if(ov){ ov.hidden = true; } }
+    var a = el("gizAc"); if(a){ a.onclick = function(e){ e.preventDefault(); if(ov){ ov.hidden = false; } setTimeout(okunduKontrol, 40); }; }
+    if(govde){ govde.addEventListener("scroll", okunduKontrol); }
+    var x = el("gizKapat"); if(x){ x.onclick = kapat; }
+    var t = el("gizTamam"); if(t){ t.onclick = kapat; }
+    if(ov){ ov.addEventListener("click", function(e){ if(e.target === ov){ kapat(); } }); }
+    var kv = el("regKvkk"); if(kv){ kv.addEventListener("change", kvDurum); }
+    var ru = el("ru"); if(ru){ ru.addEventListener("blur", ruKontrol); }
+  })();
 
   // [GUVENLIK SORUSU] "Sifremi unuttum": adim-1'deki kullanici adiyla soruyu getir -> stepF.
   function stepFGoster(){

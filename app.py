@@ -150,6 +150,7 @@ def _merkezi_sema_garanti(raw):
         "ADD COLUMN last_seen DOUBLE NULL",
         "ADD COLUMN sira INTEGER NULL",
         "ADD COLUMN xvid_dev_limit INT NOT NULL DEFAULT 1",
+        "ADD COLUMN kvkk_onay BIGINT NOT NULL DEFAULT 0",
     ]
     with raw.cursor() as cur:
         for a in eklemeler:
@@ -256,7 +257,7 @@ def _auth_db_init():
                           "sec_q TEXT", "sec_a_hash TEXT", "xvid_key TEXT",
                           "xvid_enabled INTEGER DEFAULT 0", "approved INTEGER DEFAULT 1",
                           "p_cy INTEGER DEFAULT 0", "p_gx INTEGER DEFAULT 1", "sira INTEGER",
-                          "xvid_dev_limit INTEGER DEFAULT 1"):
+                          "xvid_dev_limit INTEGER DEFAULT 1", "kvkk_onay INTEGER DEFAULT 0"):
             try:
                 db.execute("ALTER TABLE users ADD COLUMN " + _es_tanim)
             except Exception:
@@ -280,6 +281,17 @@ def _row_approved(row):
         return True if v is None else bool(v)
     except Exception:
         return True
+
+
+def _row_kvkk(row):
+    # KVKK/Gizlilik onayi. Admin MUAF (daima onayli). kvkk_onay = onay epoch'u (>0 = onaylandi);
+    # 0 / kolon yok -> onaysiz. Mevcut kullanicilar (kolon DEFAULT 0) -> onaysiz -> portal modali gorur.
+    try:
+        if bool(row["is_admin"]):
+            return True
+    except Exception:
+        pass
+    return bool(_row_val(row, "kvkk_onay", 0))
 
 
 def _auth_ad_gecerli(u):
@@ -548,6 +560,23 @@ def _auth_set_approved(username, approved):
         _auth_db().commit()
 
 
+def _auth_set_kvkk(username, ts=None):
+    # KVKK/Gizlilik onayini kaydet (onay epoch'u). Kolon yoksa (sema ADD COLUMN atlanmissa) sessiz gec.
+    if ts is None:
+        ts = time.time()
+    try:
+        with _AUTH_LOCK:
+            _auth_db().execute("UPDATE users SET kvkk_onay=? WHERE username=?", (int(ts), username))
+            _auth_db().commit()
+        return True
+    except Exception as e:
+        try:
+            print("[panel kvkk] onay yazilamadi: " + str(e), flush=True)
+        except Exception:
+            pass
+        return False
+
+
 def _auth_new_session(username, ua=""):
     tok = secrets.token_urlsafe(32)
     now = time.time()
@@ -717,6 +746,13 @@ LOGIN_PAGE = _asset_oku("pages/login.html")
 PORTAL_PAGE = _asset_oku("pages/portal.html")
 ADMIN_PAGE = _asset_oku("pages/admin.html")
 AYARLAR_PAGE = _asset_oku("pages/ayarlar.html")
+
+# [GIZLILIK — TEK KAYNAK] KVKK/Gizlilik metni tek partial'dan; <!--GIZLILIK_ICERIK--> yer-tutucusu olan
+# sayfalara (ayarlar #gizlilik + portal onay modali + login kayit modali) modul yuklenirken gomulur.
+GIZLILIK_ICERIK = _asset_oku("pages/_gizlilik_icerik.html")
+LOGIN_PAGE = LOGIN_PAGE.replace("<!--GIZLILIK_ICERIK-->", GIZLILIK_ICERIK)
+PORTAL_PAGE = PORTAL_PAGE.replace("<!--GIZLILIK_ICERIK-->", GIZLILIK_ICERIK)
+AYARLAR_PAGE = AYARLAR_PAGE.replace("<!--GIZLILIK_ICERIK-->", GIZLILIK_ICERIK)
 
 # [DURUM EKRANI — TEK SABLON] kilitli / onay-bekliyor / erisim-yok hepsi pages/durum.html'den
 # uretilir (ortak iskelet + token). Aksan (kirmizi/mavi), ikon, metin, aksiyon ve canli-poll burada.
@@ -971,7 +1007,8 @@ def index():
                             "logo": a.get("logo", "")})
     # [TEK UYGULAMA OTO-YÖNLENDİR] Admin olmayan kullanicinin TAM 1 erisilebilir uygulamasi
     # varsa portal'i atla, dogrudan ona git. (Hesap kilitli ise buraya zaten ulasmaz -> locked.html.)
-    if ud and not _admin and getattr(config, "TEK_PANEL_OTOYON", True) and len(kartlar) == 1:
+    # [KVKK] Onay vermemis kullanici tek-uygulama olsa bile portal'a DUSMELI (onay modalini gorsun).
+    if ud and not _admin and getattr(config, "TEK_PANEL_OTOYON", True) and len(kartlar) == 1 and _row_kvkk(row):
         hedef = kartlar[0]["url"]
         if hedef:
             return redirect(hedef, code=302)
@@ -985,6 +1022,7 @@ def index():
         "isAdmin": bool(ud and ud["is_admin"]),
         "apps": kartlar,
         "sig": "{}|{}|{}".format(int(_admin), int(_gx_gorunur), int(_cy_gorunur)),
+        "kvkkOnay": bool(row and _row_kvkk(row)),   # [KVKK] false -> portal onay modali (admin muaf)
         "build": PANEL_SURUM,
     }
     html = PORTAL_PAGE.replace("</head>",
@@ -1037,6 +1075,8 @@ def api_auth_register():
         return jsonify({"ok": False, "error": "Güvenlik sorusu gerekli."}), 400
     if len(_auth_norm_cevap(sec_a)) < 2:
         return jsonify({"ok": False, "error": "Güvenlik cevabı en az 2 karakter olmalı."}), 400
+    if not d.get("kvkk"):
+        return jsonify({"ok": False, "error": "Gizlilik ve KVKK Aydınlatma Metni'ni onaylamanız gerekli."}), 400
     if u == GX_ADMIN_KULLANICI or _auth_get_user(u):
         return jsonify({"ok": False, "error": "Bu kullanıcı adı alınmış."}), 409
     try:
@@ -1048,9 +1088,21 @@ def api_auth_register():
         _auth_set_security(u, sec_q, sec_a)
     except Exception:
         pass
+    _auth_set_kvkk(u)   # [KVKK] kayitta onayladi -> tekrar modal gostermeye gerek yok
     tok = _auth_new_session(u, request.headers.get("User-Agent", ""))
     _auth_touch(u)
     return _auth_set_cookie(jsonify({"ok": True, "username": u}), u, tok)
+
+
+@app.route("/api/auth/kvkk-onay", methods=["POST"])
+def api_auth_kvkk_onay():
+    # [KVKK] Mevcut kullanici portal modalindan onaylar -> onay epoch'u kaydedilir (yumusak kilit acilir).
+    r = _auth_current()
+    if not r:
+        return jsonify({"ok": False, "error": "Oturum yok."}), 401
+    if not _auth_set_kvkk(r["username"]):
+        return jsonify({"ok": False, "error": "Onay kaydedilemedi."}), 500
+    return jsonify({"ok": True})
 
 
 @app.route("/api/auth/login", methods=["POST"])
@@ -1099,6 +1151,7 @@ def api_auth_me():
         "isAdmin": bool(r["is_admin"]),
         "locked": _row_locked(r),
         "approved": _row_approved(r) or bool(r["is_admin"]),
+        "kvkk_onay": _row_kvkk(r),
         "perms": {"extension": bool(r["p_ext"]), "download": bool(r["p_dl"]),
                   "videox": bool(r["p_vx"]), "canliyayin": bool(_row_val(r, "p_cy", 0)) or bool(r["is_admin"]),
                   "goruntux": bool(_row_val(r, "p_gx", 1)) or bool(r["is_admin"])},
