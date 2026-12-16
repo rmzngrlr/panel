@@ -98,7 +98,6 @@
   .hsec[data-sec="guvenlik"] .hcard-ft{ justify-content:flex-start; margin-top:4px; }
   .hsec[data-sec="guvenlik"] .hcard-ft .hbtn{ min-width:220px; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
   .hsec[data-sec="guvenlik"] .hcard-ft .hbtn svg{ width:18px; height:18px; flex:none; }
-  .hsec[data-sec="kestirme"] .hcard > *{ max-width:1100px; }
   @media (max-width:720px){ .hsec[data-sec="guvenlik"] .hform{ grid-template-columns:1fr; } }
   .hcard{ background:linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary); border:1px solid var(--border); border-radius:16px; padding:22px 22px 20px; }
   .hsec-h{ margin:0 0 16px; font-size:17px; font-weight:700; color:var(--text-primary); }
@@ -123,7 +122,18 @@
   .gx-sifre-goster input:checked + .kutu svg{ opacity:1; }
   /* [TASINAN] Kestirme anahtari */
   .gx-xvid-aciklama{ font-size:12px; color:var(--text-secondary); line-height:1.55; margin:0 0 13px; }
-  .gx-xvid-grid{ display:grid; grid-template-columns:1fr auto; gap:8px; align-items:stretch; }
+  .gx-xvid-kutu{ margin:0 0 4px; }
+  .gx-xvid-kutu[hidden]{ display:none; }
+  /* [ANAHTAR SATIRI] Masaüstü: anahtar alanı esner + Oluştur/Kopyala/Sil yan yana tek sıra. Mobil (<=560px):
+     anahtar tam satır, 3 buton altta TEK SIRADA yan yana (eşit üçte-bir; etiket gerekirse buton içinde 2 satıra sarar). */
+  .gx-xvid-grid{ display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
+  .gx-xvid-grid > .gx-xvid-key{ flex:1 1 240px; }
+  .gx-xvid-grid > .gx-xvid-btn{ flex:0 0 auto; }
+  @media (max-width:560px){
+    .gx-xvid-grid > .gx-xvid-key{ flex:1 1 100%; }
+    .gx-xvid-grid > .gx-xvid-btn{ flex:1 1 0; min-width:0; padding:9px 7px; font-size:12px; white-space:normal; line-height:1.2; }
+    .gx-xvid-grid > .gx-xvid-btn svg{ width:14px; height:14px; }
+  }
   .gx-xvid-key{ min-width:0; box-sizing:border-box; padding:10px 12px; font-family:ui-monospace,Menlo,monospace; font-size:12px; letter-spacing:.2px; background:var(--bg-input); border:1px solid var(--border-color); border-radius:10px; color:var(--text-primary); }
   .gx-xvid-key:focus{ outline:none; border-color:var(--accent-color); }
   .gx-xvid-key::placeholder{ font-family:var(--font-family); letter-spacing:0; opacity:.6; }
@@ -246,7 +256,6 @@
         <div class="hnav-grup">Hesap</div>
         <button type="button" data-sec="guvenlik" class="active"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="9" width="11" height="7.5" rx="1.8"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg>Güvenlik</button>
         <div class="hnav-grup">GörüntüX</div>
-        <button type="button" data-sec="kestirme" id="nav-kestirme" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10"/><path d="M6 9.5l4 3.5 4-3.5"/><path d="M4.5 16.5h11"/></svg>Kestirme</button>
         <button type="button" data-sec="kilavuz"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5.5S8.5 4 4 4v11c4.5 0 6 1.5 6 1.5S11.5 15 16 15V4c-4.5 0-6 1.5-6 1.5z"/><path d="M10 5.5v11"/></svg>Kılavuz</button>
         <button type="button" data-sec="gizlilik"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.6l5.5 2.1v4.3c0 3.4-2.3 6-5.5 7-3.2-1-5.5-3.6-5.5-7V4.7z"/><path d="M7.7 9.9l1.6 1.6 3-3.2"/></svg>Gizlilik</button>
       </nav>
@@ -271,20 +280,6 @@
               <div class="gx-sifre-msg" id="gx-sec-msg"></div>
               <div class="hcard-ft"><button type="button" class="hbtn gx-sec-ok" onclick="gxGuvenlikKaydet()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Güvenlik Sorusunu Kaydet</button></div>
             </div>
-          </div>
-        </section>
-        <section class="hsec" data-sec="kestirme" hidden>
-          <div class="hcard">
-            <h2 class="hsec-h">Kestirme anahtarı (iPhone video indirme)</h2>
-            <div class="gx-xvid-aciklama">iOS Kestirmesi bu kişisel anahtarla çalışır (kurulum: <b>Kılavuz</b> sekmesi → 4b). En çok 3 cihazda kullanılabilir; anahtarını kimseyle paylaşma, yenilersen eski kestirme çalışmaz.</div>
-            <div class="gx-xvid-grid">
-              <input type="text" id="gx-sifre-xvid" class="gx-xvid-key" readonly placeholder="Henüz anahtar yok — “Oluştur”a bas" onclick="try{this.select();}catch(e){}">
-              <button type="button" class="gx-xvid-btn gx-xvid-kopya" onclick="gxXvidKopya()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="9" height="9" rx="1.8"/><path d="M4 13V5a1.8 1.8 0 0 1 1.8-1.8H13"/></svg>Kopyala</button>
-              <button type="button" class="gx-xvid-btn olustur" onclick="gxXvidYenile()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 6.5A6 6 0 1 0 16 10"/><path d="M16 3.5V7h-3.5"/></svg>Oluştur / Yenile</button>
-              <button type="button" class="gx-xvid-btn sil" onclick="gxXvidSil()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M8 6V4.5h4V6M6 6l.7 10.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L14 6"/></svg>Sil</button>
-            </div>
-            <div id="gx-xvid-cihazlar" class="gx-xvid-cihazlar"></div>
-            <div class="gx-sifre-msg" id="gx-xvid-msg"></div>
           </div>
         </section>
         <section class="hsec" data-sec="kilavuz" hidden>
@@ -334,26 +329,41 @@
                     <div class="kv-blok" data-kv-perm="xvid">
                     <div class="kv-not" data-kv-not="xvid" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg><span><b>Kestirme erişimin yok.</b> iPhone/iOS'ta X videosu indirmek için yöneticinin bu erişimi açması gerekiyor.</span></div>
                     <div style="font-weight: 800; color: #00ba7c; margin: 16px 0 6px; font-size: 12.5px; letter-spacing: .02em;">4b · iPhone (iOS) için Kestirme ile X video indirme</div>
-                    <div style="margin: 0 0 4px;">iPhone'da Chrome eklentisi çalışmaz; X videolarını bir <b>Kestirme (Shortcut)</b> ile indirirsin. <b>Bir kez</b> kurarsın, sonra X uygulamasının <b>Paylaş</b> menüsünden kullanırsın. Sunucu, paylaştığın tweet bağlantısındaki videoyu bulup <b>doğrudan mp4</b> olarak verir. Anahtar <b>hesabına bağlıdır</b> ve en çok <b>3 cihazda</b> kullanılabilir.</div>
+                    <div style="margin: 0 0 4px;">iPhone'da Chrome eklentisi çalışmaz; X videolarını bir <b>Kestirme (Shortcut)</b> ile indirirsin. <b>Bir kez</b> kurarsın, sonra X uygulamasının <b>Paylaş</b> menüsünden kullanırsın. Sunucu, paylaştığın tweette <b>kaç video varsa hepsinin</b> bağlantısını verir; kestirme bunları <b>sırayla indirir</b>. Anahtar <b>hesabına bağlıdır</b> ve en çok <b>3 cihazda</b> kullanılabilir.</div>
+                    <div class="gx-xvid-kutu" id="gx-xvid-kutu">
+                    <div style="font-weight: 800; color: #00ba7c; margin: 10px 0 6px; font-size: 12.5px; letter-spacing: .02em;">Kişisel anahtarın</div>
+                    <div class="gx-xvid-aciklama">Kurulumda bu anahtarı kullanırsın. En çok <b>3 cihazda</b> geçerli; kimseyle paylaşma, yenilersen eski kestirme çalışmaz.</div>
+                    <div class="gx-xvid-grid">
+                      <input type="text" id="gx-sifre-xvid" class="gx-xvid-key" readonly placeholder="Henüz anahtar yok — “Oluştur”a bas" onclick="try{this.select();}catch(e){}">
+                      <button type="button" class="gx-xvid-btn olustur" onclick="gxXvidYenile()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 6.5A6 6 0 1 0 16 10"/><path d="M16 3.5V7h-3.5"/></svg>Oluştur / Yenile</button>
+                      <button type="button" class="gx-xvid-btn gx-xvid-kopya" onclick="gxXvidKopya()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="9" height="9" rx="1.8"/><path d="M4 13V5a1.8 1.8 0 0 1 1.8-1.8H13"/></svg>Kopyala</button>
+                      <button type="button" class="gx-xvid-btn sil" onclick="gxXvidSil()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M8 6V4.5h4V6M6 6l.7 10.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L14 6"/></svg>Sil</button>
+                    </div>
+                    <div id="gx-xvid-cihazlar" class="gx-xvid-cihazlar"></div>
+                    <div class="gx-sifre-msg" id="gx-xvid-msg"></div>
+                    </div><!-- /gx-xvid-kutu -->
                     <div style="margin: 8px 0 3px; font-weight: 700; color: var(--text-primary);">Kurulum (yalnızca ilk kez)</div>
                     <ol style="padding-left: 20px; margin: 0 0 6px;">
                         <li><b>Kestirmeler</b> (Shortcuts) uygulamasını aç → sağ üstten <b>+</b> ile <b>yeni kestirme</b> oluştur.</li>
                         <li>Bir <b>“Metin”</b> eylemi ekle; içine şu <b>iki</b> parçayı <b>sırayla</b> diz (anahtarı kendininkiyle değiştir):
-                            <br>1) sabit metin: <code>https://goruntux.rgmedya.tr/api/x-video?redirect=1&amp;key=ANAHTAR&amp;dev=iPhone&amp;url=</code>
+                            <br>1) sabit metin: <code>https://goruntux.rgmedya.tr/api/x-video?key=ANAHTAR&amp;dev=iPhone&amp;url=</code>
                             <br>2) değişken: <b>Kestirme Girdisi</b> (<i>Shortcut Input</i> / paylaşılan bağlantı)
-                            <br><i><code>ANAHTAR</code> = sana özel kişisel anahtar: panelde sağ üst <b>profil → Şifre değiştir → “Kestirme anahtarı”</b> → <b>Oluştur</b> + <b>Kopyala</b>. Anahtar hesabına bağlıdır, paylaşma.</i>
+                            <br><i><code>ANAHTAR</code> = sana özel kişisel anahtar: <b>yukarıdaki “Kişisel anahtarın”</b> kutusundan <b>Oluştur</b> + <b>Kopyala</b>. Anahtar hesabına bağlıdır, paylaşma.</i>
                             <br><b>⚠ Çok önemli:</b> <code>&amp;dev=</code>'den sonra <b>boşluksuz tek bir kelime</b> yaz (ör. <code>iPhone</code>). <b>“Aygıt Adı” gibi boşluklu adlar URL'yi kırar; video inmez.</b> Her cihazda farklı tek kelime kullan (telefonda <code>iPhone</code>, tablette <code>iPad</code>) → 3-cihaz sınırı buna göre sayılır. <code>&amp;url=</code> en <b>sonda</b> kalmalı; <code>ANAHTAR</code> ile <code>&amp;dev=</code> arasına da boşluk koyma.</li>
-                        <li><b>“URL İçeriğini Al”</b> (<i>Get Contents of URL</i>) eylemini ekle → girdisi olarak bir önceki <b>Metin</b>'i seç. (Sunucu otomatik en iyi mp4'e yönlendirir; başka ayar gerekmez.)</li>
-                        <li><b>“Fotoğraf Albümüne Kaydet”</b> (veya <b>“Dosyalara Kaydet”</b>) eylemini ekle → girdisi: bir önceki adımın çıktısı.</li>
+                        <li><b>“URL İçeriğini Al”</b> (<i>Get Contents of URL</i>) eylemini ekle → girdisi olarak bir önceki <b>Metin</b>'i seç. (Sunucu videoların listesini <b>JSON</b> olarak döndürür.)</li>
+                        <li><b>“Sözlük Değeri Al”</b> (<i>Get Dictionary Value</i>) eylemini ekle → <b>Sözlük:</b> bir önceki <b>URL İçeriği</b>; <b>Anahtar:</b> kutusuna <code>urls</code> yaz. Bu, tweetteki <b>tüm videoların listesini</b> verir.</li>
+                        <li><b>“Her Biri İçin Yinele”</b> (<i>Repeat with Each</i>) eylemini ekle → girdisi: bir önceki <b>Sözlük Değeri</b> (<code>urls</code> listesi). Döngünün <b>içine</b> şu iki eylemi koy:
+                            <br>a) <b>“URL İçeriğini Al”</b> → girdisi: <b>Yineleme Öğesi</b> (<i>Repeat Item</i> — tek bir mp4 bağlantısı).
+                            <br>b) <b>“Fotoğraf Albümüne Kaydet”</b> (veya <b>“Dosyalara Kaydet”</b>) → girdisi: (a)'nın çıktısı. <i>Böylece tweetteki her video tek tek indirilip kaydedilir.</i></li>
                         <li>Üstteki <b>(i)</b> simgesine dokun → <b>“Paylaşım Sayfasında Göster”</b>i <b>aç</b> (tür olarak <b>URL</b> seçili kalsın). Kestirmeye ad ver (ör. <b>“X Video İndir”</b>) ve kaydet. <i>(Bunu açınca iOS, en üste <b>“Paylaşma Sayfası girişini al”</b> eylemini <b>kendiliğinden</b> ekler — normaldir, dokunma; 2. adımdaki <b>“Kestirme Girdisi”</b> işte o paylaşılan bağlantıyı taşır.)</i></li>
                     </ol>
                     <div style="margin: 8px 0 3px; font-weight: 700; color: var(--text-primary);">Kullanım</div>
                     <ul style="padding-left: 20px; margin: 0 0 6px;">
-                        <li>X uygulamasında videolu gönderi → <b>Paylaş</b> → listeden <b>“X Video İndir”</b> kestirmesini seç → video <b>Fotoğraflar'a</b> iner.</li>
-                        <li><b>Alternatif (Safari):</b> tweet bağlantısını kopyala, şu adresi aç — video doğrudan açılır/iner (<code>safari</code> bir cihaz adı sayılır):<br>
-                            <code>https://goruntux.rgmedya.tr/api/x-video?redirect=1&amp;key=ANAHTAR&amp;dev=safari&amp;url=<i>&lt;tweet-bağlantısı&gt;</i></code></li>
-                        <li>Gönderide <b>birden çok video</b> varsa adresin sonuna <code>&amp;n=1</code> (2. video), <code>&amp;n=2</code> … ekleyerek seç (0 tabanlı).</li>
-                        <li><b>403</b> görürsen: anahtar yanlış/eksik olabilir, <b>Kestirme erişimin kapalı</b> olabilir ya da <b>3-cihaz sınırını</b> aşmış olabilirsin. Panelden (<b>Şifre değiştir → Kestirme anahtarı</b>) güncel anahtarını al; erişim/cihaz sınırı için <b>yöneticiden</b> açmasını veya cihazlarını sıfırlamasını iste.</li>
+                        <li>X uygulamasında videolu gönderi → <b>Paylaş</b> → listeden <b>“X Video İndir”</b> kestirmesini seç → gönderideki <b>videoların hepsi Fotoğraflar'a</b> iner (tek videoluysa biri, çok videoluysa tümü).</li>
+                        <li><b>Alternatif (Safari — tek video):</b> döngü kuramadan, tweet bağlantısını kopyalayıp şu adresi açarsan <b>tek</b> video doğrudan açılır/iner (<code>safari</code> bir cihaz adı sayılır):<br>
+                            <code>https://goruntux.rgmedya.tr/api/x-video?redirect=1&amp;key=ANAHTAR&amp;dev=safari&amp;url=<i>&lt;tweet-bağlantısı&gt;</i></code><br>
+                            Gönderide <b>birden çok video</b> varsa adresin sonuna <code>&amp;n=1</code> (2. video), <code>&amp;n=2</code> … ekleyerek <b>tek tek</b> seçersin (0 tabanlı). Hepsini birden indirmek için yukarıdaki <b>kestirme</b> yöntemini kullan.</li>
+                        <li><b>403</b> görürsen: anahtar yanlış/eksik olabilir, <b>Kestirme erişimin kapalı</b> olabilir ya da <b>3-cihaz sınırını</b> aşmış olabilirsin. <b>Yukarıdaki anahtar kutusundan</b> güncel anahtarını al; erişim/cihaz sınırı için <b>yöneticiden</b> açmasını veya cihazlarını sıfırlamasını iste.</li>
                     </ul>
                     </div><!-- /kv-blok xvid -->
 
@@ -617,13 +627,6 @@
         } else { gxXvidMesaj((res.d && res.d.error) ? res.d.error : "Kaldırılamadı.", false); }
       }).catch(function(){ gxXvidMesaj("Bağlantı hatası. Tekrar deneyin.", false); });
   }
-  // [GATING] Kestirme sekmesini xvidOn'a gore senkron goster/gizle (titreme yok).
-  function hesapKestirmeGate(acik){
-    try{ var navK = document.getElementById("nav-kestirme"); if(navK) navK.hidden = !acik; }catch(e){}
-    if(!acik){
-      try{ var sk = document.querySelector('.hsec[data-sec="kestirme"]'); if(sk && !sk.hidden){ hSecGoster("guvenlik"); } }catch(e){}
-    }
-  }
   // [GERİ] DAİMA bir önceki sayfaya dön (history.back). /ayarlar panelden, admin'den VEYA GX/CY
   // uygulamasından (302 ile) açılabilir -> ÇAPRAZ-ORIGIN de olsa önceki sayfaya gider (eski ayniSite
   // kontrolü GX/CY'den gelişte panele düşürüyordu). Sekme nav'ı replaceState kullanır (geçmişe push YOK)
@@ -660,23 +663,22 @@
       var genel = document.querySelector('.kv-not[data-kv-not="extension"]'); if(genel){ genel.hidden = !extYok; }
       var dimler = document.querySelectorAll('.kv-dim[data-kv-dim="extension"]');
       for(var k=0;k<dimler.length;k++){ dimler[k].classList.toggle('kv-yok', extYok); }
+      // [ANAHTAR KUTUSU] Kestirme izni YOKsa anahtar oluştur/kopyala/sil kutusu TAMAMEN gizli (admin=açık).
+      // 4b anlatım metni ayrı gating'te (kv-blok soluk+not) -> metin görünür kalır, yalnız kutu kaybolur.
+      var xvKutu = document.getElementById('gx-xvid-kutu'); if(xvKutu){ xvKutu.hidden = !have.xvid; }
     }catch(e){}
   }
   // [ILK GORUNUM] senkron __gxUser gate + hash'e gore baslangic sekmesi
   (function(){
-    var on = !!(window.__gxUser && window.__gxUser.xvidOn);
-    hesapKestirmeGate(on);
     try{ gxKilavuzGate(); }catch(e){}
-    var gecerli = { guvenlik:1, kestirme:1, kilavuz:1, gizlilik:1 };
+    var gecerli = { guvenlik:1, kilavuz:1, gizlilik:1 };
     var h = (location.hash || "").slice(1);
     var baslangic = gecerli[h] ? h : "guvenlik";
-    if(baslangic === "kestirme" && !on) baslangic = "guvenlik";
     hSecGoster(baslangic);
   })();
   // [DOLDUR] /api/auth/me ile alanlari + cihaz listesini + gating'i tazele (otorite)
   function hesapDoldur(d){
     if(!d || !d.loggedIn) return;
-    hesapKestirmeGate(!!d.xvid_enabled);
     try{ gxKilavuzGate(d); }catch(e){}   // [KILAVUZ GATING] /api/auth/me otoritesiyle tazele (canli izin degisimi)
     try{ document.getElementById("gx-sifre-soru").value = d.sec_q || ""; }catch(e){}
     try{ document.getElementById("gx-sifre-xvid").value = d.xvid_key || ""; }catch(e){}
@@ -722,8 +724,8 @@
   // hash degisirse (ileri/geri) sekmeyi guncelle
   window.addEventListener("hashchange", function(){
     var h = (location.hash || "").slice(1);
-    var gecerli = { guvenlik:1, kestirme:1, kilavuz:1, gizlilik:1 };
-    if(gecerli[h]){ var navK = document.getElementById("nav-kestirme"); if(h === "kestirme" && navK && navK.hidden) return; hSecGoster(h); }
+    var gecerli = { guvenlik:1, kilavuz:1, gizlilik:1 };
+    if(gecerli[h]){ hSecGoster(h); }
   });
 </script>
 <script>
