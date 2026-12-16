@@ -100,9 +100,6 @@
   .xvcell{ display:inline-flex; align-items:center; gap:8px; }
   .xvdev{ font-size:11px; font-weight:700; color:var(--text-secondary); background:rgba(255,255,255,0.06); border-radius:6px; padding:2px 6px; cursor:default; white-space:nowrap; }
   .xvdev.dolu{ color:#fff; background:var(--err); }
-  .xvlim{ cursor:pointer; border-bottom:1px dashed currentColor; font-weight:700; }
-  .xvlim:hover{ opacity:.8; }
-  .xvlim-inp{ width:34px; font:700 11px 'Outfit',system-ui,sans-serif; text-align:center; border:1px solid var(--accent,#1d9bf0); border-radius:5px; background:var(--bg-primary,#000); color:var(--text-primary,#fff); padding:1px 2px; outline:none; }
   .adm{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:var(--accent); color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
   .lk{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:var(--err); color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
   .pend{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:#c17e0a; color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }   /* [ONAY] yeni kayit, onay bekliyor (kilitten AYRI; amber) */
@@ -333,6 +330,7 @@
   var IK_SIL_BUYUK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.55\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4.5 6h11\"/><path d=\"M8 6V4.5h4V6\"/><path d=\"M6 6l.7 10h6.6L14 6\"/><path d=\"M8.6 9v4M11.4 9v4\"/></svg>";
   var IK_YENILE = "<svg width=\"15\" height=\"15\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15.5 6.5A6 6 0 1 0 16 10\"/><path d=\"M16 3.5V7h-3.5\"/></svg>";
   var IK_YENILE_BUYUK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15.5 6.5A6 6 0 1 0 16 10\"/><path d=\"M16 3.5V7h-3.5\"/></svg>";
+  var IK_LIMIT = "<svg width=\"15\" height=\"15\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h8M15 6h1M4 14h1M9 14h7\"/><circle cx=\"13\" cy=\"6\" r=\"2\"/><circle cx=\"7\" cy=\"14\" r=\"2\"/></svg>";
   // [UI ONAY MODAL] native confirm() yerine panel-UI onay modali. axOnay(opts)->Promise<bool>.
   var _axov=document.getElementById("axov"), _axhd=document.getElementById("axhd"), _axico=document.getElementById("axico"),
       _axttl=document.getElementById("axttl"), _axmsg=document.getElementById("axmsg"),
@@ -393,7 +391,7 @@
     var devs = (u.xvid_devices||[]);
     var ttl = devs.length ? devs.map(function(x){ return x.dev + " — " + tarihKisa(x.last_seen); }).join("\n") : "Henüz cihaz kaydı yok";
     return "<div class=\"xvcell\">" + xvidToggleHtml(u.username, u.xvid_enabled, kilitli)
-      + "<span class=\"xvdev" + (c>=lim?" dolu":"") + "\" title=\"" + esc(ttl) + "\">" + c + "/<b class=\"xvlim\" data-xvlim=\"" + esc(u.username) + "\" data-lim=\"" + lim + "\" title=\"Çift tıkla: cihaz limitini değiştir\">" + lim + "</b></span></div>";
+      + "<span class=\"xvdev" + (c>=lim?" dolu":"") + "\" title=\"" + esc(ttl) + "\">" + c + "/" + lim + "</span></div>";
   }
   // [SÜRÜM TOAST] Yüklü kod sürümü (window.__gxAppBuild) ile sunucunun CANLI app_build'i farklıysa -> yeni sürüm.
   var __gxSurumToastGosterildi = false;
@@ -506,31 +504,14 @@
       .then(function(j){ apBildir((j&&j.ok)?((enabled?"Kestirme açıldı: ":"Kestirme kapatıldı: ")+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); })
       .catch(function(){ apBildir("Bağlantı hatası.","err"); });
   }
-  // [KESTIRME LIMIT] Rozetteki limit sayisina cift-tik -> yerinde sayi girisi (1..99); Enter/blur kaydeder, Esc iptal.
-  function xvidLimitDuzenle(b){
-    if(b.querySelector("input")){ return; }   // zaten duzenleniyor
-    var user = b.getAttribute("data-xvlim"), cur = parseInt(b.getAttribute("data-lim"),10)||1;
-    var eski = b.textContent;
-    var inp = document.createElement("input");
-    inp.type="number"; inp.min="1"; inp.max="99"; inp.value=cur; inp.className="xvlim-inp";
-    b.textContent=""; b.appendChild(inp); inp.focus(); inp.select();
-    var bitti=false;
-    function iptal(){ if(bitti){ return; } bitti=true; b.textContent=eski; }
-    function kaydet(){
-      if(bitti){ return; } bitti=true;
-      var v=parseInt(inp.value,10); if(!v||v<1){ v=1; } if(v>99){ v=99; }
-      if(v===cur){ b.textContent=eski; return; }
-      b.textContent=v; b.setAttribute("data-lim",v);
-      xvidLimitKaydet(user, v);
-    }
-    inp.addEventListener("keydown", function(e){
-      if(e.key==="Enter"){ e.preventDefault(); kaydet(); }
-      else if(e.key==="Escape"){ e.preventDefault(); iptal(); }
-    });
-    inp.addEventListener("blur", kaydet);
-  }
-  function xvidLimitKaydet(user, limit){
-    fetch("/api/admin/users/xvid-limit",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, limit:limit})})
+  // [KESTIRME LIMIT] Dişli menüsünden "Kestirme limiti" -> sayı sorar (1..99) -> /api/admin/users/xvid-limit. Tabloda kayma yok.
+  function xvidLimitDegistir(user){
+    var cur = 1;
+    try{ var u=(window.__sonUsers||[]).find(function(x){ return x.username===user; }); if(u && u.xvid_dev_limit){ cur=u.xvid_dev_limit; } }catch(e){}
+    var giris = prompt("“" + user + "” için Kestirme cihaz limiti (1-99):", cur);
+    if(giris===null){ return; }   // vazgeç
+    var v = parseInt(giris,10); if(!v || v<1){ v=1; } if(v>99){ v=99; }
+    fetch("/api/admin/users/xvid-limit",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, limit:v})})
       .then(function(r){ return r.json(); })
       .then(function(j){ apBildir((j&&j.ok)?("Kestirme limiti "+j.limit+": "+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); cek(); })
       .catch(function(){ apBildir("Bağlantı hatası.","err"); cek(); });
@@ -563,8 +544,6 @@
     if(t.dataset.xvid){ xvidAcKapat(t.dataset.xvid, t.checked); return; }  // [KESTIRME] ayri toggle
     if(t.dataset.u){ perm(t.dataset.u, t.dataset.k === "extension"); }
   });
-  // [KESTIRME LIMIT] cihaz limiti rozetine (x/N) cift-tik -> inline sayi girisi -> /api/admin/users/xvid-limit
-  rows.addEventListener("dblclick", function(ev){ var t=ev.target; if(t && t.dataset && t.dataset.xvlim){ xvidLimitDuzenle(t); } });
   // [AYAR MENUSU] Kilit + Sil tek cark butonu altinda. Menu fixed konumlu, body'ye bagli.
   function gmenuKapat(){
     if(gmenu.hidden){ return; }
@@ -575,11 +554,14 @@
     var user = btn.getAttribute("data-gear");
     var locked = btn.getAttribute("data-locked")==="1";
     var pending = btn.getAttribute("data-approved")==="0";
+    var curLim = 1;
+    try{ var _gu=(window.__sonUsers||[]).find(function(x){ return x.username===user; }); if(_gu && _gu.xvid_dev_limit){ curLim=_gu.xvid_dev_limit; } }catch(e){}
     gmenu.setAttribute("data-user", user);
     gmenu.setAttribute("data-locked", locked?"1":"0");
     gmenu.innerHTML =
         (pending ? "<button type=\"button\" data-mact=\"approve\">" + IK_ONAY + "Onayla</button>" : "")
       + "<button type=\"button\" data-mact=\"lock\">" + (locked?IK_ACIK:IK_KILIT) + (locked?"Kilidi aç":"Kilitle") + "</button>"
+      + "<button type=\"button\" data-mact=\"xvlimit\">" + IK_LIMIT + "Kestirme limiti (" + curLim + ")</button>"
       + "<button type=\"button\" data-mact=\"xvreset\">" + IK_YENILE + "Kestirme cihazlarını sıfırla</button>"
       + "<div class=\"sep\"></div>"
       + "<button type=\"button\" class=\"sil\" data-mact=\"del\">" + IK_SIL + "Sil</button>";
@@ -609,8 +591,9 @@
     gmenuKapat();
     if(act==="approve"){ onayla(user); return; }
     if(act==="lock"){ kilitle(user, !locked); return; }
+    if(act==="xvlimit"){ xvidLimitDegistir(user); return; }
     if(act==="xvreset"){
-      axOnay({ title:"Kestirme cihazlarını sıfırla", message:user + " kullanıcısının kayıtlı kestirme cihazları silinsin mi?\n3 cihaz slotu boşalır; cihazlar tekrar kullanınca yeniden kaydolur.", okText:"Sıfırla", cancelText:"Vazgeç", danger:false, icon:IK_YENILE_BUYUK }).then(function(ok){
+      axOnay({ title:"Kestirme cihazlarını sıfırla", message:user + " kullanıcısının kayıtlı kestirme cihazları silinsin mi?\nCihaz slotları boşalır; cihazlar tekrar kullanınca (limite kadar) yeniden kaydolur.", okText:"Sıfırla", cancelText:"Vazgeç", danger:false, icon:IK_YENILE_BUYUK }).then(function(ok){
         if(!ok){ return; }
         fetch("/api/admin/users/xvid-reset",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user})})
           .then(function(r){ return r.json(); })
@@ -768,7 +751,6 @@
     try {
       var gm = document.getElementById("gmenu"); if(gm && !gm.hidden){ return; }
       if(document.querySelector(".axov.acik")){ return; }
-      if(document.querySelector(".xvlim-inp")){ return; }   // [KESTIRME LIMIT] inline sayi girisi acikken re-render ATLA (input silinmesin)
       cek();
     } catch(e){}
   }, 2000);
