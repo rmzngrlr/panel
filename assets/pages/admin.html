@@ -202,7 +202,7 @@
   .hk-inp{ flex:1 1 180px; min-width:0; height:38px; padding:0 12px; border:1px solid var(--border); border-radius:9px; background:var(--bg-primary); color:var(--text-primary); font:400 13.5px 'Outfit',sans-serif; outline:none; }
   .hk-inp:focus{ border-color:var(--accent); }
   .hk-sel{ height:38px; padding:0 10px; border:1px solid var(--border); border-radius:9px; background:var(--bg-primary); color:var(--text-primary); font:400 13.5px 'Outfit',sans-serif; }
-  .hk-form{ display:flex; flex-direction:column; gap:10px; padding:14px; border:1px solid var(--border); border-radius:12px; background:rgba(255,255,255,0.02); }
+  .hk-form{ display:flex; flex-direction:column; gap:10px; padding:14px; margin-bottom:14px; border:1px solid var(--border); border-radius:12px; background:rgba(255,255,255,0.02); }
   .hk-form h4{ margin:0; font-size:14px; font-weight:600; display:flex; align-items:center; gap:7px; }
   .hk-frow{ display:flex; gap:10px; flex-wrap:wrap; }
   .hk-fg{ display:flex; flex-direction:column; gap:5px; flex:1 1 180px; min-width:0; }
@@ -290,12 +290,6 @@
       </button>
       <div class="hk-body" id="hkBody" hidden>
         <p class="sub" style="margin:4px 2px 12px;">Canlı Yayın'ın "Yayın Ekle" ekranındaki tek-tık hazır kanallar. Link veya ad değişince o kanalı eklemiş kullanıcıların listesi otomatik güncellenir.</p>
-        <div class="card">
-          <table>
-            <thead><tr><th>Kanal</th><th class="c">Tür</th><th>Kaynak</th><th class="c" style="width:1%; white-space:nowrap;">İşlem</th></tr></thead>
-            <tbody id="hkRows"><tr><td colspan="4" class="empty">Açınca yüklenir…</td></tr></tbody>
-          </table>
-        </div>
         <form class="hk-form" id="hkAdd">
           <h4><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg> Yeni Hazır Kanal</h4>
           <div class="hk-frow">
@@ -308,6 +302,12 @@
           </div>
           <p class="hk-hint" id="hkHlsHint" hidden>Not: Yeni HLS kaynağı farklı CDN'deyse ve CORS vermiyorsa, oynatma için sunucu proxy allowlist'ine host eklenmesi gerekebilir.</p>
         </form>
+        <div class="card">
+          <table>
+            <thead><tr><th>Kanal</th><th class="c">Tür</th><th>Kaynak</th><th class="c" style="width:1%; white-space:nowrap;">İşlem</th></tr></thead>
+            <tbody id="hkRows"><tr><td colspan="4" class="empty">Açınca yüklenir…</td></tr></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
