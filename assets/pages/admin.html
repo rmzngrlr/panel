@@ -159,6 +159,25 @@
   .axft .axok:hover{ box-shadow:0 0 16px rgba(29,155,240,0.35); }
   .axft .axok.danger{ background:var(--err); }
   .axft .axok.danger:hover{ box-shadow:0 0 16px rgba(244,33,46,0.4); }
+  /* [KESTIRME MODAL] limit + cihaz sifirlama tek modalda */
+  .kv-body{ padding:12px 20px 6px; }
+  .kv-kul{ font-size:13px; color:var(--text-secondary); margin-bottom:14px; }
+  .kv-kul b{ color:var(--text-primary); }
+  .kv-lbl{ display:block; font-size:12.5px; font-weight:600; color:var(--text-secondary); margin-bottom:6px; }
+  .kv-inp{ width:100%; height:40px; padding:0 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font:600 15px 'Outfit',sans-serif; outline:none; }
+  .kv-inp:focus{ border-color:var(--accent); box-shadow:0 0 0 3px rgba(29,155,240,0.18); }
+  .kv-sayac{ margin:12px 0 16px; font-size:13px; color:var(--text-secondary); }
+  .kv-sayac b{ color:var(--text-primary); font-variant-numeric:tabular-nums; }
+  .kv-reset{ display:inline-flex; align-items:center; gap:8px; width:100%; justify-content:center; height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.05); color:var(--text-primary); font:600 13px 'Outfit',sans-serif; cursor:pointer; transition:background .15s, color .15s, border-color .15s; }
+  .kv-reset:hover{ background:rgba(244,33,46,0.12); border-color:var(--err); color:var(--err); }
+  .kv-reset svg{ width:15px; height:15px; flex:none; }
+  .kv-reset-onay{ border:1px solid var(--err); border-radius:10px; padding:11px 13px; background:rgba(244,33,46,0.07); }
+  .kv-reset-onay > span{ display:block; font-size:12.5px; line-height:1.5; color:var(--text-primary); margin-bottom:10px; }
+  .kv-reset-btns{ display:flex; gap:8px; justify-content:flex-end; }
+  .kv-reset-btns button{ height:32px; padding:0 14px; border-radius:8px; font:600 12.5px 'Outfit',sans-serif; cursor:pointer; border:1px solid var(--border); }
+  .kv-rno{ background:rgba(255,255,255,0.05); color:var(--text-primary); }
+  .kv-rno:hover{ background:rgba(255,255,255,0.1); }
+  .kv-ryes{ background:var(--err); color:#fff; border-color:transparent; }
   /* [HAZIR KANALLAR] Canli Yayin preset yonetimi akordiyonu (CY API proxy). */
   .hk-acc{ margin-top:22px; border:1px solid var(--border); border-radius:16px; background:linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary); overflow:hidden; }
   .hk-head{ display:flex; align-items:center; justify-content:space-between; width:100%; padding:16px 18px; border:0; background:transparent; color:var(--text-primary); cursor:pointer; font:600 16px 'Outfit',sans-serif; }
@@ -306,6 +325,23 @@
       <div class="sira-aciklama">Her satıra bir kullanıcı adı, yukarıdan aşağıya istediğin sırayla. Admin (rgurler) zaten en üstte sabittir; listede olmayan veya sonradan kaydolan kullanıcılar en altta kalır.</div>
       <textarea id="siraTa" class="sira-ta" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
       <div class="axft"><button type="button" class="axno" id="siraNo">Vazgeç</button><button type="button" class="axok" id="siraOk">Uygula</button></div>
+    </div>
+  </div>
+  <div id="kvov" class="axov" role="dialog" aria-modal="true">
+    <div class="axbox">
+      <div class="axhd"><span class="axico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h8M15 6h1M4 14h1M9 14h7"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg></span><h3>Kestirme ayarları</h3></div>
+      <div class="kv-body">
+        <div class="kv-kul" id="kvKul"></div>
+        <label class="kv-lbl" for="kvLimit">Cihaz limiti (1–99)</label>
+        <input type="number" id="kvLimit" class="kv-inp" min="1" max="99" autocomplete="off" inputmode="numeric">
+        <div class="kv-sayac">Kayıtlı cihaz: <b id="kvSayac">—</b></div>
+        <button type="button" class="kv-reset" id="kvReset"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 6.5A6 6 0 1 0 16 10"/><path d="M16 3.5V7h-3.5"/></svg>Kestirme cihazlarını sıfırla</button>
+        <div class="kv-reset-onay" id="kvResetOnay" hidden>
+          <span>Kayıtlı cihazlar silinsin mi? Slotlar boşalır; cihazlar tekrar kullanınca (limite kadar) yeniden kaydolur.</span>
+          <div class="kv-reset-btns"><button type="button" class="kv-rno" id="kvResetNo">Vazgeç</button><button type="button" class="kv-ryes" id="kvResetYes">Sıfırla</button></div>
+        </div>
+      </div>
+      <div class="axft"><button type="button" class="axno" id="kvNo">Kapat</button><button type="button" class="axok" id="kvOk">Kaydet</button></div>
     </div>
   </div>
 <script>
@@ -504,18 +540,55 @@
       .then(function(j){ apBildir((j&&j.ok)?((enabled?"Kestirme açıldı: ":"Kestirme kapatıldı: ")+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); })
       .catch(function(){ apBildir("Bağlantı hatası.","err"); });
   }
-  // [KESTIRME LIMIT] Dişli menüsünden "Kestirme limiti" -> sayı sorar (1..99) -> /api/admin/users/xvid-limit. Tabloda kayma yok.
-  function xvidLimitDegistir(user){
-    var cur = 1;
-    try{ var u=(window.__sonUsers||[]).find(function(x){ return x.username===user; }); if(u && u.xvid_dev_limit){ cur=u.xvid_dev_limit; } }catch(e){}
-    var giris = prompt("“" + user + "” için Kestirme cihaz limiti (1-99):", cur);
-    if(giris===null){ return; }   // vazgeç
-    var v = parseInt(giris,10); if(!v || v<1){ v=1; } if(v>99){ v=99; }
+  // [KESTIRME MODAL] Dişli menüsünden tek "Kestirme ayarları" -> modal: limit (1-99) + cihaz sıfırlama (inline onay).
+  // #kvov .axov sinifinda -> mevcut '.axov.acik' poll-guard'i modal acikken tabloyu tazelemez.
+  var _kvov=document.getElementById("kvov"), _kvKul=document.getElementById("kvKul"),
+      _kvLimit=document.getElementById("kvLimit"), _kvSayac=document.getElementById("kvSayac"),
+      _kvReset=document.getElementById("kvReset"), _kvResetOnay=document.getElementById("kvResetOnay"),
+      _kvUser=null;
+  function _kvResetGizle(){ if(_kvResetOnay){ _kvResetOnay.hidden=true; } if(_kvReset){ _kvReset.hidden=false; } }
+  function kvAc(user){
+    _kvUser=user;
+    var cur=1, cnt=0;
+    try{ var u=(window.__sonUsers||[]).find(function(x){ return x.username===user; });
+         if(u){ if(u.xvid_dev_limit){ cur=u.xvid_dev_limit; } cnt=(u.xvid_dev_count||0); } }catch(e){}
+    _kvKul.innerHTML="Kullanıcı: <b>"+esc(user)+"</b>";
+    _kvLimit.value=cur;
+    _kvSayac.textContent=cnt+"/"+cur;
+    _kvResetGizle();
+    _kvov.classList.add("acik");
+    setTimeout(function(){ try{ _kvLimit.focus(); _kvLimit.select(); }catch(e){} },50);
+  }
+  function kvKapat(){ if(_kvov){ _kvov.classList.remove("acik"); } _kvUser=null; }
+  function kvKaydet(){
+    if(!_kvUser){ return; }
+    var user=_kvUser, v=parseInt(_kvLimit.value,10); if(!v||v<1){ v=1; } if(v>99){ v=99; }
     fetch("/api/admin/users/xvid-limit",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, limit:v})})
       .then(function(r){ return r.json(); })
       .then(function(j){ apBildir((j&&j.ok)?("Kestirme limiti "+j.limit+": "+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); cek(); })
       .catch(function(){ apBildir("Bağlantı hatası.","err"); cek(); });
+    kvKapat();
   }
+  function kvResetYap(){
+    if(!_kvUser){ return; }
+    var user=_kvUser;
+    fetch("/api/admin/users/xvid-reset",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        apBildir((j&&j.ok)?("Cihazlar sıfırlandı: "+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err");
+        if(j&&j.ok){ var lim=parseInt(_kvLimit.value,10)||1; _kvSayac.textContent="0/"+lim; }
+        cek();
+      })
+      .catch(function(){ apBildir("Bağlantı hatası.","err"); });
+    _kvResetGizle();
+  }
+  if(document.getElementById("kvOk")){ document.getElementById("kvOk").addEventListener("click", kvKaydet); }
+  if(document.getElementById("kvNo")){ document.getElementById("kvNo").addEventListener("click", kvKapat); }
+  if(_kvReset){ _kvReset.addEventListener("click", function(){ _kvReset.hidden=true; if(_kvResetOnay){ _kvResetOnay.hidden=false; } }); }
+  if(document.getElementById("kvResetNo")){ document.getElementById("kvResetNo").addEventListener("click", _kvResetGizle); }
+  if(document.getElementById("kvResetYes")){ document.getElementById("kvResetYes").addEventListener("click", kvResetYap); }
+  if(_kvov){ _kvov.addEventListener("click", function(ev){ if(ev.target===_kvov){ kvKapat(); } }); }
+  if(_kvLimit){ _kvLimit.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); kvKaydet(); } else if(e.key==="Escape"){ e.preventDefault(); kvKapat(); } }); }
   // [SIRALAMA] Elle sira modali: "Sırala" -> metin kutusu (her satir bir kullanici adi) -> /api/admin/users/sira.
   var siraov = document.getElementById("siraov");
   var siraTa = document.getElementById("siraTa");
@@ -554,15 +627,12 @@
     var user = btn.getAttribute("data-gear");
     var locked = btn.getAttribute("data-locked")==="1";
     var pending = btn.getAttribute("data-approved")==="0";
-    var curLim = 1;
-    try{ var _gu=(window.__sonUsers||[]).find(function(x){ return x.username===user; }); if(_gu && _gu.xvid_dev_limit){ curLim=_gu.xvid_dev_limit; } }catch(e){}
     gmenu.setAttribute("data-user", user);
     gmenu.setAttribute("data-locked", locked?"1":"0");
     gmenu.innerHTML =
         (pending ? "<button type=\"button\" data-mact=\"approve\">" + IK_ONAY + "Onayla</button>" : "")
       + "<button type=\"button\" data-mact=\"lock\">" + (locked?IK_ACIK:IK_KILIT) + (locked?"Kilidi aç":"Kilitle") + "</button>"
-      + "<button type=\"button\" data-mact=\"xvlimit\">" + IK_LIMIT + "Kestirme limiti (" + curLim + ")</button>"
-      + "<button type=\"button\" data-mact=\"xvreset\">" + IK_YENILE + "Kestirme cihazlarını sıfırla</button>"
+      + "<button type=\"button\" data-mact=\"xvkestirme\">" + IK_LIMIT + "Kestirme ayarları</button>"
       + "<div class=\"sep\"></div>"
       + "<button type=\"button\" class=\"sil\" data-mact=\"del\">" + IK_SIL + "Sil</button>";
     gmenu.hidden = false;
@@ -591,17 +661,7 @@
     gmenuKapat();
     if(act==="approve"){ onayla(user); return; }
     if(act==="lock"){ kilitle(user, !locked); return; }
-    if(act==="xvlimit"){ xvidLimitDegistir(user); return; }
-    if(act==="xvreset"){
-      axOnay({ title:"Kestirme cihazlarını sıfırla", message:user + " kullanıcısının kayıtlı kestirme cihazları silinsin mi?\nCihaz slotları boşalır; cihazlar tekrar kullanınca (limite kadar) yeniden kaydolur.", okText:"Sıfırla", cancelText:"Vazgeç", danger:false, icon:IK_YENILE_BUYUK }).then(function(ok){
-        if(!ok){ return; }
-        fetch("/api/admin/users/xvid-reset",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user})})
-          .then(function(r){ return r.json(); })
-          .then(function(j){ apBildir((j&&j.ok)?("Cihazlar sıfırlandı: "+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); cek(); })
-          .catch(function(){ apBildir("Bağlantı hatası.","err"); });
-      });
-      return;
-    }
+    if(act==="xvkestirme"){ kvAc(user); return; }
     if(act==="del"){
       axOnay({ title:"Kullanıcıyı sil", message:user + " kullanıcısı silinsin mi?\nBu işlem geri alınamaz; kullanıcının oturumu da kapanır.", okText:"Sil", cancelText:"Vazgeç", danger:true, icon:IK_SIL_BUYUK }).then(function(ok){
         if(!ok){ return; }
