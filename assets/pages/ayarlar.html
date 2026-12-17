@@ -151,6 +151,19 @@
   .gx-xvid-aciklama{ font-size:12px; color:var(--text-secondary); line-height:1.55; margin:0 0 13px; }
   .gx-xvid-kutu{ margin:0 0 4px; }
   .gx-xvid-kutu[hidden]{ display:none; }
+  /* [KESTIRME EKLE] tek-dokunuş iCloud ekle butonu + elle-kurulum details */
+  .gx-xvid-ekle{ margin:4px 0 6px; }
+  .gx-xvid-ekle[hidden]{ display:none; }
+  .gx-xvid-ekle-bas{ font-weight:800; color:#00ba7c; margin:14px 0 6px; font-size:12.5px; letter-spacing:.02em; }
+  .gx-xvid-ekle-btn{ display:inline-flex; align-items:center; gap:9px; margin:8px 0 7px; padding:12px 20px; border-radius:12px; background:#00ba7c; color:#fff; font-weight:700; font-size:14px; text-decoration:none; border:0; box-shadow:0 2px 10px rgba(0,186,124,0.25); transition:filter .15s ease, transform .05s ease; }
+  .gx-xvid-ekle-btn:hover{ filter:brightness(1.06); }
+  .gx-xvid-ekle-btn:active{ transform:translateY(1px); }
+  .gx-xvid-ekle-btn svg{ width:18px; height:18px; }
+  .gx-xvid-ekle-ipucu{ font-size:11.5px; color:var(--text-secondary); line-height:1.5; }
+  .gx-xvid-elle{ margin:6px 0; }
+  .gx-xvid-elle > summary{ cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text-secondary); padding:7px 0; list-style:revert; user-select:none; }
+  .gx-xvid-elle > summary:hover{ color:var(--text-primary); }
+  .gx-xvid-elle[open] > summary{ color:var(--text-primary); margin-bottom:4px; }
   /* [ANAHTAR SATIRI] Masaüstü: anahtar alanı esner + Oluştur/Kopyala/Sil yan yana tek sıra. Mobil (<=560px):
      anahtar tam satır, 3 buton altta TEK SIRADA yan yana (eşit üçte-bir; etiket gerekirse buton içinde 2 satıra sarar). */
   .gx-xvid-grid{ display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
@@ -374,6 +387,25 @@
                     <div id="gx-xvid-cihazlar" class="gx-xvid-cihazlar"></div>
                     <div class="gx-sifre-msg" id="gx-xvid-msg"></div>
                     </div><!-- /gx-xvid-kutu -->
+
+                    <!-- [KESTIRME EKLE] iCloud linkinden kestirmeyi ekle; sonra 2 "Metin" kutusu doldurulur (anahtar + cihaz). href + gizlilik JS'te (window.__gxXvidShortcutUrl). -->
+                    <div class="gx-xvid-ekle" id="gx-xvid-ekle" hidden>
+                      <div class="gx-xvid-ekle-bas">Kestirmeyi ekle</div>
+                      <div class="gx-xvid-aciklama">
+                        <b>1.</b> Yukarıdaki kutudan anahtarını <b>Oluştur</b> + <b>Kopyala</b> yap.<br>
+                        <b>2.</b> Aşağıdaki butona dokun → <b>“Kestirme Ekle”</b>.<br>
+                        <b>3.</b> Eklenince kestirmeyi aç; en üstteki <b>2 “Metin” kutusunu doldur</b>: birincisine <b>anahtarını yapıştır</b>, ikincisine <b>cihaz adını</b> yaz (tek kelime, ör. <code>iPhone</code> — boşluk kullanma).<br>
+                        <b>4.</b> Kullanmak için: X'te videolu gönderi → <b>Paylaş</b> → <b>“GörüntüX - Video İndir”</b> → videolar Fotoğraflar'a iner.
+                      </div>
+                      <a class="gx-xvid-ekle-btn" id="gx-xvid-ekle-btn" href="#" target="_blank" rel="noopener">
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10"/><path d="M6 9.5l4 4 4-4"/><path d="M4 16.5h12"/></svg>
+                        iPhone'a Kestirmeyi Ekle
+                      </a>
+                      <div class="gx-xvid-ekle-ipucu">Her cihazda <b>farklı tek kelime</b> kullan (telefonda <code>iPhone</code>, tablette <code>iPad</code>) → 3-cihaz sınırı buna göre sayılır. Anahtarını kimseyle paylaşma.</div>
+                    </div>
+
+                    <details class="gx-xvid-elle">
+                      <summary>Elle kurmak istersen (gelişmiş)</summary>
                     <div style="margin: 8px 0 3px; font-weight: 700; color: var(--text-primary);">Kurulum (yalnızca ilk kez)</div>
                     <ol style="padding-left: 20px; margin: 0 0 6px;">
                         <li><b>Kestirmeler</b> (Shortcuts) uygulamasını aç → sağ üstten <b>+</b> ile <b>yeni kestirme</b> oluştur.</li>
@@ -389,6 +421,7 @@
                             <br>b) <b>“Fotoğraf Albümüne Kaydet”</b> (veya <b>“Dosyalara Kaydet”</b>) → girdisi: (a)'nın çıktısı. <i>Böylece tweetteki her video tek tek indirilip kaydedilir.</i></li>
                         <li>Üstteki <b>(i)</b> simgesine dokun → <b>“Paylaşım Sayfasında Göster”</b>i <b>aç</b> (tür olarak <b>URL</b> seçili kalsın). Kestirmeye ad ver (ör. <b>“X Video İndir”</b>) ve kaydet. <i>(Bunu açınca iOS, en üste <b>“Paylaşma Sayfası girişini al”</b> eylemini <b>kendiliğinden</b> ekler — normaldir, dokunma; 2. adımdaki <b>“Kestirme Girdisi”</b> işte o paylaşılan bağlantıyı taşır.)</i></li>
                     </ol>
+                    </details>
                     <div style="margin: 8px 0 3px; font-weight: 700; color: var(--text-primary);">Kullanım</div>
                     <ul style="padding-left: 20px; margin: 0 0 6px;">
                         <li>X uygulamasında videolu gönderi → <b>Paylaş</b> → listeden <b>“X Video İndir”</b> kestirmesini seç → gönderideki <b>videoların hepsi Fotoğraflar'a</b> iner (tek videoluysa biri, çok videoluysa tümü).</li>
@@ -736,6 +769,11 @@
       // [ANAHTAR KUTUSU] Kestirme izni YOKsa anahtar oluştur/kopyala/sil kutusu TAMAMEN gizli (admin=açık).
       // 4b anlatım metni ayrı gating'te (kv-blok soluk+not) -> metin görünür kalır, yalnız kutu kaybolur.
       var xvKutu = document.getElementById('gx-xvid-kutu'); if(xvKutu){ xvKutu.hidden = !have.xvid; }
+      // [KESTIRME EKLE] tek-dokunuş buton: link + erişim varsa göster; linki href'e yaz. (Link boşsa gizli -> elle-kurulum details yine var.)
+      var xvEkle = document.getElementById('gx-xvid-ekle'), xvEkleBtn = document.getElementById('gx-xvid-ekle-btn');
+      var su = (window.__gxXvidShortcutUrl || "").toString();
+      if(xvEkleBtn && su){ xvEkleBtn.href = su; }
+      if(xvEkle){ xvEkle.hidden = !(have.xvid && su); }
     }catch(e){}
   }
   // [ILK GORUNUM] senkron __gxUser gate + hash'e gore baslangic sekmesi

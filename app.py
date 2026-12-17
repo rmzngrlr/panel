@@ -197,6 +197,10 @@ def _merkezi_sema_garanti(raw):
         cur.execute("""CREATE TABLE IF NOT EXISTS deleted_users (
             id INT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(255) NOT NULL,
             deleted_at BIGINT NOT NULL, deleted_by VARCHAR(255) NULL)""")
+        # [GENEL AYAR] Tek-satir key/value genel ayar deposu ( or. xvid_shortcut_url). CREATE-only -> mevcut
+        # tabloya ALTER YOK (prod-kesinti riski yok); yeni global ayarlar buraya eklenir.
+        cur.execute("""CREATE TABLE IF NOT EXISTS app_config (
+            k VARCHAR(191) PRIMARY KEY, v TEXT)""")
     raw.commit()
 
 
@@ -286,6 +290,32 @@ def _auth_db_init():
         db.execute("""CREATE TABLE IF NOT EXISTS deleted_users(
             id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL,
             deleted_at INTEGER NOT NULL, deleted_by TEXT)""")
+        # [GENEL AYAR] Merkezi app_config ile ayni (key/value global ayar).
+        db.execute("""CREATE TABLE IF NOT EXISTS app_config(
+            k TEXT PRIMARY KEY, v TEXT)""")
+        db.commit()
+
+
+def _config_get(key, default=None):
+    # [GENEL AYAR] app_config'tan tek deger (dual-mode; tablo/satir yoksa best-effort -> default).
+    try:
+        with _AUTH_LOCK:
+            r = _auth_db().execute("SELECT v FROM app_config WHERE k=?", (key,)).fetchone()
+        if r is None:
+            return default
+        v = _row_val(r, "v", None)
+        return default if v is None else v
+    except Exception as e:
+        print(f"[config] okuma hatasi ({key}): {e}", flush=True)
+        return default
+
+
+def _config_set(key, val):
+    # [GENEL AYAR] Upsert (dialect-notr: DELETE+INSERT, _AUTH_LOCK altinda atomik -> gunicorn -w1 guvenli).
+    with _AUTH_LOCK:
+        db = _auth_db()
+        db.execute("DELETE FROM app_config WHERE k=?", (key,))
+        db.execute("INSERT INTO app_config(k,v) VALUES(?,?)", (key, val))
         db.commit()
 
 
@@ -473,6 +503,11 @@ def _auth_set_xvid_enabled(username, enabled):
 
 
 _XVID_CIHAZ_LIMIT = 1   # [KESTIRME CIHAZ] VARSAYILAN cihaz limiti (per-user users.xvid_dev_limit yoksa fallback). Admin per-user degistirir.
+
+# [KESTIRME ICLOUD LINKI] iOS kullanicisi bu linke dokunup kestirmeyi ekler; sonra kestirmedeki 2 "Metin" kutusunu
+# doldurur (1: kisisel anahtar, 2: cihaz adi tek-kelime). Deger app_config('xvid_shortcut_url')'da tutulur -> admin
+# degistirebilir; satir yoksa su VARSAYILAN kullanilir. Kestirme yeniden-paylasilinca link degisir -> admin yeni linki yapistirir.
+XVID_SHORTCUT_URL_DEFAULT = "https://www.icloud.com/shortcuts/5599e0df028f43009cd70dfdd370bac9"
 
 
 def _xvid_limit_from_row(row):
@@ -1241,6 +1276,7 @@ def ayarlar_page():
     }
     enjekte = ("<script>window.__gxUser=" + json.dumps(gxu, ensure_ascii=False)
                + ";window.__gxXvidLimit=" + json.dumps((ud or {}).get("xvid_dev_limit", _XVID_CIHAZ_LIMIT))
+               + ";window.__gxXvidShortcutUrl=" + json.dumps(_config_get("xvid_shortcut_url", XVID_SHORTCUT_URL_DEFAULT) or "")
                + ";window.__gxAppBuild=" + json.dumps(PANEL_SURUM) + ";</script></head>")
     html = AYARLAR_PAGE.replace("</head>", enjekte, 1)
     return Response(html, mimetype="text/html; charset=utf-8")
@@ -1605,6 +1641,30 @@ def _cy_preset_proxy(method, sub_path, body=None):
 
 def _cy_preset_cevap(st, raw):
     return Response(raw, status=st, mimetype="application/json")
+
+
+@app.route("/api/admin/xvid-shortcut", methods=["GET", "POST"])
+def api_admin_xvid_shortcut():
+    # [KESTIRME ICLOUD LINKI] Admin, iOS kestirme iCloud linkini okur/gunceller. GET -> {url, default}.
+    # POST {url} -> kaydeder (bos string -> buton gizlenir; icloud.com/shortcuts/ disi link reddedilir).
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    if request.method == "GET":
+        return jsonify({"ok": True,
+                        "url": _config_get("xvid_shortcut_url", XVID_SHORTCUT_URL_DEFAULT) or "",
+                        "default": XVID_SHORTCUT_URL_DEFAULT})
+    d = request.get_json(silent=True) or {}
+    url = str(d.get("url", "")).strip()
+    if url and not url.startswith("https://www.icloud.com/shortcuts/"):
+        return jsonify({"ok": False, "error": "Link https://www.icloud.com/shortcuts/ ile başlamalı."}), 400
+    if len(url) > 2000:
+        return jsonify({"ok": False, "error": "Link çok uzun."}), 400
+    try:
+        _config_set("xvid_shortcut_url", url)
+    except Exception as e:
+        print(f"[config] xvid_shortcut_url kaydedilemedi: {e}", flush=True)
+        return jsonify({"ok": False, "error": "Kaydedilemedi."}), 500
+    return jsonify({"ok": True, "url": url})
 
 
 @app.route("/api/admin/presets", methods=["GET"])

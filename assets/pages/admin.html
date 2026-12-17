@@ -313,6 +313,23 @@
         </div>
       </div>
     </div>
+    <!-- [KESTIRME ICLOUD LINKI] iOS kestirme "ekle" linki (global ayar). /api/admin/xvid-shortcut -->
+    <div class="hk-acc" style="margin-top:16px;">
+      <button type="button" class="hk-head" id="ksHead" aria-expanded="false">
+        <span class="hk-title"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="10" height="15" rx="2.5"/><path d="M9 15h2"/></svg> iPhone Kestirme Linki</span>
+        <svg class="hk-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8l4.5 4.5 4.5-4.5"/></svg>
+      </button>
+      <div class="hk-body" id="ksBody" hidden>
+        <p class="sub" style="margin:4px 2px 12px;">GörüntüX <b>Ayarlar → Kılavuz</b>'daki <b>“iPhone'a Kestirmeyi Ekle”</b> butonu bu linke gider. Kestirmeyi yeniden paylaşınca iCloud linki değişir → yeni linki buraya yapıştır. <b>Boş</b> bırakırsan buton gizlenir (kullanıcılar elle kurar).</p>
+        <div class="hk-form">
+          <div class="hk-fg"><label>iCloud kestirme linki</label><input class="hk-inp" id="ksLink" placeholder="https://www.icloud.com/shortcuts/..."></div>
+          <div class="hk-frow" style="justify-content:flex-end; gap:8px; align-items:center;">
+            <button type="button" class="hk-ab" id="ksVars" title="Varsayılan linke dön" style="width:auto; padding:0 12px;">Varsayılan</button>
+            <button type="button" class="hk-btn compact" id="ksSave"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5l3.5 3.5L15 6"/></svg> Kaydet</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
   <div id="gmenu" class="gmenu" hidden></div>
   <div id="axov" class="axov" role="dialog" aria-modal="true">
@@ -752,6 +769,32 @@
     hkBody.hidden = acik;
     if(!acik && !hkYuklendi){ hkYuklendi = true; hkYukle(); }
   }); }
+  // [KESTIRME ICLOUD LINKI] global ayar: aç -> yükle; Kaydet/Varsayılan -> /api/admin/xvid-shortcut
+  var ksHead = document.getElementById("ksHead"), ksBody = document.getElementById("ksBody");
+  var ksLink = document.getElementById("ksLink"), ksSave = document.getElementById("ksSave"), ksVars = document.getElementById("ksVars");
+  var ksYuklendi = false, ksDefault = "";
+  function ksYukle(){
+    fetch("/api/admin/xvid-shortcut",{credentials:"same-origin"})
+      .then(function(r){ return r.json(); })
+      .then(function(d){ if(d && d.ok){ ksDefault = d.default||""; if(ksLink){ ksLink.value = d.url||""; } } })
+      .catch(function(){});
+  }
+  function ksKaydet(url){
+    if(ksSave){ ksSave.disabled = true; }
+    fetch("/api/admin/xvid-shortcut",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({url:url})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(x){ if(!x.ok){ throw new Error((x.j&&x.j.error)||"Kaydedilemedi"); } if(ksLink){ ksLink.value = (x.j&&x.j.url)||""; } apBildir("Kestirme linki kaydedildi.","ok"); })
+      .catch(function(e){ apBildir(e.message||"Kaydedilemedi","err"); })
+      .then(function(){ if(ksSave){ ksSave.disabled = false; } });
+  }
+  if(ksHead){ ksHead.addEventListener("click", function(){
+    var acik = ksHead.getAttribute("aria-expanded")==="true";
+    ksHead.setAttribute("aria-expanded", acik?"false":"true");
+    ksBody.hidden = acik;
+    if(!acik && !ksYuklendi){ ksYuklendi = true; ksYukle(); }
+  }); }
+  if(ksSave){ ksSave.addEventListener("click", function(){ ksKaydet((ksLink.value||"").trim()); }); }
+  if(ksVars){ ksVars.addEventListener("click", function(){ if(ksLink){ ksLink.value = ksDefault; } ksKaydet(ksDefault); }); }
   var hkTur = document.getElementById("hkTur"), hkLinkLbl = document.getElementById("hkLinkLbl"), hkHlsHint = document.getElementById("hkHlsHint"), hkLink = document.getElementById("hkLink");
   if(hkTur){ hkTur.addEventListener("change", function(){
     var yt = hkTur.value === "youtube";
