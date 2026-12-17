@@ -103,6 +103,9 @@
   .adm{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:var(--accent); color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
   .lk{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:var(--err); color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
   .pend{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:#c17e0a; color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }   /* [ONAY] yeni kayit, onay bekliyor (kilitten AYRI; amber) */
+  /* [ERISIM TALEBI] kullanici yoneticiden acma istedi: hesap-adi pili (AÇMA TALEBİ) + GX/CY toggle altinda kucuk 'talep' rozeti. Izin/kilit acilinca sunucu bayragi sifirlar -> rozet kaybolur. */
+  .talep{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:#e0245e; color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
+  .req-rozet{ display:inline-block; margin-top:4px; font-size:9.5px; font-weight:700; letter-spacing:.02em; background:rgba(224,36,94,0.16); border:1px solid rgba(224,36,94,0.5); color:#ff5a7a; padding:1px 6px; border-radius:99px; line-height:1.55; cursor:help; }
   .ev{ font-weight:600; font-variant-numeric:tabular-nums; }
   .evb{ display:inline-block; margin-left:5px; font-size:10px; font-weight:700; color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
   .evb.ok{ background:var(--ok); }
@@ -418,6 +421,8 @@
     return "<label class=\"sw\"><input type=\"checkbox\" data-gx=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
   }
   function tarihKisa(ts){ if(!ts){ return "-"; } try{ return new Date(ts*1000).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}); }catch(e){ return "-"; } }
+  // [ERISIM TALEBI] GX/CY toggle altinda kucuk "talep" rozeti (ts=epoch; 0/yok -> bos). Izin acilinca sunucu bayragi sifirlar.
+  function reqRozet(ts){ if(!ts){ return ""; } return "<div class=\"req-rozet\" title=\"Kullanıcı erişim istedi: " + esc(tarihKisa(ts)) + "\">talep</div>"; }
   // [KESTIRME] ayri toggle (data-xvid -> /api/admin/users/xvid) + 'x/3 cihaz' rozeti
   function xvidToggleHtml(user, enabled, disabled){
     return "<label class=\"sw\"><input type=\"checkbox\" data-xvid=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
@@ -466,15 +471,15 @@
           var cyDis = adm || kilitli || pending;          // CY: admin daima acik; kilit/onay pasif
           var extOn = !!u.perms.extension;                // [BAGIMLILIK] indirme+videox eklentiye bagli
           html += "<tr" + (kilitli?" class=\"lkd\"":(pending?" class=\"pend-row\"":"")) + ">"
-            + "<td class=\"u\">" + esc(u.username) + (adm?"<span class=\"adm\">ADMIN</span>":"") + (kilitli?"<span class=\"lk\">KİLİTLİ</span>":"") + (pending?"<span class=\"pend\">ONAY BEKLİYOR</span>":"") + "</td>"
+            + "<td class=\"u\">" + esc(u.username) + (adm?"<span class=\"adm\">ADMIN</span>":"") + (kilitli?"<span class=\"lk\">KİLİTLİ</span>":"") + (pending?"<span class=\"pend\">ONAY BEKLİYOR</span>":"") + ((!adm && u.req_acct)?("<span class=\"talep\" title=\"Hesabın açılması/onayı istendi: " + esc(tarihKisa(u.req_acct)) + "\">AÇMA TALEBİ</span>"):"") + "</td>"
             + "<td>" + sonGorulme(u.last_seen) + "</td>"
             + "<td class=\"c\">" + eklentiSurum(u, sonSurum) + "</td>"
-            + "<td class=\"c col-gx-start\">" + (adm ? gxToggleHtml(u.username, true, true) : gxToggleHtml(u.username, gxOn, gxDis)) + "</td>"
+            + "<td class=\"c col-gx-start\">" + (adm ? gxToggleHtml(u.username, true, true) : (gxToggleHtml(u.username, gxOn, gxDis) + reqRozet(u.req_gx))) + "</td>"
             + "<td class=\"c\">" + toggleHtml(u.username,"extension", u.perms.extension, permDis) + "</td>"
             + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"download", u.perms.download, permDis) : "<span class=\"na\">—</span>") + "</td>"
             + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : xvidHucre(u, kilitli || !gxOn)) + "</td>"
             + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"videox", u.perms.videox, permDis) : "<span class=\"na\">—</span>") + "</td>"
-            + "<td class=\"c col-cy-start\">" + (adm ? cyToggleHtml(u.username, true, true) : cyToggleHtml(u.username, u.perms.canliyayin, cyDis)) + "</td>"
+            + "<td class=\"c col-cy-start\">" + (adm ? cyToggleHtml(u.username, true, true) : (cyToggleHtml(u.username, u.perms.canliyayin, cyDis) + reqRozet(u.req_cy))) + "</td>"
             + "<td class=\"c col-islem-start\">" + (adm ? "<span class=\"na\">—</span>" : ("<button class=\"gear\" data-gear=\"" + esc(u.username) + "\" data-locked=\"" + (kilitli?"1":"0") + "\" data-approved=\"" + (pending?"0":"1") + "\" title=\"İşlemler\" aria-label=\"İşlemler\">" + GEAR + "</button>")) + "</td>"
             + "</tr>";
         });

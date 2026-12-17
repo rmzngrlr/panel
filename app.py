@@ -152,6 +152,9 @@ def _merkezi_sema_garanti(raw):
         "ADD COLUMN xvid_dev_limit INT NOT NULL DEFAULT 1",
         "ADD COLUMN kvkk_onay BIGINT NOT NULL DEFAULT 0",
         "ADD COLUMN kvkk_kapsam TEXT NULL",   # [KVKK] "<surum>|<apps>" onay kapsami (uygulama + metin surumu)
+        "ADD COLUMN req_gx BIGINT NOT NULL DEFAULT 0",    # [ERISIM TALEBI] GörüntüX acilma talebi (epoch; 0=yok)
+        "ADD COLUMN req_cy BIGINT NOT NULL DEFAULT 0",    # [ERISIM TALEBI] Canli Yayin acilma talebi
+        "ADD COLUMN req_acct BIGINT NOT NULL DEFAULT 0",  # [ERISIM TALEBI] Hesap (kilit/onay) acilma talebi
     ]
     with raw.cursor() as cur:
         for a in eklemeler:
@@ -258,7 +261,8 @@ def _auth_db_init():
                           "sec_q TEXT", "sec_a_hash TEXT", "xvid_key TEXT",
                           "xvid_enabled INTEGER DEFAULT 0", "approved INTEGER DEFAULT 1",
                           "p_cy INTEGER DEFAULT 0", "p_gx INTEGER DEFAULT 1", "sira INTEGER",
-                          "xvid_dev_limit INTEGER DEFAULT 1", "kvkk_onay INTEGER DEFAULT 0", "kvkk_kapsam TEXT"):
+                          "xvid_dev_limit INTEGER DEFAULT 1", "kvkk_onay INTEGER DEFAULT 0", "kvkk_kapsam TEXT",
+                          "req_gx INTEGER DEFAULT 0", "req_cy INTEGER DEFAULT 0", "req_acct INTEGER DEFAULT 0"):
             try:
                 db.execute("ALTER TABLE users ADD COLUMN " + _es_tanim)
             except Exception:
@@ -544,6 +548,8 @@ def _auth_set_cy(username, enabled):
     # kilit/erisim-yok ekrani gorur (enforcement Canli Yayin tarafinda; panel yalniz izni tutar).
     with _AUTH_LOCK:
         _auth_db().execute("UPDATE users SET p_cy=? WHERE username=?", (1 if enabled else 0, username))
+        if enabled:
+            _auth_clear_req(username, "req_cy")   # [ERISIM TALEBI] izin verildi -> bekleyen talebi temizle
         _auth_db().commit()
 
 
@@ -553,6 +559,8 @@ def _auth_set_gx(username, enabled):
     # acilinca eski hali doner. Yalniz izni tutar; cascade YOK (GX off = salt erisim kapisi).
     with _AUTH_LOCK:
         _auth_db().execute("UPDATE users SET p_gx=? WHERE username=?", (1 if enabled else 0, username))
+        if enabled:
+            _auth_clear_req(username, "req_gx")   # [ERISIM TALEBI] izin verildi -> bekleyen talebi temizle
         _auth_db().commit()
 
 
@@ -580,6 +588,10 @@ def _auth_list_users():
         d["xvid_dev_count"] = _xvid_device_count(r["username"])
         d["xvid_dev_limit"] = _xvid_limit_from_row(r)
         d["xvid_devices"] = _xvid_device_list(r["username"])
+        # [ERISIM TALEBI] bekleyen talepler (epoch; 0=yok) -> admin satirinda rozet
+        d["req_gx"] = int(_row_val(r, "req_gx", 0) or 0)
+        d["req_cy"] = int(_row_val(r, "req_cy", 0) or 0)
+        d["req_acct"] = int(_row_val(r, "req_acct", 0) or 0)
         out.append(d)
     return out
 
@@ -597,13 +609,44 @@ def _auth_delete_user(username):
 def _auth_set_locked(username, locked):
     with _AUTH_LOCK:
         _auth_db().execute("UPDATE users SET locked=? WHERE username=?", (1 if locked else 0, username))
+        if not locked:
+            _auth_clear_req(username, "req_acct")   # [ERISIM TALEBI] kilit acildi -> hesap talebini temizle
         _auth_db().commit()
 
 
 def _auth_set_approved(username, approved):
     with _AUTH_LOCK:
         _auth_db().execute("UPDATE users SET approved=? WHERE username=?", (1 if approved else 0, username))
+        if approved:
+            _auth_clear_req(username, "req_acct")   # [ERISIM TALEBI] onaylandi -> hesap talebini temizle
         _auth_db().commit()
+
+
+# [ERISIM TALEBI] Kullanicinin atanmamis uygulama (req_gx/req_cy) ya da hesabi (req_acct: kilit/onay)
+# icin yoneticiye gonderdigi talep. Epoch yazilir (0=yok); admin ilgili izni acinca temizlenir.
+_REQ_KOLONLAR = ("req_gx", "req_cy", "req_acct")
+
+
+def _auth_set_req(username, col, ts):
+    # Talep epoch'u yaz. Caller _AUTH_LOCK TUTMAZ (bu uc API'den cagrilir). Kolon yoksa sessiz gec.
+    if col not in _REQ_KOLONLAR:
+        return
+    with _AUTH_LOCK:
+        try:
+            _auth_db().execute("UPDATE users SET " + col + "=? WHERE username=?", (int(ts), username))
+            _auth_db().commit()
+        except Exception:
+            pass
+
+
+def _auth_clear_req(username, col):
+    # Talep bayragini sifirla. Caller _AUTH_LOCK'u ZATEN tutar (set_cy/gx/locked/approved icinden) -> burada ac/kapa YOK.
+    if col not in _REQ_KOLONLAR:
+        return
+    try:
+        _auth_db().execute("UPDATE users SET " + col + "=0 WHERE username=?", (username,))
+    except Exception:
+        pass   # [DAYANIKLILIK] kolon yoksa izin UPDATE'i yine de islenir
 
 
 def _auth_set_kvkk(username, ts=None):
@@ -834,6 +877,18 @@ _AKSIYON_PANELE_DON = ('<a class="durum-btn dolgulu" href="/"><svg viewBox="0 0 
                        'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/>'
                        '<polyline points="12 5 5 12 12 19"/></svg>Panele dön</a>')
 
+# [ERISIM TALEBI] Durum ekranlarindan (kilit/onay) yoneticiye "ac" talebi gonderir (same-origin POST). Buton
+# basariyla "Talebiniz iletildi ✓" olur; admin ilgili izni/kilidi acinca mevcut 4sn poll ekrani yeniler.
+_TALEP_JS = ('function _talepGonder(app, btn){ if(btn){ btn.disabled = true; } '
+             'fetch("/api/auth/talep",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},'
+             'body:JSON.stringify({app:app})}).then(function(r){ return r.json(); }).then(function(j){ '
+             'if(j && j.ok){ if(btn){ btn.textContent = "Talebiniz iletildi ✓"; btn.classList.add("iletildi"); } } '
+             'else if(btn){ btn.disabled = false; } }).catch(function(){ if(btn){ btn.disabled = false; } }); }')
+_AKSIYON_TALEP_ACCT = ('<button type="button" class="durum-btn dolgulu" onclick="_talepGonder(\'acct\', this)">'
+                       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+                       'stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>'
+                       '<path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Yöneticiden hesabımı açmasını iste</button>')
+
 
 def _durum_doldur(*, title, ikon, renk, rozet, icerik_html, aksiyon_html, script=""):
     h = _DURUM_SABLON
@@ -857,7 +912,7 @@ LOCKED_PAGE = _durum_doldur(
     icerik_html=('<p class="durum-baslik">Hesabınız yönetici tarafından kilitlendi.</p>'
                  '<p class="durum-aciklama">Panel erişiminiz geçici olarak durduruldu. Erişiminiz yeniden açıldığında '
                  'bu sayfa kendiliğinden panele dönecektir. Sorularınız için yöneticinizle iletişime geçebilirsiniz.</p>'),
-    aksiyon_html=_AKSIYON_CIKIS, script=_POLL_KILIT)
+    aksiyon_html=(_AKSIYON_TALEP_ACCT + _AKSIYON_CIKIS), script=(_POLL_KILIT + _TALEP_JS))
 
 PENDING_PAGE = _durum_doldur(
     title="Hesap onay bekliyor", ikon=_DURUM_IKON["saat"], renk=_DURUM_MAVI, rozet="Hesabın onay bekliyor",
@@ -866,7 +921,7 @@ PENDING_PAGE = _durum_doldur(
                  'yönetici tarafından onaylanması gerekiyor.</p>'
                  '<p class="durum-aciklama">Yöneticin hesabını etkinleştirip erişim izinlerini tanımladığında bu sayfa '
                  'kendiliğinden panele dönecek — bu ekranı açık bırakman yeterli. Onay genellikle kısa sürer.</p>'),
-    aksiyon_html=_AKSIYON_CIKIS, script=_POLL_ONAY)
+    aksiyon_html=(_AKSIYON_TALEP_ACCT + _AKSIYON_CIKIS), script=(_POLL_ONAY + _TALEP_JS))
 
 
 def _erisim_yok_sayfa(baslik, aciklama, badge="Erişim yok"):
@@ -901,6 +956,7 @@ PANEL_SURUM = _panel_surum_hesapla()
 _AUTH_PUBLIC_TAM = {
     "/login", "/api/auth/login", "/api/auth/register", "/api/auth/me", "/api/auth/exists",
     "/api/auth/logout", "/api/auth/forgot/question", "/api/auth/forgot/reset",
+    "/api/auth/talep",   # [ERISIM TALEBI] kilitli/onay/izinsiz kullanici da erisir; uc kendi oturumunu dogrular
     "/saglik", "/favicon.ico",
 }
 
@@ -1051,27 +1107,37 @@ def index():
     ud = _auth_user_dict(row) if row else None
     kartlar = []
     _admin = bool(ud and ud["is_admin"])
+    erisilebilir_sayi = 0
     for a in config.UYGULAMALAR:
         gate = a.get("gate", "all")
-        # ERISIM YOKSA KART GIZLENIR (rozet yok). Admin her zaman gorur.
+        # [SILIK KART] Izin yoksa kart GIZLENMEZ -> silik + "Erişim izniniz yok" rozetiyle gosterilir
+        # (erisim:false) ve yine tiklanir; kullanici o uygulamaya gidip talep eder. ISTISNA: "admin"
+        # gate'li arac (Hesabını Bil) yalniz admine gorunur, kullaniciya silik GOSTERILMEZ (talep edilmez).
         if gate == "admin":
-            gorunur = _admin
+            if not _admin:
+                continue
+            erisim = True
         elif gate.startswith("perm:"):
             kolon = gate.split(":", 1)[1]            # ornek p_cy
-            gorunur = _admin or bool(ud and _row_val(row, kolon, 0))
+            erisim = _admin or bool(ud and _row_val(row, kolon, 0))
         elif gate.startswith("anyperm:"):
             kolonlar = [k.strip() for k in gate.split(":", 1)[1].split(",") if k.strip()]
-            gorunur = _admin or bool(ud and any(_row_val(row, k, 0) for k in kolonlar))
+            erisim = _admin or bool(ud and any(_row_val(row, k, 0) for k in kolonlar))
         else:                                        # "all" -> tum onayli kullanicilar
-            gorunur = bool(ud)
-        if gorunur:
-            kartlar.append({"ad": a["ad"], "url": a["url"], "aciklama": a.get("aciklama", ""),
-                            "logo": a.get("logo", "")})
-    # [TEK UYGULAMA OTO-YÖNLENDİR] Admin olmayan kullanicinin TAM 1 erisilebilir uygulamasi
-    # varsa portal'i atla, dogrudan ona git. (Hesap kilitli ise buraya zaten ulasmaz -> locked.html.)
+            erisim = bool(ud)
+        if not ud:
+            continue
+        if erisim:
+            erisilebilir_sayi += 1
+        kartlar.append({"ad": a["ad"], "url": a["url"], "aciklama": a.get("aciklama", ""),
+                        "logo": a.get("logo", ""), "erisim": bool(erisim)})
+    # [TEK UYGULAMA OTO-YÖNLENDİR] Admin olmayan kullanicinin TAM 1 ERISILEBILIR uygulamasi varsa portal'i
+    # atla, dogrudan ona git (silik kartlar sayilmaz). Pildeki "Panel" butonu ?hub=1 ekler -> portal zorlanir
+    # (kullanici atanmamis uygulamalari/silik kartlari gorebilsin). (Hesap kilitli ise buraya ulasmaz -> locked.)
     # [KVKK] Onay vermemis kullanici tek-uygulama olsa bile portal'a DUSMELI (onay modalini gorsun).
-    if ud and not _admin and getattr(config, "TEK_PANEL_OTOYON", True) and len(kartlar) == 1 and _kvkk_tam(row):
-        hedef = kartlar[0]["url"]
+    if (ud and not _admin and getattr(config, "TEK_PANEL_OTOYON", True)
+            and erisilebilir_sayi == 1 and _kvkk_tam(row) and not request.args.get("hub")):
+        hedef = next((k["url"] for k in kartlar if k.get("erisim")), "")
         if hedef:
             return redirect(hedef, code=302)
     # [CANLI PORTAL] Kart-etkileyen izin imzasi (/api/auth/me ile AYNI degerler): admin|GX(p_gx)|CY(p_cy).
@@ -1164,6 +1230,38 @@ def api_auth_kvkk_onay():
         return jsonify({"ok": False, "error": "Oturum yok."}), 401
     if not _auth_set_kvkk(r["username"]):
         return jsonify({"ok": False, "error": "Onay kaydedilemedi."}), 500
+    return jsonify({"ok": True})
+
+
+@app.route("/api/auth/talep", methods=["POST"])
+def api_auth_talep():
+    # [ERISIM TALEBI] Kullanici, atanmamis bir uygulamanin (app:"gx"|"cy") ya da hesabinin
+    # (app:"acct" -> kilit/onay) yoneticice acilmasini ister. Public-path (kilitli/onay/izinsiz
+    # kullanici da erisir) ama oturum SART. Admin -> no-op. Yalniz ANLAMLI talep yazilir (zaten
+    # erisimli/acik ise yazmaz). Caprazorigin GX/CY erisim-yok ekranlarindan da cagrilir -> CORS after_request'te.
+    row = _auth_current()
+    if not row:
+        return jsonify({"ok": False, "error": "Oturum yok."}), 401
+    if bool(row["is_admin"]):
+        return jsonify({"ok": True})   # admin zaten her seye erisir -> talep anlamsiz
+    d = request.get_json(silent=True) or {}
+    app_key = (d.get("app") or "").strip().lower()
+    u = row["username"]
+    now = int(time.time())
+    if app_key == "gx":
+        if _row_val(row, "p_gx", 1):
+            return jsonify({"ok": True})   # zaten erisimli
+        _auth_set_req(u, "req_gx", now)
+    elif app_key == "cy":
+        if _row_val(row, "p_cy", 0):
+            return jsonify({"ok": True})
+        _auth_set_req(u, "req_cy", now)
+    elif app_key == "acct":
+        if not (_row_locked(row) or not _row_approved(row)):
+            return jsonify({"ok": True})   # hesap zaten acik/onayli
+        _auth_set_req(u, "req_acct", now)
+    else:
+        return jsonify({"ok": False, "error": "Geçersiz talep."}), 400
     return jsonify({"ok": True})
 
 
