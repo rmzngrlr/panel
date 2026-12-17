@@ -29,6 +29,17 @@
       linear-gradient(180deg, #15202b 0%, #0e1621 100%);
     background-attachment:fixed; background-repeat:no-repeat;
   }
+  /* [AÇIK TEMA] body.light-theme + localStorage 'theme' (portal/admin/ayarlar ile AYNI anahtar). Token + zemin
+     override'ı yeter; __GLOW__ aksan parıltısı (kırmızı/mavi) açık zeminde de korunur. Portal ile aynı palet. */
+  body.light-theme{
+    --fg:#0f1419; --muted:#536471; --card-bg:#ffffff; --card-bd:rgba(0,0,0,0.12);
+    --card-sh:0 10px 30px -14px rgba(0,0,0,0.22); color-scheme:light;
+    background-color:#f5f8fa;
+    background-image:
+      radial-gradient(1100px 760px at 12% -12%, rgba(29,155,240,0.08) 0%, transparent 60%),
+      radial-gradient(900px 640px at 100% 0%, __GLOW__ 0%, transparent 55%),
+      linear-gradient(180deg, #f5f8fa 0%, #e6edf2 100%);
+  }
   .durum-kart{
     display:flex; flex-direction:column; align-items:center; gap:16px;
     width:100%; max-width:460px; padding:36px 28px;
@@ -47,12 +58,17 @@
           font-family:inherit; cursor:pointer; text-decoration:none; transition:background .15s ease, border-color .15s ease; }
   .durum-btn.dolgulu{ border:0; background:var(--accent); color:#fff; }
   .durum-btn.dolgulu:hover{ background:var(--accent-h); }
-  .durum-btn.hayalet{ border:1px solid var(--card-bd); background:rgba(255,255,255,0.05); color:var(--fg); font-weight:600; }
-  .durum-btn.hayalet:hover{ background:rgba(255,255,255,0.1); }
+  .durum-btn.hayalet{ border:1px solid var(--card-bd); background:transparent; color:var(--fg); font-weight:600; }
+  .durum-btn.hayalet:hover{ background:rgba(127,127,127,0.12); }
+  /* [TALEP ILETILDI] _TALEP_JS basarida .iletildi ekler -> yesil onay. GX erisim-yok + CY cy-durum ile BIREBIR AYNI. */
+  .durum-btn.iletildi, .durum-btn.iletildi:hover{ background:rgba(0,186,124,0.16); border:1px solid rgba(0,186,124,0.5); color:#2fcf93; cursor:default; }
+  .durum-btn:disabled{ opacity:.75; cursor:default; }
   .durum-btn svg{ width:17px; height:17px; flex:none; }
 </style>
 </head>
 <body>
+  <script>/* [TEMA ÖN-YÜKLEME] render'dan önce uygula (yanıp sönme yok); portal ile aynı 'theme' anahtarı. */
+    try{ if(localStorage.getItem('theme')==='light'){ document.body.classList.add('light-theme'); document.documentElement.style.backgroundColor='#f5f8fa'; } }catch(e){}</script>
   <div class="durum-kart">
     <img class="durum-logo" src="/logos/panel.svg" alt="" width="56" height="56">
     <div class="durum-rozet">__IKON__<span>__ROZET__</span></div>
