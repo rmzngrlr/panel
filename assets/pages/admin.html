@@ -181,13 +181,7 @@
   .kv-rno{ background:rgba(255,255,255,0.05); color:var(--text-primary); }
   .kv-rno:hover{ background:rgba(255,255,255,0.1); }
   .kv-ryes{ background:var(--err); color:#fff; border-color:transparent; }
-  /* [HAZIR KANALLAR] Canli Yayin preset yonetimi akordiyonu (CY API proxy). */
-  .hk-acc{ margin-top:22px; border:1px solid var(--border); border-radius:16px; background:linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary); overflow:hidden; }
-  .hk-head{ display:flex; align-items:center; justify-content:space-between; width:100%; padding:16px 18px; border:0; background:transparent; color:var(--text-primary); cursor:pointer; font:600 16px 'Outfit',sans-serif; }
-  .hk-title{ display:inline-flex; align-items:center; gap:10px; }
-  .hk-title svg{ width:19px; height:19px; color:var(--accent); }
-  .hk-chev{ width:18px; height:18px; transition:transform .2s ease; color:var(--text-secondary); }
-  .hk-head[aria-expanded="true"] .hk-chev{ transform:rotate(180deg); }
+  /* [HAZIR KANALLAR] Canli Yayin preset yonetimi (CY API proxy) -> modal govdesi (#hkov). */
   .hk-body{ padding:0 14px 16px; }
   .hk-body .card{ border-radius:12px; margin-bottom:14px; }
   .hk-body table{ min-width:560px; }
@@ -221,9 +215,12 @@
   .hk-frow-son{ align-items:flex-end; }
   .hk-btn-tur{ flex:0 1 160px; align-self:flex-end; justify-content:center; }
   .hk-btn svg{ width:16px; height:16px; }
-  /* [KESTIRME LINKI] Tablo "Kestirme" basligi -> cift tik -> modal; alti cizgili (tiklanabilir ipucu) */
+  /* [KESTIRME LINKI] Tablo "Kestirme"/"Canlı Yayın" basligi -> TIK -> modal; alti cizgili (tiklanabilir ipucu) */
   .th-kslink{ cursor:pointer; text-decoration:underline; text-decoration-style:dotted; text-decoration-thickness:1px; text-underline-offset:3px; -webkit-user-select:none; user-select:none; transition:color .15s; }
   .th-kslink:hover{ color:var(--accent); }
+  /* [HAZIR KANALLAR MODAL] genis kutu + kaydirilabilir govde (form + tablo sigsin) */
+  #hkov .hk-box{ max-width:680px; }
+  #hkov .hk-body{ padding:14px 18px 6px; max-height:66vh; overflow:auto; }
   .hk-hint{ font-size:12px; color:var(--text-secondary); margin:0; }
   body.light-theme .hk-ab{ background:rgba(0,0,0,0.04); }
   body.light-theme .hk-inp, body.light-theme .hk-sel{ background:#fff; }
@@ -281,20 +278,18 @@
             <th class="c col-islem-start" rowspan="2"></th>
           </tr>
           <tr>
-            <th class="c col-gx-start">GörüntüX</th><th class="c">Eklenti</th><th class="c">Video İndirme</th><th class="c th-kslink" id="thKsLink" title="Kestirme erişimi sütunu · başlığa çift tıkla → iPhone Kestirme linkini düzenle">Kestirme</th><th class="c">VideoX</th>
-            <th class="c col-cy-start">Canlı Yayın</th>
+            <th class="c col-gx-start">GörüntüX</th><th class="c">Eklenti</th><th class="c">Video İndirme</th><th class="c th-kslink" id="thKsLink" title="Kestirme erişimi sütunu · başlığa tıkla → iPhone Kestirme linkini düzenle">Kestirme</th><th class="c">VideoX</th>
+            <th class="c col-cy-start th-kslink" id="thHkLink" title="Canlı Yayın erişimi sütunu · başlığa tıkla → Hazır Kanalları yönet">Canlı Yayın</th>
           </tr>
         </thead>
         <tbody id="rows"><tr><td colspan="10" class="empty">Yükleniyor...</td></tr></tbody>
       </table>
     </div>
-    <!-- [HAZIR KANALLAR] Canli Yayin preset kanallari (panel -> CY API proxy). Akordiyon: ac -> yukle. -->
-    <div class="hk-acc">
-      <button type="button" class="hk-head" id="hkHead" aria-expanded="false">
-        <span class="hk-title"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M7.5 18h5"/><path d="M8.5 8.3l3.6 1.9-3.6 1.9z"/></svg> Hazır Kanallar</span>
-        <svg class="hk-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8l4.5 4.5 4.5-4.5"/></svg>
-      </button>
-      <div class="hk-body" id="hkBody" hidden>
+    <!-- [HAZIR KANALLAR] Canli Yayin preset kanallari (panel -> CY API proxy). Tablo "Canlı Yayın" basligina TIK -> modal. -->
+    <div id="hkov" class="axov" role="dialog" aria-modal="true">
+      <div class="axbox hk-box">
+      <div class="axhd"><span class="axico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M7.5 18h5"/><path d="M8.5 8.3l3.6 1.9-3.6 1.9z"/></svg></span><h3>Hazır Kanallar</h3></div>
+      <div class="hk-body">
         <p class="sub" style="margin:4px 2px 12px;">Canlı Yayın'ın "Yayın Ekle" ekranındaki tek-tık hazır kanallar. Link veya ad değişince o kanalı eklemiş kullanıcıların listesi otomatik güncellenir.</p>
         <form class="hk-form" id="hkAdd">
           <h4><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg> Yeni Hazır Kanal</h4>
@@ -314,6 +309,8 @@
             <tbody id="hkRows"><tr><td colspan="4" class="empty">Açınca yüklenir…</td></tr></tbody>
           </table>
         </div>
+      </div>
+      <div class="axft"><button type="button" class="axno" id="hkNo">Kapat</button></div>
       </div>
     </div>
   </div>
@@ -350,7 +347,7 @@
       <div class="axft"><button type="button" class="axno" id="kvNo">Kapat</button><button type="button" class="axok" id="kvOk">Kaydet</button></div>
     </div>
   </div>
-  <!-- [KESTIRME ICLOUD LINKI] global ayar modali: tablo "Kestirme" basligina cift tik -> acilir. /api/admin/xvid-shortcut -->
+  <!-- [KESTIRME ICLOUD LINKI] global ayar modali: tablo "Kestirme" basligina TIK -> acilir. /api/admin/xvid-shortcut -->
   <div id="ksov" class="axov" role="dialog" aria-modal="true">
     <div class="axbox">
       <div class="axhd"><span class="axico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="10" height="15" rx="2.5"/><path d="M9 15h2"/></svg></span><h3>iPhone Kestirme Linki</h3></div>
@@ -760,14 +757,20 @@
       .then(function(x){ if(!x.ok){ throw new Error((x.j&&x.j.error)||"Yüklenemedi"); } hkListe = (x.j&&x.j.presets)||[]; hkDuzenSlug=null; hkCiz(); })
       .catch(function(e){ hkRows.innerHTML = "<tr><td colspan=\"4\" class=\"empty\">" + esc(e.message||"Hazır kanallar alınamadı.") + "</td></tr>"; });
   }
-  var hkHead = document.getElementById("hkHead"), hkBody = document.getElementById("hkBody");
-  if(hkHead){ hkHead.addEventListener("click", function(){
-    var acik = hkHead.getAttribute("aria-expanded")==="true";
-    hkHead.setAttribute("aria-expanded", acik?"false":"true");
-    hkBody.hidden = acik;
-    if(!acik && !hkYuklendi){ hkYuklendi = true; hkYukle(); }
-  }); }
-  // [KESTIRME ICLOUD LINKI] global ayar MODALI: tablo "Kestirme" basligina CIFT TIK -> ac+yukle; Kaydet -> /api/admin/xvid-shortcut
+  // [HAZIR KANALLAR] Tablo "Canlı Yayın" basligina TIK -> modal ac + (ilk acilista) yukle. #hkov .axov -> '.axov.acik' poll-guard tabloyu durdurur.
+  var _hkov = document.getElementById("hkov");
+  function hkAc(){
+    if(!_hkov){ return; }
+    if(!hkYuklendi){ hkYuklendi = true; hkYukle(); }
+    _hkov.classList.add("acik");
+  }
+  function hkKapat(){ if(_hkov){ _hkov.classList.remove("acik"); } }
+  var _thHk = document.getElementById("thHkLink");
+  if(_thHk){ _thHk.addEventListener("click", hkAc); }
+  if(document.getElementById("hkNo")){ document.getElementById("hkNo").addEventListener("click", hkKapat); }
+  if(_hkov){ _hkov.addEventListener("click", function(ev){ if(ev.target===_hkov){ hkKapat(); } }); }
+  document.addEventListener("keydown", function(e){ if(e.key==="Escape" && _hkov && _hkov.classList.contains("acik")){ hkKapat(); } });
+  // [KESTIRME ICLOUD LINKI] global ayar MODALI: tablo "Kestirme" basligina TIK -> ac+yukle; Kaydet -> /api/admin/xvid-shortcut
   // #ksov .axov -> mevcut '.axov.acik' poll-guard'i modal acikken tabloyu tazelemez.
   var _ksov = document.getElementById("ksov"), ksLink = document.getElementById("ksLink"), ksSave = document.getElementById("ksSave");
   var ksYuklendi = false;
@@ -793,7 +796,7 @@
       .then(function(){ if(ksSave){ ksSave.disabled = false; } });
   }
   var _thKs = document.getElementById("thKsLink");
-  if(_thKs){ _thKs.addEventListener("dblclick", ksAc); }
+  if(_thKs){ _thKs.addEventListener("click", ksAc); }
   if(ksSave){ ksSave.addEventListener("click", function(){ ksKaydet((ksLink.value||"").trim()); }); }
   if(document.getElementById("ksNo")){ document.getElementById("ksNo").addEventListener("click", ksKapat); }
   if(_ksov){ _ksov.addEventListener("click", function(ev){ if(ev.target===_ksov){ ksKapat(); } }); }
