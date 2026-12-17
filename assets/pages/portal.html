@@ -66,7 +66,7 @@
          border-radius:18px; padding:28px 20px 24px; transition:border-color .12s, transform .07s, box-shadow .12s; }
   .card:hover{ border-color:var(--accent); transform:translateY(-3px); }
   .card:active{ transform:translateY(0); }
-  /* [SILIK KART] Atanmamis uygulama: kart soluk + logo grayscale + kirmizi "Erişim izniniz yok" rozeti (akis-ici, logonun ustunde). Yine tiklanir. */
+  /* [SILIK KART] Atanmamis uygulama: kart soluk + logo grayscale + kirmizi "Erişim izniniz yok" rozeti (akis-ici, kartin ALTINDA). Yine tiklanir. */
   .card-silik{ opacity:.62; }
   .card-silik .logo, .card-silik .mono{ filter:grayscale(.85); }
   .card-silik:hover{ opacity:.92; border-color:rgba(243,33,46,0.5); }
@@ -254,8 +254,8 @@
   var apps = P.apps || [];
   if(!apps.length){ try{ document.getElementById("empty").hidden = false; }catch(e){} }
   apps.forEach(function(a){
-    // [SILIK KART] a.erisim===false -> atanmamis uygulama: silik + kirmizi "Erişim izniniz yok" rozeti; YINE
-    // tiklanir (href korunur) -> kullanici o uygulamaya gider, orada "erişim yok" ekranindan talep eder.
+    // [SILIK KART] a.erisim===false -> atanmamis uygulama: silik + kirmizi "Erişim izniniz yok" rozeti (kartin ALTINDA);
+    // YINE tiklanir (href korunur) -> kullanici o uygulamaya gider, orada "erişim yok" ekranindan talep eder.
     var erisim = (a.erisim !== false);
     var c = document.createElement("a");
     c.className = "card" + (erisim ? "" : " card-silik");
@@ -267,11 +267,12 @@
     var rozet = erisim ? "" :
       '<div class="card-rozet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/></svg>Erişim izniniz yok</div>';
     c.innerHTML =
-      rozet + ikon +
+      ikon +
       '<div class="cbody">' +
         '<div class="nm">' + esc(a.ad) + '</div>' +
         '<div class="ds">' + esc(a.aciklama || "") + '</div>' +
-      '</div>';
+      '</div>' +
+      rozet;
     grid.appendChild(c);
   });
 
