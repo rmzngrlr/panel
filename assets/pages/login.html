@@ -501,7 +501,19 @@
   // [AUTOFILL SIZINTISI] Acilista Chrome ayna (#u_pw) + #u'yu doldurduysa, aynanin AIT OLDUGU kullaniciyi stampla.
   setTimeout(function(){ try{ if(uPwMirror && uPwMirror.value && !_hesapDegisti){ _mirrorOwner = (uInput.value.trim() || sonHesapOku() || null); } }catch(e){} }, 350);
   // [SON HESAP] Baslangic: hatirlanan hesap varsa "Tekrar hos geldin" ekrani (yalniz giris modu, henuz girisli degilken).
-  (function(){ var son = sonHesapOku(); if(son && mode === "login"){ welcomeGoster(son); } })();
+  (function(){
+    var son = sonHesapOku();
+    if(!son || mode !== "login"){ return; }
+    welcomeGoster(son);
+    // [SILINEN HESAP] Hatirlanan hesap sunucuda hala var mi? Yoksa (kendi silmesi VEYA admin silmesi) karti
+    // temizle + normal giris formuna dus -> silinmis hesap "Tekrar hos geldin" karti olarak takili kalmaz.
+    try{
+      fetch("/api/auth/exists?username=" + encodeURIComponent(son), {credentials:"same-origin"})
+        .then(function(r){ return r.json(); })
+        .then(function(d){ if(d && d.exists === false){ sonHesapSil(); step0.hidden = true; adim(1); } })
+        .catch(function(){});
+    }catch(e){}
+  })();
 })();
 </script>
 <style>@keyframes gxspin{to{transform:rotate(360deg)}}</style>

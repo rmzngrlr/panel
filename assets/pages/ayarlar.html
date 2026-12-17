@@ -586,6 +586,8 @@
       if(!(r.ok && r.data && r.data.ok)){ throw { r:r, fb:"Hesap silinemedi." }; }
       gxMsg("gx-sil-msg", "Hesabınız silindi. Çıkış yapılıyor...", "ok");
       try{ showToast("Hesabınız kalıcı olarak silindi.", "success"); }catch(e){}
+      // [SILINEN HESAP] Hatirlanan hesabi da temizle -> login'de "Tekrar hos geldin" karti olarak cakmasin.
+      try{ localStorage.removeItem("panel_last_user"); localStorage.removeItem("panel_remember"); }catch(e){}
       setTimeout(function(){ location.replace("/login"); }, 900);
     }).catch(function(err){
       if(err && err.r){ hata((err.r.data && err.r.data.error) ? err.r.data.error : err.fb); } else { hata("Bağlantı hatası. Lütfen tekrar deneyin."); }
