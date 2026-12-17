@@ -585,8 +585,11 @@ def _auth_list_users():
 
 
 def _auth_delete_user(username):
+    # Kullaniciya ait TUM satirlar: oturumlar + kestirme cihazlari + users satiri (parola hash, guvenlik
+    # sorusu, xvid_key, CY 'streams' JSON, kvkk alanlari hepsi bu satirda). Hepsi KALICI silinir.
     with _AUTH_LOCK:
         _auth_db().execute("DELETE FROM sessions WHERE username=?", (username,))
+        _auth_db().execute("DELETE FROM xvid_devices WHERE username=?", (username,))
         _auth_db().execute("DELETE FROM users WHERE username=?", (username,))
         _auth_db().commit()
 
@@ -1247,6 +1250,38 @@ def api_auth_change_password():
         return jsonify({"ok": False, "error": "Parola güncellenemedi, tekrar deneyin."}), 500
     _auth_touch(u)
     return jsonify({"ok": True})
+
+
+@app.route("/api/auth/delete-account", methods=["POST"])
+def api_auth_delete_account():
+    # [HESAP SILME] Kullanici KENDI hesabini + hesapla iliskili TUM kullanici verisini KALICI siler
+    # (users satiri + sessions + xvid_devices -> GX/CY dahil sunucu-tarafi her sey). Yikici + geri-alinamaz:
+    # mevcut parola DOGRULANIR + "HESABIMI SİL" onay metni zorunlu. Admin MUAF (tek yoneticinin kendini
+    # kilitlemesini onler; admin baska hesaplari /admin'den siler). Basari -> SSO cerezi silinir (oturum biter).
+    r = _auth_current()
+    if not r:
+        return jsonify({"ok": False, "error": "Oturum bulunamadı, lütfen tekrar giriş yapın."}), 401
+    u = r["username"]
+    if bool(r["is_admin"]) or u == GX_ADMIN_KULLANICI:
+        return jsonify({"ok": False, "error": "Yönetici hesabı bu yolla silinemez."}), 403
+    d = request.get_json(silent=True) or {}
+    parola = str(d.get("password") or "")
+    onay = str(d.get("confirm") or "")
+    # Onay metni: Turkce i/I klavye varyantlarina toleransli (hepsi 'I'ya indirgenip buyutulur).
+    def _nrm(s):
+        s = (s or "").strip()
+        for a in ("İ", "ı", "i"):
+            s = s.replace(a, "I")
+        return s.upper()
+    if not _auth_verify(u, parola):
+        return jsonify({"ok": False, "error": "Parola hatalı."}), 403
+    if _nrm(onay) != _nrm("HESABIMI SİL"):
+        return jsonify({"ok": False, "error": "Onaylamak için kutuya HESABIMI SİL yazın."}), 400
+    try:
+        _auth_delete_user(u)
+    except Exception:
+        return jsonify({"ok": False, "error": "Hesap silinemedi, lütfen tekrar deneyin."}), 500
+    return _auth_clear_cookie(jsonify({"ok": True}))
 
 
 @app.route("/api/auth/forgot/question", methods=["POST"])

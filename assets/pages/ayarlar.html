@@ -110,11 +110,38 @@
   .hbtn{ padding:10px 20px; font:600 13.5px 'Outfit',sans-serif; border-radius:10px; cursor:pointer; border:1px solid var(--accent); background:var(--accent); color:#fff; transition:box-shadow .15s ease; }
   .hbtn:hover{ box-shadow:0 0 16px rgba(29,155,240,0.35); }
   .hbtn:disabled{ opacity:.6; cursor:default; box-shadow:none; }
+  /* [TEHLIKELI BOLGE] Hesap silme — kirmizi aksan; her iki temada da okunur. */
+  .hbtn-tehlike{ border-color:var(--danger-color); background:var(--danger-color); color:#fff; }
+  .hbtn-tehlike:hover{ box-shadow:0 0 16px rgba(244,33,46,0.40); }
+  .hbtn-vazgec{ border-color:var(--border); background:var(--bg-btn-secondary); color:var(--text-primary); }
+  .hbtn-vazgec:hover{ box-shadow:none; background:var(--accent-glow); }
+  .hform-tehlike{ border-top-color:rgba(244,33,46,0.45) !important; }
+  .hform-tehlike .hsec-h{ color:var(--danger-color); }
+  /* [HESAP SIL MODAL] panele uygun overlay + kart (portal .gizov kaligina denk, ayarlar degiskenleriyle). */
+  .hsil-ov{ position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,0.60); }
+  .hsil-ov[hidden]{ display:none; }
+  .hsil-box{ width:100%; max-width:440px; background:linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary); border:1px solid var(--border); border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,0.45); overflow:hidden; animation:hsilIn .16s ease; }
+  @keyframes hsilIn{ from{ opacity:0; transform:translateY(8px) scale(.98); } to{ opacity:1; transform:none; } }
+  .hsil-hd{ display:flex; align-items:center; gap:11px; padding:20px 22px 0; }
+  .hsil-hd .hsil-ikon{ width:40px; height:40px; flex:none; border-radius:11px; display:inline-flex; align-items:center; justify-content:center; background:rgba(244,33,46,0.12); color:var(--danger-color); }
+  .hsil-hd .hsil-ikon svg{ width:20px; height:20px; }
+  .hsil-hd h3{ margin:0; font-size:18px; font-weight:800; color:var(--text-primary); }
+  .hsil-aciklama{ padding:12px 22px 0; font-size:13px; color:var(--text-secondary); line-height:1.55; }
+  .hsil-govde{ padding:14px 22px 2px; display:grid; gap:12px; }
+  .hsil-govde label{ display:block; font-size:12.5px; color:var(--text-secondary); margin:0; }
+  .hsil-govde input{ display:block; width:100%; box-sizing:border-box; margin-top:6px; padding:10px 12px; font-size:14px; background:var(--bg-input); border:1px solid var(--border); border-radius:10px; color:var(--text-primary); font-family:'Outfit',sans-serif; }
+  .hsil-govde input:focus{ outline:none; border-color:var(--danger-color); }
+  .hsil-govde .gx-sifre-msg{ margin:2px 0 0; min-height:0; }
+  .hsil-govde .gx-sifre-msg:empty{ display:none; }
+  .hsil-ft2{ display:flex; gap:10px; justify-content:flex-end; padding:16px 22px 20px; }
+  .hsil-ft2 .hbtn{ display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+  .hsil-ft2 .hbtn svg{ width:18px; height:18px; flex:none; }
   .gx-sifre-msg{ font-size:12.5px; min-height:16px; margin:2px 0 10px; line-height:1.4; color:var(--text-secondary); }
   .gx-sifre-msg.err{ color:var(--err); }
   .gx-sifre-msg.ok{ color:var(--ok); }
-  /* [TASINAN] sifre-goster custom checkbox */
-  .gx-sifre-goster{ display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-secondary); margin:2px 0 0; cursor:pointer; user-select:none; }
+  /* [TASINAN] sifre-goster custom checkbox. NOT: '.hsec label{display:block}' (satir 104) flex'i ezdiginden
+     ozgulluk '.hsec label.gx-sifre-goster' ile yukseltildi -> display:flex + gap:8px (kutu-metin arasi bosluk) uygular. */
+  .hsec label.gx-sifre-goster{ display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-secondary); margin:2px 0 0; cursor:pointer; user-select:none; }
   .gx-sifre-goster input{ position:absolute; opacity:0; width:0; height:0; margin:0; }
   .gx-sifre-goster .kutu{ width:17px; height:17px; border-radius:5px; border:1px solid var(--border-color); background:var(--bg-input); flex:none; display:inline-flex; align-items:center; justify-content:center; transition:background .15s ease, border-color .15s ease; }
   .gx-sifre-goster .kutu svg{ width:11px; height:11px; opacity:0; transition:opacity .12s ease; }
@@ -280,6 +307,11 @@
               <div class="gx-sifre-msg" id="gx-sec-msg"></div>
               <div class="hcard-ft"><button type="button" class="hbtn gx-sec-ok" onclick="gxGuvenlikKaydet()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Güvenlik Sorusunu Kaydet</button></div>
             </div>
+            <div class="hform hform-ayri hform-tehlike" id="gx-tehlike" hidden>
+              <h2 class="hsec-h">Tehlikeli Bölge</h2>
+              <div class="hsub2">Hesabını ve hesapla ilişkili <b>tüm kullanıcı verilerini</b> (güvenlik sorusu, Canlı Yayın yayın listen, Kestirme cihazların, oturumların) <b>kalıcı olarak</b> siler. Bu işlem <b>geri alınamaz</b>.</div>
+              <div class="hcard-ft"><button type="button" class="hbtn hbtn-tehlike" onclick="gxHesapSilAc()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>Hesabımı Sil</button></div>
+            </div>
           </div>
         </section>
         <section class="hsec" data-sec="kilavuz" hidden>
@@ -415,6 +447,25 @@
     </div>
   </div>
   <div id="apToastWrap"></div>
+  <!-- [HESAP SIL MODAL] "Hesabımı Sil" tıklanınca açılır; panele uygun overlay+kart. Admin'e hiç açılmaz. -->
+  <div class="hsil-ov" id="gx-sil-modal" hidden role="dialog" aria-modal="true" aria-labelledby="gx-sil-baslik">
+    <div class="hsil-box">
+      <div class="hsil-hd">
+        <span class="hsil-ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></span>
+        <h3 id="gx-sil-baslik">Hesabını Sil</h3>
+      </div>
+      <div class="hsil-aciklama">Bu işlem <b>geri alınamaz</b>. Hesabın ve hesapla ilişkili <b>tüm kullanıcı verilerin</b> (güvenlik sorusu, Canlı Yayın yayın listen, Kestirme cihazların, oturumların) kalıcı olarak silinecek.</div>
+      <div class="hsil-govde">
+        <label>Mevcut parola<input type="password" id="gx-sil-parola" autocomplete="current-password" spellcheck="false"></label>
+        <label>Onaylamak için <b>HESABIMI SİL</b> yazın<input type="text" id="gx-sil-onay" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HESABIMI SİL"></label>
+        <div class="gx-sifre-msg" id="gx-sil-msg"></div>
+      </div>
+      <div class="hsil-ft2">
+        <button type="button" class="hbtn hbtn-vazgec" onclick="gxHesapSilKapat()">Vazgeç</button>
+        <button type="button" class="hbtn hbtn-tehlike" id="gx-sil-btn" onclick="gxHesapSil()" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>Kalıcı Olarak Sil</button>
+      </div>
+    </div>
+  </div>
 <script>
   // [TOAST] orta-ust bildirim (panel/admin ile ayni gorunum)
   function showToast(msg, tip){
@@ -500,6 +551,59 @@
       if(btn) btn.disabled = false;
     });
   }
+  // [HESAP SIL] Tehlikeli bölge: kullanıcı KENDİ hesabını + tüm verisini kalıcı siler. Admin MUAF
+  // (server da reddeder). Onay = mevcut parola + "HESABIMI SİL" (İ/ı/i ve boşluk toleranslı).
+  var _SIL_FRAZ = "HESABIMISIL";
+  function _silNrm(s){ return (s||"").replace(/[İıiI]/g,"I").toUpperCase().replace(/\s+/g,""); }
+  function gxHesapSilDurum(){
+    var p = "", c = "";
+    try{ p = document.getElementById("gx-sil-parola").value || ""; }catch(e){}
+    try{ c = document.getElementById("gx-sil-onay").value || ""; }catch(e){}
+    var ok = (p.length > 0) && (_silNrm(c) === _SIL_FRAZ);
+    try{ document.getElementById("gx-sil-btn").disabled = !ok; }catch(e){}
+  }
+  function gxHesapSilAc(){
+    var m = document.getElementById("gx-sil-modal"); if(m) m.hidden = false;
+    try{ document.getElementById("gx-sil-parola").value = ""; document.getElementById("gx-sil-onay").value = ""; }catch(e){}
+    gxMsg("gx-sil-msg", "", ""); gxHesapSilDurum();
+    setTimeout(function(){ try{ document.getElementById("gx-sil-parola").focus(); }catch(e){} }, 40);
+  }
+  function gxHesapSilKapat(){
+    var m = document.getElementById("gx-sil-modal"); if(m) m.hidden = true;
+    try{ document.getElementById("gx-sil-parola").value = ""; document.getElementById("gx-sil-onay").value = ""; }catch(e){}
+    gxMsg("gx-sil-msg", "", ""); gxHesapSilDurum();
+  }
+  function gxHesapSil(){
+    var p = "", c = "";
+    try{ p = document.getElementById("gx-sil-parola").value || ""; }catch(e){}
+    try{ c = document.getElementById("gx-sil-onay").value || ""; }catch(e){}
+    function hata(t){ gxMsg("gx-sil-msg", t, "err"); }
+    if(!p){ hata("Mevcut parolanızı girin."); return; }
+    if(_silNrm(c) !== _SIL_FRAZ){ hata("Onaylamak için kutuya HESABIMI SİL yazın."); return; }
+    var btn = document.getElementById("gx-sil-btn"); if(btn) btn.disabled = true;
+    gxMsg("gx-sil-msg", "Hesabınız siliniyor...", "");
+    gxPostJSON("/api/auth/delete-account", { password:p, confirm:c }).then(function(r){
+      if(!(r.ok && r.data && r.data.ok)){ throw { r:r, fb:"Hesap silinemedi." }; }
+      gxMsg("gx-sil-msg", "Hesabınız silindi. Çıkış yapılıyor...", "ok");
+      try{ showToast("Hesabınız kalıcı olarak silindi.", "success"); }catch(e){}
+      setTimeout(function(){ location.replace("/login"); }, 900);
+    }).catch(function(err){
+      if(err && err.r){ hata((err.r.data && err.r.data.error) ? err.r.data.error : err.fb); } else { hata("Bağlantı hatası. Lütfen tekrar deneyin."); }
+      if(btn) btn.disabled = false;
+    });
+  }
+  // [ADMIN MUAF] Tehlikeli bölge yalnız admin OLMAYANA açılır; canlı buton etkinleştirme bağlanır.
+  (function(){
+    try{
+      if(!(window.__gxUser && window.__gxUser.isAdmin)){ var t = document.getElementById("gx-tehlike"); if(t) t.hidden = false; }
+      var co = document.getElementById("gx-sil-onay"); if(co) co.addEventListener("input", gxHesapSilDurum);
+      var cp = document.getElementById("gx-sil-parola"); if(cp) cp.addEventListener("input", gxHesapSilDurum);
+      // Overlay'e (kart dışı) tıklama + Esc modalı kapatır.
+      var mov = document.getElementById("gx-sil-modal");
+      if(mov) mov.addEventListener("mousedown", function(e){ if(e.target === mov) gxHesapSilKapat(); });
+      document.addEventListener("keydown", function(e){ if(e.key === "Escape" || e.keyCode === 27){ var mm = document.getElementById("gx-sil-modal"); if(mm && !mm.hidden) gxHesapSilKapat(); } });
+    }catch(e){}
+  })();
   // [KESTIRME] mesaj + anahtar yonetimi + cihaz listesi
   function gxXvidMesaj(t, ok){
     var m = document.getElementById("gx-xvid-msg");
