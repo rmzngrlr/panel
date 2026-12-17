@@ -221,6 +221,18 @@
   .hk-frow-son{ align-items:flex-end; }
   .hk-btn-tur{ flex:0 1 160px; align-self:flex-end; justify-content:center; }
   .hk-btn svg{ width:16px; height:16px; }
+  /* [KESTIRME LINKI] input + 2 buton TEK SATIR; iki buton AYNI boyut (118x38) */
+  .ks-form{ display:flex; flex-direction:column; gap:6px; }
+  .ks-lbl{ font-size:12px; color:var(--text-secondary); font-weight:600; }
+  .ks-row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ks-row .ks-inp{ flex:1 1 240px; min-width:0; margin:0; }
+  .ks-btn{ flex:0 0 auto; width:118px; height:38px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; gap:7px; border-radius:9px; font:600 13.5px 'Outfit',sans-serif; cursor:pointer; border:1px solid var(--border); }
+  .ks-btn svg{ width:16px; height:16px; }
+  .ks-btn-sec{ background:transparent; color:var(--text-primary); }
+  .ks-btn-sec:hover{ background:var(--accent-glow); }
+  .ks-btn-pri{ background:var(--accent); color:#fff; border-color:transparent; }
+  .ks-btn-pri:hover{ box-shadow:0 0 16px rgba(29,155,240,0.35); }
+  .ks-btn:disabled{ opacity:.55; cursor:default; }
   .hk-hint{ font-size:12px; color:var(--text-secondary); margin:0; }
   body.light-theme .hk-ab{ background:rgba(0,0,0,0.04); }
   body.light-theme .hk-inp, body.light-theme .hk-sel{ background:#fff; }
@@ -321,11 +333,12 @@
       </button>
       <div class="hk-body" id="ksBody" hidden>
         <p class="sub" style="margin:4px 2px 12px;">GörüntüX <b>Ayarlar → Kılavuz</b>'daki <b>“iPhone'a Kestirmeyi Ekle”</b> butonu bu linke gider. Kestirmeyi yeniden paylaşınca iCloud linki değişir → yeni linki buraya yapıştır. <b>Boş</b> bırakırsan buton gizlenir (kullanıcılar elle kurar).</p>
-        <div class="hk-form">
-          <div class="hk-fg"><label>iCloud kestirme linki</label><input class="hk-inp" id="ksLink" placeholder="https://www.icloud.com/shortcuts/..."></div>
-          <div class="hk-frow" style="justify-content:flex-end; gap:8px; align-items:center;">
-            <button type="button" class="hk-ab" id="ksVars" title="Varsayılan linke dön" style="width:auto; padding:0 12px;">Varsayılan</button>
-            <button type="button" class="hk-btn compact" id="ksSave"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5l3.5 3.5L15 6"/></svg> Kaydet</button>
+        <div class="ks-form">
+          <label class="ks-lbl">iCloud kestirme linki</label>
+          <div class="ks-row">
+            <input class="hk-inp ks-inp" id="ksLink" placeholder="https://www.icloud.com/shortcuts/...">
+            <button type="button" class="ks-btn ks-btn-sec" id="ksVars" title="Varsayılan linke dön">Varsayılan</button>
+            <button type="button" class="ks-btn ks-btn-pri" id="ksSave"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5l3.5 3.5L15 6"/></svg> Kaydet</button>
           </div>
         </div>
       </div>
