@@ -895,7 +895,7 @@ _DURUM_MAVI = {"bg": "rgba(29,155,240,0.14)", "bd": "rgba(29,155,240,0.42)", "fg
 _CIKIS_JS = ('function _cikisYap(){ fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"})'
              '.then(function(){ location.replace("/login"); }).catch(function(){ location.replace("/login"); }); }')
 _AKSIYON_CIKIS = '<button type="button" class="durum-btn hayalet" onclick="_cikisYap()">Çıkış yap</button>'
-_AKSIYON_PANELE_DON = ('<a class="durum-btn dolgulu" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+_AKSIYON_PANELE_DON = ('<a class="durum-btn dolgulu" href="/?hub=1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
                        'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/>'
                        '<polyline points="12 5 5 12 12 19"/></svg>Panele dön</a>')
 
