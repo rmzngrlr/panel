@@ -225,9 +225,10 @@
   /* [KESTIRME LINKI] Tablo "Kestirme"/"Canlı Yayın" basligi -> TIK -> modal; alti cizgili (tiklanabilir ipucu) */
   .th-kslink{ cursor:pointer; text-decoration:underline; text-decoration-style:dotted; text-decoration-thickness:1px; text-underline-offset:3px; -webkit-user-select:none; user-select:none; transition:color .15s; }
   .th-kslink:hover{ color:var(--accent); }
-  /* [HAZIR KANALLAR MODAL] genis kutu + kaydirilabilir govde (form + tablo sigsin) */
-  #hkov .hk-box{ max-width:680px; }
-  #hkov .hk-body{ padding:14px 18px 16px; max-height:66vh; overflow:auto; scrollbar-width:thin; scrollbar-color:rgba(140,140,150,.5) transparent; overscroll-behavior:contain; }
+  /* [HAZIR KANALLAR MODAL] neredeyse tam ekran: flex-kolon kutu (tam boy), baslik sabit, govde esner+kayar */
+  #hkov .hk-box{ max-width:1200px; height:100%; display:flex; flex-direction:column; }
+  #hkov .axhd{ flex:none; }
+  #hkov .hk-body{ padding:14px 18px 16px; flex:1 1 auto; min-height:0; overflow:auto; scrollbar-width:thin; scrollbar-color:rgba(140,140,150,.5) transparent; overscroll-behavior:contain; }
   #hkov .hk-body::-webkit-scrollbar{ width:10px; height:10px; }
   #hkov .hk-body::-webkit-scrollbar-track{ background:transparent; }
   #hkov .hk-body::-webkit-scrollbar-thumb{ background:rgba(140,140,150,.42); border-radius:10px; border:3px solid transparent; background-clip:padding-box; }
