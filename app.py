@@ -130,6 +130,13 @@ class _MyConn:
     def commit(self):
         self._conn.commit()
 
+    def rollback(self):
+        # [ATOMIK SILME] _auth_delete_user hata-rollback'i icin (SQLite ile ayni arayuz).
+        try:
+            self._conn.rollback()
+        except Exception:
+            pass
+
 
 def _merkezi_sema_garanti(raw):
     # users CY tarafindan olusturulmus; eksik panel/GX kolonlarini idempotent ekle (5a schema.sql ile ayni).
@@ -596,13 +603,28 @@ def _auth_list_users():
 
 
 def _auth_delete_user(username):
-    # Kullaniciya ait TUM satirlar: oturumlar + kestirme cihazlari + users satiri (parola hash, guvenlik
-    # sorusu, xvid_key, CY 'streams' JSON, kvkk alanlari hepsi bu satirda). Hepsi KALICI silinir.
+    # Kullaniciya ait TUM satirlar: users satiri (parola hash, guvenlik sorusu, xvid_key, CY 'streams' JSON,
+    # kvkk alanlari) + oturumlar + kestirme cihazlari. KALICI silinir.
+    # [ATOMIK] Hepsi TEK transaction + TEK commit; users ONCE silinir -> users silinemezse (hata/0-satir)
+    # oturum/cihaz da SILINMEZ (rollback) -> "oturum gitti ama hesap duruyor" yari-durumu OLUSMAZ.
+    # Merkezi MySQL'de sessiz basarisizligi yakalamak icin: commit SONRASI users satiri gercekten gitti mi
+    # dogrulanir; durmussa RAISE -> cagiran (endpoint) loglar + kullaniciya gercek hatayi dondurur.
     with _AUTH_LOCK:
-        _auth_db().execute("DELETE FROM sessions WHERE username=?", (username,))
-        _auth_db().execute("DELETE FROM xvid_devices WHERE username=?", (username,))
-        _auth_db().execute("DELETE FROM users WHERE username=?", (username,))
-        _auth_db().commit()
+        db = _auth_db()
+        try:
+            db.execute("DELETE FROM users WHERE username=?", (username,))
+            db.execute("DELETE FROM sessions WHERE username=?", (username,))
+            db.execute("DELETE FROM xvid_devices WHERE username=?", (username,))
+            db.commit()
+        except Exception:
+            try:
+                db.rollback()
+            except Exception:
+                pass
+            raise
+    # Dogrulama kilit DISINDA (_auth_get_user kendi _AUTH_LOCK'ini alir -> deadlock olmasin).
+    if _auth_get_user(username) is not None:
+        raise RuntimeError("users satiri commit sonrasi hala var (DELETE etkisiz): " + str(username))
 
 
 def _auth_set_locked(username, locked):
@@ -1377,8 +1399,14 @@ def api_auth_delete_account():
         return jsonify({"ok": False, "error": "Onaylamak için kutuya HESABIMI SİL yazın."}), 400
     try:
         _auth_delete_user(u)
-    except Exception:
-        return jsonify({"ok": False, "error": "Hesap silinemedi, lütfen tekrar deneyin."}), 500
+    except Exception as e:
+        # [TANI] Uretim MySQL'inde sessiz basarisizligi gormek icin GERCEK hatayi hem loga hem yanita koy.
+        import traceback
+        try:
+            print("[panel delete-account] HATA (" + str(u) + "): " + repr(e) + "\n" + traceback.format_exc(), flush=True)
+        except Exception:
+            pass
+        return jsonify({"ok": False, "error": "Hesap silinemedi: " + str(e)}), 500
     return _auth_clear_cookie(jsonify({"ok": True}))
 
 
@@ -1751,7 +1779,15 @@ def api_admin_delete():
     _, target = _auth_ad_gecerli(d.get("username"))
     if target == GX_ADMIN_KULLANICI:
         return jsonify({"ok": False, "error": "Admin silinemez."}), 400
-    _auth_delete_user(target)
+    try:
+        _auth_delete_user(target)
+    except Exception as e:
+        import traceback
+        try:
+            print("[panel admin-delete] HATA (" + str(target) + "): " + repr(e) + "\n" + traceback.format_exc(), flush=True)
+        except Exception:
+            pass
+        return jsonify({"ok": False, "error": "Silinemedi: " + str(e)}), 500
     return jsonify({"ok": True})
 
 
