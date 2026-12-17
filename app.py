@@ -904,9 +904,23 @@ LOGIN_PAGE = LOGIN_PAGE.replace("<!--GIZLILIK_ICERIK-->", GIZLILIK_ICERIK)
 PORTAL_PAGE = PORTAL_PAGE.replace("<!--GIZLILIK_ICERIK-->", GIZLILIK_ICERIK)
 AYARLAR_PAGE = AYARLAR_PAGE.replace("<!--GIZLILIK_ICERIK-->", GIZLILIK_ICERIK)
 
+# [TOOLTIP — TEK KAYNAK] Tema-uyumlu ozel tooltip (native 'title' yerine body'ye yuzen balon). pages/_tooltip.html
+# partial'i her servis edilen sayfaya </body> ONCESI enjekte edilir (GIZLILIK deseniyle ayni). GX #ed-tip + CY
+# #cy-tip ile AYNI davranis; kendine-yeten palet (login dark-only -> koyu; digerleri body.light-theme ile acilir).
+TOOLTIP_PARTIAL = _asset_oku("pages/_tooltip.html")
+def _tt_enjekte(h):
+    try:
+        return h.replace("</body>", TOOLTIP_PARTIAL + "</body>", 1)
+    except Exception:
+        return h
+LOGIN_PAGE = _tt_enjekte(LOGIN_PAGE)
+PORTAL_PAGE = _tt_enjekte(PORTAL_PAGE)
+ADMIN_PAGE = _tt_enjekte(ADMIN_PAGE)
+AYARLAR_PAGE = _tt_enjekte(AYARLAR_PAGE)
+
 # [DURUM EKRANI — TEK SABLON] kilitli / onay-bekliyor / erisim-yok hepsi pages/durum.html'den
 # uretilir (ortak iskelet + token). Aksan (kirmizi/mavi), ikon, metin, aksiyon ve canli-poll burada.
-_DURUM_SABLON = _asset_oku("pages/durum.html")
+_DURUM_SABLON = _tt_enjekte(_asset_oku("pages/durum.html"))
 _DURUM_IKON = {
     "kilit": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
     "saat": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',

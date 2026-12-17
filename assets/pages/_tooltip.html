@@ -1,0 +1,67 @@
+<!-- [TOOLTIP — TEK KAYNAK] Tema-uyumlu özel tooltip. app.py her sayfaya </body> ÖNCESİ enjekte eder
+     (GIZLILIK deseniyle aynı). Native 'title' yerine body'ye tek yüzen balon; GX #ed-tip + CY #cy-tip ile
+     AYNI davranış. Kendine-yeten palet (sayfa token adlarına bağlı değil) -> login/admin dahil tutarlı.
+     Açık tema: body.light-theme (portal/admin/ayarlar/durum). login dark-only -> koyu balon kalır. -->
+<style>
+  #px-tip{ position:fixed; z-index:99999; background:#1f2a37; color:#f2f6f9; border:1px solid rgba(136,153,166,0.28);
+    font:600 12px/1.38 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding:7px 11px; border-radius:9px; max-width:270px; box-shadow:0 8px 22px rgba(10,16,24,0.34);
+    pointer-events:none; letter-spacing:.1px; white-space:normal; animation:pxTipIn .12s ease; }
+  #px-tip::after{ content:''; position:absolute; left:var(--ok,50%); transform:translateX(-50%); border:6px solid transparent; }
+  #px-tip[data-pos="alt"]::after{ bottom:100%; border-bottom-color:#1f2a37; }
+  #px-tip[data-pos="ust"]::after{ top:100%; border-top-color:#1f2a37; }
+  @keyframes pxTipIn{ from{ opacity:0; transform:translateY(-2px); } to{ opacity:1; transform:translateY(0); } }
+  /* [AÇIK TEMA] portal/admin/ayarlar/durum body.light-theme ile */
+  body.light-theme #px-tip{ background:#ffffff; color:#0f1419; border-color:rgba(0,0,0,0.12); box-shadow:0 8px 22px rgba(0,0,0,0.18); }
+  body.light-theme #px-tip[data-pos="alt"]::after{ border-bottom-color:#ffffff; }
+  body.light-theme #px-tip[data-pos="ust"]::after{ border-top-color:#ffffff; }
+</style>
+<script>
+(function(){
+  try{ if(window.__pxTipKur) return; window.__pxTipKur=true; }catch(e){ return; }
+  try{ if(window.matchMedia && window.matchMedia('(hover: none)').matches) return; }catch(e){}   /* [DOKUNMA] mobilde motor kurulmaz */
+  var tipEl=null, tmr=null, cur=null;
+  function hedef(t){ return (t && t.closest) ? t.closest('[title],[data-tip]') : null; }
+  /* [NATIVE-ÖNCELİK] native title VARSA otoriter (data-tip'e taşı, title kaldır) -> dinamik güncellenen title bayat
+     data-tip / çift-tooltip yapmaz. [A11Y] aria yoksa yaz; engine-sahipli aria (el.__tipA) dinamikle tazelenir. */
+  function metin(el){ var nt=el.getAttribute('title');
+    if(nt!=null){ el.setAttribute('data-tip', nt);
+      if(nt){ var a=el.getAttribute('aria-label'); if(!a || el.__tipA){ try{ el.setAttribute('aria-label', nt); el.__tipA=true; }catch(_){} } }
+      el.removeAttribute('title'); return nt; }
+    return el.getAttribute('data-tip')||''; }
+  function kur(){ var d=document.createElement('div'); d.id='px-tip'; d.style.display='none'; (document.body||document.documentElement).appendChild(d); return d; }
+  function gizle(){ if(tipEl) tipEl.style.display='none'; }
+  function goster(el, text){
+    if(!tipEl) tipEl=kur();
+    tipEl.textContent=text; tipEl.style.display='block'; tipEl.style.visibility='hidden';
+    tipEl.style.left='0px'; tipEl.style.top='0px'; tipEl.style.removeProperty('--ok');
+    var r=el.getBoundingClientRect(), tw=tipEl.offsetWidth, th=tipEl.offsetHeight, cx=r.left + r.width/2;
+    var left=cx - tw/2; if(left<6) left=6; if(left+tw>window.innerWidth-6) left=window.innerWidth-tw-6;
+    var top=r.bottom + 9, pos='alt';
+    if(top+th>window.innerHeight-6){ top=r.top - th - 9; pos='ust'; }   /* yer yoksa üstüne */
+    var ok=cx-left; if(ok<12) ok=12; if(ok>tw-12) ok=tw-12;             /* ok öğenin ortasına */
+    tipEl.style.left=Math.round(left)+'px'; tipEl.style.top=Math.round(top)+'px';
+    tipEl.setAttribute('data-pos', pos); tipEl.style.setProperty('--ok', Math.round(ok)+'px');
+    tipEl.style.visibility='visible';
+  }
+  function baslat(){
+    tipEl=kur();
+    document.addEventListener('mouseover', function(e){
+      var el=hedef(e.target); if(!el) return;
+      if(el===cur) return; cur=el;
+      var t=metin(el); clearTimeout(tmr); gizle();
+      if(!t) return;
+      tmr=setTimeout(function(){ if(cur===el) goster(el, t); }, 350);
+    });
+    document.addEventListener('mouseout', function(e){
+      var el=hedef(e.target); if(!el) return;
+      if(e.relatedTarget && el.contains(e.relatedTarget)) return;   /* çocuğa geçiş -> gizleme */
+      if(el===cur) cur=null;
+      clearTimeout(tmr); gizle();
+    });
+    document.addEventListener('mousedown', function(){ clearTimeout(tmr); gizle(); cur=null; }, true);
+    window.addEventListener('scroll', function(){ clearTimeout(tmr); gizle(); }, true);
+  }
+  if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', baslat); } else { baslat(); }
+})();
+</script>
