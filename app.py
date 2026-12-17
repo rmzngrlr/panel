@@ -326,8 +326,9 @@ def _kvkk_kapsam_coz(row):
 
 
 def _kvkk_tam(row):
-    # [KVKK] Onay GUNCEL mi: metin surumu eslesir VE atanmis uygulamalarin TUMU onay kapsaminda.
-    # Admin MUAF. Panel'de kullanilir (surum + uygulama). GX/CY yalniz uygulama-uyeligini denetler.
+    # [KVKK] Onay GUNCEL mi: SADECE metin surumune bakar (atanmis uygulama kumesine DEGIL).
+    # Admin MUAF. Onay bir kez verilmis (kvkk_onay>0) + metin surumu guncel (GIZ_SURUM) -> onayli.
+    # Yeni uygulama atanmasi re-onay TETIKLEMEZ; yalniz metin surumu degisince herkes yeniden onaylar.
     try:
         if bool(row["is_admin"]):
             return True
@@ -335,10 +336,8 @@ def _kvkk_tam(row):
         pass
     if not bool(_row_val(row, "kvkk_onay", 0)):
         return False
-    surum, onayli = _kvkk_kapsam_coz(row)
-    if surum != GIZ_SURUM:
-        return False
-    return set(_kvkk_apps(row)).issubset(onayli)
+    surum, _onayli = _kvkk_kapsam_coz(row)
+    return surum == GIZ_SURUM
 
 
 def _auth_ad_gecerli(u):
@@ -852,7 +851,8 @@ AYARLAR_PAGE = _asset_oku("pages/ayarlar.html")
 # sayfalara (ayarlar #gizlilik + portal onay modali + login kayit modali) modul yuklenirken gomulur.
 GIZLILIK_ICERIK = _asset_oku("pages/_gizlilik_icerik.html")
 # [KVKK SURUM] Metin surumu partial'daki data-giz-surum'den (TEK KAYNAK). Metin degisince bump edilir ->
-# herkes yeniden onaylar. kvkk_kapsam = "<GIZ_SURUM>|<apps>" olarak saklanir; surum/uygulama degisince re-onay.
+# herkes yeniden onaylar. kvkk_kapsam = "<GIZ_SURUM>|<apps>" saklanir; re-onay YALNIZ metin surumu degisince
+# (apps kismi artik sadece denetim/kayit; yeni uygulama atamasi re-onay tetiklemez).
 _giz_m = re.search(r'data-giz-surum="([^"]+)"', GIZLILIK_ICERIK)
 GIZ_SURUM = _giz_m.group(1) if _giz_m else "0"
 LOGIN_PAGE = LOGIN_PAGE.replace("<!--GIZLILIK_ICERIK-->", GIZLILIK_ICERIK)
