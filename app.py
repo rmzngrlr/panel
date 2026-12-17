@@ -505,9 +505,10 @@ def _auth_set_xvid_enabled(username, enabled):
 _XVID_CIHAZ_LIMIT = 1   # [KESTIRME CIHAZ] VARSAYILAN cihaz limiti (per-user users.xvid_dev_limit yoksa fallback). Admin per-user degistirir.
 
 # [KESTIRME ICLOUD LINKI] iOS kullanicisi bu linke dokunup kestirmeyi ekler; sonra kestirmedeki 2 "Metin" kutusunu
-# doldurur (1: kisisel anahtar, 2: cihaz adi tek-kelime). Deger app_config('xvid_shortcut_url')'da tutulur -> admin
-# degistirebilir; satir yoksa su VARSAYILAN kullanilir. Kestirme yeniden-paylasilinca link degisir -> admin yeni linki yapistirir.
-XVID_SHORTCUT_URL_DEFAULT = "https://www.icloud.com/shortcuts/5599e0df028f43009cd70dfdd370bac9"
+# doldurur (1: kisisel anahtar, 2: cihaz adi tek-kelime). Link TEK KAYNAK = app_config('xvid_shortcut_url'); admin
+# /admin'den girer. Satir yoksa su VARSAYILAN kullanilir; VARSAYILAN BOS -> link girilene kadar 'Ekle' butonu gizli
+# (bozuk/bayat link gomulu kalmasin). Kestirme yeniden-paylasilinca link degisir -> admin yeni linki yapistirir.
+XVID_SHORTCUT_URL_DEFAULT = ""
 
 
 def _xvid_limit_from_row(row):

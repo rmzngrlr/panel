@@ -228,8 +228,6 @@
   .ks-row .ks-inp{ flex:1 1 240px; min-width:0; margin:0; }
   .ks-btn{ flex:0 0 auto; width:118px; height:38px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; gap:7px; border-radius:9px; font:600 13.5px 'Outfit',sans-serif; cursor:pointer; border:1px solid var(--border); }
   .ks-btn svg{ width:16px; height:16px; }
-  .ks-btn-sec{ background:transparent; color:var(--text-primary); }
-  .ks-btn-sec:hover{ background:var(--accent-glow); }
   .ks-btn-pri{ background:var(--accent); color:#fff; border-color:transparent; }
   .ks-btn-pri:hover{ box-shadow:0 0 16px rgba(29,155,240,0.35); }
   .ks-btn:disabled{ opacity:.55; cursor:default; }
@@ -332,12 +330,11 @@
         <svg class="hk-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8l4.5 4.5 4.5-4.5"/></svg>
       </button>
       <div class="hk-body" id="ksBody" hidden>
-        <p class="sub" style="margin:4px 2px 12px;">GörüntüX <b>Ayarlar → Kılavuz</b>'daki <b>“iPhone'a Kestirmeyi Ekle”</b> butonu bu linke gider. Kestirmeyi yeniden paylaşınca iCloud linki değişir → yeni linki buraya yapıştır. <b>Boş</b> bırakırsan buton gizlenir (kullanıcılar elle kurar).</p>
+        <p class="sub" style="margin:4px 2px 12px;">GörüntüX <b>Ayarlar → Kılavuz</b>'daki <b>“iPhone'a Kestirmeyi Ekle”</b> butonu bu linke gider. Kestirmeyi yeniden paylaşınca iCloud linki değişir → yeni linki buraya yapıştır. <b>Boş</b> bırakırsan buton gizlenir.</p>
         <div class="ks-form">
           <label class="ks-lbl">iCloud kestirme linki</label>
           <div class="ks-row">
             <input class="hk-inp ks-inp" id="ksLink" placeholder="https://www.icloud.com/shortcuts/...">
-            <button type="button" class="ks-btn ks-btn-sec" id="ksVars" title="Varsayılan linke dön">Varsayılan</button>
             <button type="button" class="ks-btn ks-btn-pri" id="ksSave"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5l3.5 3.5L15 6"/></svg> Kaydet</button>
           </div>
         </div>
@@ -782,14 +779,14 @@
     hkBody.hidden = acik;
     if(!acik && !hkYuklendi){ hkYuklendi = true; hkYukle(); }
   }); }
-  // [KESTIRME ICLOUD LINKI] global ayar: aç -> yükle; Kaydet/Varsayılan -> /api/admin/xvid-shortcut
+  // [KESTIRME ICLOUD LINKI] global ayar: aç -> yükle; Kaydet -> /api/admin/xvid-shortcut
   var ksHead = document.getElementById("ksHead"), ksBody = document.getElementById("ksBody");
-  var ksLink = document.getElementById("ksLink"), ksSave = document.getElementById("ksSave"), ksVars = document.getElementById("ksVars");
-  var ksYuklendi = false, ksDefault = "";
+  var ksLink = document.getElementById("ksLink"), ksSave = document.getElementById("ksSave");
+  var ksYuklendi = false;
   function ksYukle(){
     fetch("/api/admin/xvid-shortcut",{credentials:"same-origin"})
       .then(function(r){ return r.json(); })
-      .then(function(d){ if(d && d.ok){ ksDefault = d.default||""; if(ksLink){ ksLink.value = d.url||""; } } })
+      .then(function(d){ if(d && d.ok){ if(ksLink){ ksLink.value = d.url||""; } } })
       .catch(function(){});
   }
   function ksKaydet(url){
@@ -807,7 +804,6 @@
     if(!acik && !ksYuklendi){ ksYuklendi = true; ksYukle(); }
   }); }
   if(ksSave){ ksSave.addEventListener("click", function(){ ksKaydet((ksLink.value||"").trim()); }); }
-  if(ksVars){ ksVars.addEventListener("click", function(){ if(ksLink){ ksLink.value = ksDefault; } ksKaydet(ksDefault); }); }
   var hkTur = document.getElementById("hkTur"), hkLinkLbl = document.getElementById("hkLinkLbl"), hkHlsHint = document.getElementById("hkHlsHint"), hkLink = document.getElementById("hkLink");
   if(hkTur){ hkTur.addEventListener("change", function(){
     var yt = hkTur.value === "youtube";

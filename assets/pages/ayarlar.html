@@ -160,10 +160,9 @@
   .gx-xvid-ekle-btn:active{ transform:translateY(1px); }
   .gx-xvid-ekle-btn svg{ width:18px; height:18px; }
   .gx-xvid-ekle-ipucu{ font-size:11.5px; color:var(--text-secondary); line-height:1.5; }
-  .gx-xvid-elle{ margin:6px 0; }
-  .gx-xvid-elle > summary{ cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text-secondary); padding:7px 0; list-style:revert; user-select:none; }
-  .gx-xvid-elle > summary:hover{ color:var(--text-primary); }
-  .gx-xvid-elle[open] > summary{ color:var(--text-primary); margin-bottom:4px; }
+  .gx-xvid-kutular{ margin:7px 0 7px 2px; display:flex; flex-direction:column; gap:7px; }
+  .gx-xvid-kutular > div{ padding:9px 12px; border-radius:9px; background:rgba(0,186,124,.08); border:1px solid rgba(0,186,124,.28); line-height:1.5; }
+  .gx-xvid-uyari-note{ margin-top:9px; padding:9px 12px; border-radius:9px; background:rgba(240,180,0,.1); border:1px solid rgba(240,180,0,.4); line-height:1.5; }
   /* [ANAHTAR SATIRI] Masaüstü: anahtar alanı esner + Oluştur/Kopyala/Sil yan yana tek sıra. Mobil (<=560px):
      anahtar tam satır, 3 buton altta TEK SIRADA yan yana (eşit üçte-bir; etiket gerekirse buton içinde 2 satıra sarar). */
   .gx-xvid-grid{ display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
@@ -392,10 +391,15 @@
                     <div class="gx-xvid-ekle" id="gx-xvid-ekle" hidden>
                       <div class="gx-xvid-ekle-bas">Kestirmeyi ekle</div>
                       <div class="gx-xvid-aciklama">
-                        <b>1.</b> Yukarıdaki kutudan anahtarını <b>Oluştur</b> + <b>Kopyala</b> yap.<br>
-                        <b>2.</b> Aşağıdaki butona dokun → <b>“Kestirme Ekle”</b>.<br>
-                        <b>3.</b> Eklenince kestirmeyi aç; en üstteki <b>2 “Metin” kutusunu doldur</b>: birincisine <b>anahtarını yapıştır</b>, ikincisine <b>cihaz adını</b> yaz (tek kelime, ör. <code>iPhone</code> — boşluk kullanma).<br>
-                        <b>4.</b> Kullanmak için: X'te videolu gönderi → <b>Paylaş</b> → <b>“GörüntüX - Video İndir”</b> → videolar Fotoğraflar'a iner.
+                        <b>1.</b> Yukarıdaki <b>“Kişisel anahtarın”</b> kutusundan <b>Oluştur</b> + <b>Kopyala</b> yap.<br>
+                        <b>2.</b> Aşağıdaki <b>“iPhone'a Kestirmeyi Ekle”</b> butonuna dokun → açılan ekranda <b>“Kestirme Ekle”</b>ye bas.<br>
+                        <b>3.</b> Kestirme eklendi. Şimdi onu aç — <b>en üstte 2 tane “Metin” kutusu</b> göreceksin. İkisini de doldur:
+                        <div class="gx-xvid-kutular">
+                          <div><b>1. “Metin” → anahtarın:</b> Kutudaki açıklama yazısını <b>tamamen sil</b> (üstüne basılı tutup <b>Tümünü Seç → Sil</b>), 1. adımda kopyaladığın anahtarı <b>yapıştır</b>. Kutuda <b>yalnızca anahtar</b> kalsın, başka hiçbir şey olmasın.</div>
+                          <div><b>2. “Metin” → cihaz adın:</b> Oradaki açıklamayı da sil, yerine <b>tek kelimelik</b> bir cihaz adı yaz (ör. <code>iPhone</code>). <b>Boşluk kullanma</b>; her cihazında farklı kelime yaz (en fazla 3 cihaz).</div>
+                        </div>
+                        <b>4.</b> Bitti! Kullanmak için: X'te videolu gönderi → <b>Paylaş</b> → <b>“GörüntüX - Video İndir”</b> → gönderideki videoların <b>hepsi Fotoğraflar'a</b> iner.
+                        <div class="gx-xvid-uyari-note">⚠ Kestirmenin <b>alt kısmındaki web adresine (URL)</b> dokunma. O adres, senin doldurduğun <b>bu 2 kutuyu kendiliğinden kullanır</b>. Senin tek işin <b>yukarıdaki 2 “Metin” kutusunu</b> doldurmak.</div>
                       </div>
                       <a class="gx-xvid-ekle-btn" id="gx-xvid-ekle-btn" href="#" target="_blank" rel="noopener">
                         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10"/><path d="M6 9.5l4 4 4-4"/><path d="M4 16.5h12"/></svg>
@@ -404,30 +408,10 @@
                       <div class="gx-xvid-ekle-ipucu">Her cihazda <b>farklı tek kelime</b> kullan (telefonda <code>iPhone</code>, tablette <code>iPad</code>) → 3-cihaz sınırı buna göre sayılır. Anahtarını kimseyle paylaşma.</div>
                     </div>
 
-                    <details class="gx-xvid-elle">
-                      <summary>Elle kurmak istersen (gelişmiş)</summary>
-                    <div style="margin: 8px 0 3px; font-weight: 700; color: var(--text-primary);">Kurulum (yalnızca ilk kez)</div>
-                    <ol style="padding-left: 20px; margin: 0 0 6px;">
-                        <li><b>Kestirmeler</b> (Shortcuts) uygulamasını aç → sağ üstten <b>+</b> ile <b>yeni kestirme</b> oluştur.</li>
-                        <li>Bir <b>“Metin”</b> eylemi ekle; içine şu <b>iki</b> parçayı <b>sırayla</b> diz (anahtarı kendininkiyle değiştir):
-                            <br>1) sabit metin: <code>https://goruntux.rgmedya.tr/api/x-video?key=ANAHTAR&amp;dev=iPhone&amp;url=</code>
-                            <br>2) değişken: <b>Kestirme Girdisi</b> (<i>Shortcut Input</i> / paylaşılan bağlantı)
-                            <br><i><code>ANAHTAR</code> = sana özel kişisel anahtar: <b>yukarıdaki “Kişisel anahtarın”</b> kutusundan <b>Oluştur</b> + <b>Kopyala</b>. Anahtar hesabına bağlıdır, paylaşma.</i>
-                            <br><b>⚠ Çok önemli:</b> <code>&amp;dev=</code>'den sonra <b>boşluksuz tek bir kelime</b> yaz (ör. <code>iPhone</code>). <b>“Aygıt Adı” gibi boşluklu adlar URL'yi kırar; video inmez.</b> Her cihazda farklı tek kelime kullan (telefonda <code>iPhone</code>, tablette <code>iPad</code>) → 3-cihaz sınırı buna göre sayılır. <code>&amp;url=</code> en <b>sonda</b> kalmalı; <code>ANAHTAR</code> ile <code>&amp;dev=</code> arasına da boşluk koyma.</li>
-                        <li><b>“URL İçeriğini Al”</b> (<i>Get Contents of URL</i>) eylemini ekle → girdisi olarak bir önceki <b>Metin</b>'i seç. (Sunucu videoların listesini <b>JSON</b> olarak döndürür.)</li>
-                        <li><b>“Sözlük Değeri Al”</b> (<i>Get Dictionary Value</i>) eylemini ekle → <b>Sözlük:</b> bir önceki <b>URL İçeriği</b>; <b>Anahtar:</b> kutusuna <code>urls</code> yaz. Bu, tweetteki <b>tüm videoların listesini</b> verir.</li>
-                        <li><b>“Her Biri İçin Yinele”</b> (<i>Repeat with Each</i>) eylemini ekle → girdisi: bir önceki <b>Sözlük Değeri</b> (<code>urls</code> listesi). Döngünün <b>içine</b> şu iki eylemi koy:
-                            <br>a) <b>“URL İçeriğini Al”</b> → girdisi: <b>Yineleme Öğesi</b> (<i>Repeat Item</i> — tek bir mp4 bağlantısı).
-                            <br>b) <b>“Fotoğraf Albümüne Kaydet”</b> (veya <b>“Dosyalara Kaydet”</b>) → girdisi: (a)'nın çıktısı. <i>Böylece tweetteki her video tek tek indirilip kaydedilir.</i></li>
-                        <li>Üstteki <b>(i)</b> simgesine dokun → <b>“Paylaşım Sayfasında Göster”</b>i <b>aç</b> (tür olarak <b>URL</b> seçili kalsın). Kestirmeye ad ver (ör. <b>“X Video İndir”</b>) ve kaydet. <i>(Bunu açınca iOS, en üste <b>“Paylaşma Sayfası girişini al”</b> eylemini <b>kendiliğinden</b> ekler — normaldir, dokunma; 2. adımdaki <b>“Kestirme Girdisi”</b> işte o paylaşılan bağlantıyı taşır.)</i></li>
-                    </ol>
-                    </details>
-                    <div style="margin: 8px 0 3px; font-weight: 700; color: var(--text-primary);">Kullanım</div>
+                    <div style="margin: 12px 0 3px; font-weight: 700; color: var(--text-primary);">Kullanım</div>
                     <ul style="padding-left: 20px; margin: 0 0 6px;">
-                        <li>X uygulamasında videolu gönderi → <b>Paylaş</b> → listeden <b>“X Video İndir”</b> kestirmesini seç → gönderideki <b>videoların hepsi Fotoğraflar'a</b> iner (tek videoluysa biri, çok videoluysa tümü).</li>
-                        <li><b>Alternatif (Safari — tek video):</b> döngü kuramadan, tweet bağlantısını kopyalayıp şu adresi açarsan <b>tek</b> video doğrudan açılır/iner (<code>safari</code> bir cihaz adı sayılır):<br>
-                            <code>https://goruntux.rgmedya.tr/api/x-video?redirect=1&amp;key=ANAHTAR&amp;dev=safari&amp;url=<i>&lt;tweet-bağlantısı&gt;</i></code><br>
-                            Gönderide <b>birden çok video</b> varsa adresin sonuna <code>&amp;n=1</code> (2. video), <code>&amp;n=2</code> … ekleyerek <b>tek tek</b> seçersin (0 tabanlı). Hepsini birden indirmek için yukarıdaki <b>kestirme</b> yöntemini kullan.</li>
+                        <li>X uygulamasında videolu bir gönderi aç → <b>Paylaş</b> → listeden <b>“GörüntüX - Video İndir”</b> kestirmesine dokun → gönderideki <b>videoların hepsi Fotoğraflar'a</b> iner (tek videoluysa biri, çok videoluysa tümü).</li>
+                        <li><b>Video inmiyor mu?</b> Büyük ihtimalle kutular eksik. Kestirmeyi açıp <b>1. “Metin”</b> kutusunda <b>gerçek anahtarının</b>, <b>2. “Metin”</b> kutusunda <b>tek kelimelik cihaz adının</b> (boşluksuz) yazılı olduğundan emin ol. Kutularda hâlâ açıklama yazısı duruyorsa video inmez.</li>
                         <li><b>403</b> görürsen: anahtar yanlış/eksik olabilir, <b>Kestirme erişimin kapalı</b> olabilir ya da <b>3-cihaz sınırını</b> aşmış olabilirsin. <b>Yukarıdaki anahtar kutusundan</b> güncel anahtarını al; erişim/cihaz sınırı için <b>yöneticiden</b> açmasını veya cihazlarını sıfırlamasını iste.</li>
                     </ul>
                     </div><!-- /kv-blok xvid -->
