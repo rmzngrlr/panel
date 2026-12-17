@@ -73,8 +73,10 @@
   .gx-prof-ad{ font:600 13px 'Outfit',sans-serif; color:var(--text-primary); }
   .gx-prof-av{ width:30px; height:30px; border-radius:50%; background:var(--accent); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex:none; text-transform:uppercase; }
   .sub{ color:var(--text-secondary); margin:0 0 18px; font-size:13px; max-width:820px; }
-  /* [BÖLÜM BAŞLIĞI] Kullanıcılar başlığı — Hazır Kanallar (.hk-title) estetiğiyle eş. */
+  /* [BÖLÜM BAŞLIĞI] "Kullanıcılar" başlığı (.sec-head > .hk-title: ikon + metin). */
   .sec-head{ display:flex; align-items:center; margin:0 0 12px; padding-left:19px; font:600 16px 'Outfit',sans-serif; color:var(--text-primary); }
+  .hk-title{ display:inline-flex; align-items:center; gap:10px; }
+  .hk-title svg{ width:19px; height:19px; color:var(--accent); flex:none; }
   /* [SIRALAMA] Elle sira: baslik yani "Sırala" dugmesi + metin-kutulu modal (surukleme YOK). */
   .sira-btn{ margin-left:auto; display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 14px; border:1px solid var(--border); border-radius:10px; background:rgba(255,255,255,0.04); color:var(--text-primary); font:600 13px 'Outfit',sans-serif; cursor:pointer; transition:background .15s; }
   .sira-btn:hover{ background:rgba(255,255,255,0.09); }
@@ -220,7 +222,11 @@
   .th-kslink:hover{ color:var(--accent); }
   /* [HAZIR KANALLAR MODAL] genis kutu + kaydirilabilir govde (form + tablo sigsin) */
   #hkov .hk-box{ max-width:680px; }
-  #hkov .hk-body{ padding:14px 18px 6px; max-height:66vh; overflow:auto; }
+  #hkov .hk-body{ padding:14px 18px 6px; max-height:66vh; overflow:auto; scrollbar-width:thin; scrollbar-color:rgba(140,140,150,.5) transparent; overscroll-behavior:contain; }
+  #hkov .hk-body::-webkit-scrollbar{ width:10px; height:10px; }
+  #hkov .hk-body::-webkit-scrollbar-track{ background:transparent; }
+  #hkov .hk-body::-webkit-scrollbar-thumb{ background:rgba(140,140,150,.42); border-radius:10px; border:3px solid transparent; background-clip:padding-box; }
+  #hkov .hk-body::-webkit-scrollbar-thumb:hover{ background:rgba(140,140,150,.68); background-clip:padding-box; }
   .hk-hint{ font-size:12px; color:var(--text-secondary); margin:0; }
   body.light-theme .hk-ab{ background:rgba(0,0,0,0.04); }
   body.light-theme .hk-inp, body.light-theme .hk-sel{ background:#fff; }
