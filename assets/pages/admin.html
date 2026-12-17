@@ -155,6 +155,11 @@
   .axhd .axico svg{ width:22px; height:22px; }
   .axhd.danger .axico{ color:var(--err); }
   .axhd h3{ margin:0; font-size:17px; font-weight:700; color:var(--text-primary); }
+  /* [MODAL × ] Sag-ust kapatma butonu (Hazir Kanallar modali vb.) */
+  .axhd .axclose{ margin-left:auto; flex:none; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; border:0; border-radius:8px; background:transparent; color:var(--text-secondary); cursor:pointer; transition:background .15s, color .15s; -webkit-tap-highlight-color:transparent; }
+  .axhd .axclose svg{ width:17px; height:17px; }
+  .axhd .axclose:hover{ background:rgba(255,255,255,0.08); color:var(--text-primary); }
+  body.light-theme .axhd .axclose:hover{ background:rgba(0,0,0,0.06); }
   .axmsg{ padding:11px 20px 4px; color:var(--text-primary); font-size:14px; line-height:1.55; white-space:pre-wrap; }
   .axft{ display:flex; gap:10px; justify-content:flex-end; padding:16px 20px 18px; }
   .axft button{ height:38px; padding:0 18px; border-radius:10px; font:600 13.5px 'Outfit',sans-serif; cursor:pointer; border:1px solid var(--border); transition:background .15s, box-shadow .15s; }
@@ -222,7 +227,7 @@
   .th-kslink:hover{ color:var(--accent); }
   /* [HAZIR KANALLAR MODAL] genis kutu + kaydirilabilir govde (form + tablo sigsin) */
   #hkov .hk-box{ max-width:680px; }
-  #hkov .hk-body{ padding:14px 18px 6px; max-height:66vh; overflow:auto; scrollbar-width:thin; scrollbar-color:rgba(140,140,150,.5) transparent; overscroll-behavior:contain; }
+  #hkov .hk-body{ padding:14px 18px 16px; max-height:66vh; overflow:auto; scrollbar-width:thin; scrollbar-color:rgba(140,140,150,.5) transparent; overscroll-behavior:contain; }
   #hkov .hk-body::-webkit-scrollbar{ width:10px; height:10px; }
   #hkov .hk-body::-webkit-scrollbar-track{ background:transparent; }
   #hkov .hk-body::-webkit-scrollbar-thumb{ background:rgba(140,140,150,.42); border-radius:10px; border:3px solid transparent; background-clip:padding-box; }
@@ -294,7 +299,7 @@
     <!-- [HAZIR KANALLAR] Canli Yayin preset kanallari (panel -> CY API proxy). Tablo "Canlı Yayın" basligina TIK -> modal. -->
     <div id="hkov" class="axov" role="dialog" aria-modal="true">
       <div class="axbox hk-box">
-      <div class="axhd"><span class="axico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M7.5 18h5"/><path d="M8.5 8.3l3.6 1.9-3.6 1.9z"/></svg></span><h3>Hazır Kanallar</h3></div>
+      <div class="axhd"><span class="axico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M7.5 18h5"/><path d="M8.5 8.3l3.6 1.9-3.6 1.9z"/></svg></span><h3>Hazır Kanallar</h3><button type="button" class="axclose" id="hkNo" aria-label="Kapat" title="Kapat"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></button></div>
       <div class="hk-body">
         <p class="sub" style="margin:4px 2px 12px;">Canlı Yayın'ın "Yayın Ekle" ekranındaki tek-tık hazır kanallar. Link veya ad değişince o kanalı eklemiş kullanıcıların listesi otomatik güncellenir.</p>
         <form class="hk-form" id="hkAdd">
@@ -316,7 +321,6 @@
           </table>
         </div>
       </div>
-      <div class="axft"><button type="button" class="axno" id="hkNo">Kapat</button></div>
       </div>
     </div>
   </div>
