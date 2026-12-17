@@ -192,6 +192,11 @@ def _merkezi_sema_garanti(raw):
         cur.execute("""CREATE TABLE IF NOT EXISTS sessions (
             token VARCHAR(255) PRIMARY KEY, username VARCHAR(255),
             created DOUBLE, last_seen DOUBLE, ua TEXT)""")
+        # [SILME KAYIT DEFTERI] Silinen hesaplarin KALICI izi (hesap verilebilirlik). KVKK-uyumlu: KISISEL VERI
+        # TUTMAZ -> yalniz kullanici adi + silinme epoch'u + kim sildi (deleted_by==username -> kendi; aksi -> admin adi).
+        cur.execute("""CREATE TABLE IF NOT EXISTS deleted_users (
+            id INT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(255) NOT NULL,
+            deleted_at BIGINT NOT NULL, deleted_by VARCHAR(255) NULL)""")
     raw.commit()
 
 
@@ -277,6 +282,10 @@ def _auth_db_init():
         db.execute("""CREATE TABLE IF NOT EXISTS xvid_devices(
             username TEXT, dev TEXT, first_seen REAL, last_seen REAL, cnt INTEGER DEFAULT 0,
             PRIMARY KEY(username, dev))""")
+        # [SILME KAYIT DEFTERI] Merkezi _merkezi_sema_garanti ile ayni (KVKK-uyumlu: kisisel veri YOK).
+        db.execute("""CREATE TABLE IF NOT EXISTS deleted_users(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL,
+            deleted_at INTEGER NOT NULL, deleted_by TEXT)""")
         db.commit()
 
 
@@ -602,19 +611,33 @@ def _auth_list_users():
     return out
 
 
-def _auth_delete_user(username):
+def _auth_delete_user(username, deleted_by=None):
     # Kullaniciya ait TUM satirlar: users satiri (parola hash, guvenlik sorusu, xvid_key, CY 'streams' JSON,
     # kvkk alanlari) + oturumlar + kestirme cihazlari. KALICI silinir.
     # [ATOMIK] Hepsi TEK transaction + TEK commit; users ONCE silinir -> users silinemezse (hata/0-satir)
     # oturum/cihaz da SILINMEZ (rollback) -> "oturum gitti ama hesap duruyor" yari-durumu OLUSMAZ.
     # Merkezi MySQL'de sessiz basarisizligi yakalamak icin: commit SONRASI users satiri gercekten gitti mi
     # dogrulanir; durmussa RAISE -> cagiran (endpoint) loglar + kullaniciya gercek hatayi dondurur.
+    # [SILME KAYIT DEFTERI] Ayni transaction'da deleted_users'a iz yazilir (KVKK-uyumlu: KISISEL VERI YOK ->
+    # yalniz kullanici adi + silinme epoch'u + deleted_by actor; self-delete'te deleted_by==username).
+    now = int(time.time())
+    actor = deleted_by or username
     with _AUTH_LOCK:
         db = _auth_db()
         try:
             db.execute("DELETE FROM users WHERE username=?", (username,))
             db.execute("DELETE FROM sessions WHERE username=?", (username,))
             db.execute("DELETE FROM xvid_devices WHERE username=?", (username,))
+            # Kayit defteri BEST-EFFORT: tablo yok/bozuksa SILME yine de tamamlansin (cekirdek > log).
+            # MySQL'de tek-statement hatasi transaction'i poison ETMEZ -> sonraki commit silmeleri yazar.
+            try:
+                db.execute("INSERT INTO deleted_users(username, deleted_at, deleted_by) VALUES(?,?,?)",
+                           (username, now, actor))
+            except Exception as _le:
+                try:
+                    print("[panel delete] kayit defteri yazilamadi (" + str(username) + "): " + repr(_le), flush=True)
+                except Exception:
+                    pass
             db.commit()
         except Exception:
             try:
@@ -1398,7 +1421,7 @@ def api_auth_delete_account():
     if _nrm(onay) != _nrm("HESABIMI SİL"):
         return jsonify({"ok": False, "error": "Onaylamak için kutuya HESABIMI SİL yazın."}), 400
     try:
-        _auth_delete_user(u)
+        _auth_delete_user(u, deleted_by=u)   # [KAYIT DEFTERI] kendi silmesi (deleted_by==username)
     except Exception as e:
         # [TANI] Uretim MySQL'inde sessiz basarisizligi gormek icin GERCEK hatayi hem loga hem yanita koy.
         import traceback
@@ -1773,14 +1796,15 @@ def api_admin_create():
 
 @app.route("/api/admin/users/delete", methods=["POST"])
 def api_admin_delete():
-    if not _admin_guard():
+    admin_u = _admin_guard()
+    if not admin_u:
         return jsonify({"ok": False}), 403
     d = request.get_json(silent=True) or {}
     _, target = _auth_ad_gecerli(d.get("username"))
     if target == GX_ADMIN_KULLANICI:
         return jsonify({"ok": False, "error": "Admin silinemez."}), 400
     try:
-        _auth_delete_user(target)
+        _auth_delete_user(target, deleted_by=admin_u["username"])   # [KAYIT DEFTERI] silen admin
     except Exception as e:
         import traceback
         try:
