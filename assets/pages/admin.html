@@ -423,10 +423,11 @@
   var NOW = 0;
   function esc(s){ s=String(s==null?"":s); return s.replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
   // Düz tarih metni (title/tooltip gibi HTML'siz yerler için — HTML parçası sızmasın).
+  // Tarih ile saat arasına bölünmez boşluk (nbsp) -> tooltipte saat alt satıra düşmez, hep tarihle birlikte.
   function tarihStr(ts){
     if(!ts){ return "-"; }
     var d = new Date(ts*1000);
-    try{ return d.toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}); }catch(e){ return d.toISOString(); }
+    try{ return d.toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}).replace(/\s+/g,"\u00a0"); }catch(e){ return d.toISOString(); }
   }
   function sonGorulme(ts){
     if(!ts){ return "-"; }
@@ -445,7 +446,7 @@
   function gxToggleHtml(user, enabled, disabled){
     return "<label class=\"sw\"><input type=\"checkbox\" data-gx=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
   }
-  function tarihKisa(ts){ if(!ts){ return "-"; } try{ return new Date(ts*1000).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}); }catch(e){ return "-"; } }
+  function tarihKisa(ts){ if(!ts){ return "-"; } try{ return new Date(ts*1000).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(/\s+/g,"\u00a0"); }catch(e){ return "-"; } }
   // [ERISIM TALEBI] GX/CY toggle altinda kucuk "talep" rozeti (ts=epoch; 0/yok -> bos). Izin acilinca sunucu bayragi sifirlar.
   function reqRozet(ts){ if(!ts){ return ""; } return "<div class=\"req-rozet\" title=\"Kullanıcı erişim istedi: " + esc(tarihKisa(ts)) + "\">talep</div>"; }
   // [KESTIRME] ayri toggle (data-xvid -> /api/admin/users/xvid) + 'x/3 cihaz' rozeti
