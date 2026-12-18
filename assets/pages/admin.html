@@ -422,14 +422,16 @@
   document.addEventListener("keydown", function(ev){ if(!_axResolve){ return; } if(ev.key==="Escape"){ axKapat(false); } else if(ev.key==="Enter"){ ev.preventDefault(); axKapat(true); } });
   var NOW = 0;
   function esc(s){ s=String(s==null?"":s); return s.replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
-  function sonGorulme(ts){
+  // Düz tarih metni (title/tooltip gibi HTML'siz yerler için — HTML parçası sızmasın).
+  function tarihStr(ts){
     if(!ts){ return "-"; }
     var d = new Date(ts*1000);
-    var fark = NOW - ts;
-    var canli = (fark >= 0 && fark < 120);
-    var str;
-    try{ str = d.toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}); }catch(e){ str = d.toISOString(); }
-    return "<span class=\"dot" + (canli?" on":"") + "\"></span>" + esc(str);
+    try{ return d.toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}); }catch(e){ return d.toISOString(); }
+  }
+  function sonGorulme(ts){
+    if(!ts){ return "-"; }
+    var canli = ((NOW - ts) >= 0 && (NOW - ts) < 120);
+    return "<span class=\"dot" + (canli?" on":"") + "\"></span>" + esc(tarihStr(ts));
   }
   function toggleHtml(user, key, val, disabled){
     var id = "sw_" + user + "_" + key;
@@ -517,7 +519,7 @@
     var v = (u.ext_version || "").trim();
     if(!v){ return "<span class=\"na\" title=\"Bu kullanıcının eklentisi aktif değil (kaldırıldı/kapalı ya da hiç göstermedi)\">yok</span>"; }
     var man = v.split("·")[0];
-    var ttl = "Eklenti en son görülme: " + sonGorulme(u.ext_seen);
+    var ttl = "Eklenti en son görülme: " + tarihStr(u.ext_seen);
     var cevrimdisi = (u.ext_seen && (NOW - u.ext_seen) > 60);
     if(cevrimdisi){
       return "<span class=\"ev\" title=\"" + esc(ttl) + "\">" + esc(man) + "</span>"
