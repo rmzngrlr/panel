@@ -509,10 +509,13 @@
             + "<td class=\"c col-islem-start\">" + (adm ? "<span class=\"na\">—</span>" : ("<button class=\"gear\" data-gear=\"" + esc(u.username) + "\" data-locked=\"" + (kilitli?"1":"0") + "\" data-approved=\"" + (pending?"0":"1") + "\" title=\"İşlemler\" aria-label=\"İşlemler\">" + GEAR + "</button>")) + "</td>"
             + "</tr>";
         });
-        rows.innerHTML = html;
+        // [FLICKER] ~2sn poll her seferinde innerHTML'i ezince hover'daki ogenin tooltip'i gidip geliyordu.
+        // Degisiklik yoksa DOM'a hic dokunma (handler'lar rows'a delegation -> yeniden baglama gerekmez).
+        if(html !== rows.__sonHtml){ rows.innerHTML = html; rows.__sonHtml = html; }
       })
       .catch(function(e){
         rows.innerHTML = "<tr><td colspan=\"10\" class=\"empty\">" + (e.message==="yetkisiz"?"Bu sayfaya erişim yetkiniz yok.":"Liste alınamadı.") + "</td></tr>";
+        rows.__sonHtml = null;  // [FLICKER] hata sonrasi sonraki basarili poll DAIMA yeniden cizsin
       });
   }
   // [EKLENTI SURUM] Kullanicinin KULLANDIGI eklenti surumu: "surum·hash" -> yalniz surum + guncel/eski/cevrimdisi rozeti.
