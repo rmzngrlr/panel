@@ -373,10 +373,10 @@
                     <div class="kv-blok" data-kv-perm="xvid">
                     <div class="kv-not" data-kv-not="xvid" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg><span><b>Kestirme erişimin yok.</b> iPhone/iOS'ta X videosu indirmek için yöneticinin bu erişimi açması gerekiyor.</span></div>
                     <div style="font-weight: 800; color: #00ba7c; margin: 16px 0 6px; font-size: 12.5px; letter-spacing: .02em;">4b · iPhone (iOS) için Kestirme ile X video indirme</div>
-                    <div style="margin: 0 0 4px;">iPhone'da Chrome eklentisi çalışmaz; X videolarını bir <b>Kestirme (Shortcut)</b> ile indirirsin. <b>Bir kez</b> kurarsın, sonra X uygulamasının <b>Paylaş</b> menüsünden kullanırsın. Sunucu, paylaştığın tweette <b>kaç video varsa hepsinin</b> bağlantısını verir; kestirme bunları <b>sırayla indirir</b>. Anahtar <b>hesabına bağlıdır</b> ve en çok <b>3 cihazda</b> kullanılabilir.</div>
+                    <div style="margin: 0 0 4px;">iPhone'da Chrome eklentisi çalışmaz; X videolarını bir <b>Kestirme (Shortcut)</b> ile indirirsin. <b>Bir kez</b> kurarsın, sonra X uygulamasının <b>Paylaş</b> menüsünden kullanırsın. Sunucu, paylaştığın tweette <b>kaç video varsa hepsinin</b> bağlantısını verir; kestirme bunları <b>sırayla indirir</b>. Anahtar <b>hesabına bağlıdır</b> ve <b>hesabın için tanımlı sayıda cihazda</b> kullanılabilir (cihaz sayısını yönetici belirler).</div>
                     <div class="gx-xvid-kutu" id="gx-xvid-kutu">
                     <div style="font-weight: 800; color: #00ba7c; margin: 10px 0 6px; font-size: 12.5px; letter-spacing: .02em;">Kişisel anahtarın</div>
-                    <div class="gx-xvid-aciklama">Kurulumda bu anahtarı kullanırsın. En çok <b>3 cihazda</b> geçerli; kimseyle paylaşma, yenilersen eski kestirme çalışmaz.</div>
+                    <div class="gx-xvid-aciklama">Kurulumda bu anahtarı kullanırsın. <b>Hesabına tanımlı sayıda cihazda</b> geçerli; kimseyle paylaşma, yenilersen eski kestirme çalışmaz.</div>
                     <div class="gx-xvid-grid">
                       <input type="text" id="gx-sifre-xvid" class="gx-xvid-key" readonly placeholder="Henüz anahtar yok — “Oluştur”a bas" onclick="try{this.select();}catch(e){}">
                       <button type="button" class="gx-xvid-btn olustur" onclick="gxXvidYenile()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 6.5A6 6 0 1 0 16 10"/><path d="M16 3.5V7h-3.5"/></svg>Oluştur / Yenile</button>
@@ -396,7 +396,7 @@
                         <b>3.</b> Kestirme eklendi. Şimdi onu aç — <b>en üstte 2 tane “Metin” kutusu</b> göreceksin. İkisini de doldur:
                         <div class="gx-xvid-kutular">
                           <div><b>1. “Metin” → anahtarın:</b> Kutudaki açıklama yazısını <b>tamamen sil</b> (üstüne basılı tutup <b>Tümünü Seç → Sil</b>), 1. adımda kopyaladığın anahtarı <b>yapıştır</b>. Kutuda <b>yalnızca anahtar</b> kalsın, başka hiçbir şey olmasın.</div>
-                          <div><b>2. “Metin” → cihaz adın:</b> Oradaki açıklamayı da sil, yerine <b>tek kelimelik</b> bir cihaz adı yaz (ör. <code>iPhone</code>). <b>Boşluk kullanma</b>; her cihazında farklı kelime yaz (en fazla 3 cihaz).</div>
+                          <div><b>2. “Metin” → cihaz adın:</b> Oradaki açıklamayı da sil, yerine <b>tek kelimelik</b> bir cihaz adı yaz (ör. <code>iPhone</code>). <b>Boşluk kullanma</b>; her cihazında farklı kelime yaz (her cihaz bir hak sayılır).</div>
                         </div>
                         <b>4.</b> Bitti! Kullanmak için: X'te videolu gönderi → <b>Paylaş</b> → <b>“GörüntüX - Video İndir”</b> → gönderideki videoların <b>hepsi Fotoğraflar'a</b> iner.
                         <div class="gx-xvid-uyari-note">⚠ Kestirmenin <b>alt kısmındaki web adresine (URL)</b> dokunma. O adres, senin doldurduğun <b>bu 2 kutuyu kendiliğinden kullanır</b>. Senin tek işin <b>yukarıdaki 2 “Metin” kutusunu</b> doldurmak.</div>
@@ -405,14 +405,14 @@
                         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10"/><path d="M6 9.5l4 4 4-4"/><path d="M4 16.5h12"/></svg>
                         iPhone'a Kestirmeyi Ekle
                       </a>
-                      <div class="gx-xvid-ekle-ipucu">Her cihazda <b>farklı tek kelime</b> kullan (telefonda <code>iPhone</code>, tablette <code>iPad</code>) → 3-cihaz sınırı buna göre sayılır. Anahtarını kimseyle paylaşma.</div>
+                      <div class="gx-xvid-ekle-ipucu">Her cihazda <b>farklı tek kelime</b> kullan (telefonda <code>iPhone</code>, tablette <code>iPad</code>) → cihaz hakkın buna göre sayılır. Anahtarını kimseyle paylaşma.</div>
                     </div>
 
                     <div style="margin: 12px 0 3px; font-weight: 700; color: var(--text-primary);">Kullanım</div>
                     <ul style="padding-left: 20px; margin: 0 0 6px;">
                         <li>X uygulamasında videolu bir gönderi aç → <b>Paylaş</b> → listeden <b>“GörüntüX - Video İndir”</b> kestirmesine dokun → gönderideki <b>videoların hepsi Fotoğraflar'a</b> iner (tek videoluysa biri, çok videoluysa tümü).</li>
                         <li><b>Video inmiyor mu?</b> Büyük ihtimalle kutular eksik. Kestirmeyi açıp <b>1. “Metin”</b> kutusunda <b>gerçek anahtarının</b>, <b>2. “Metin”</b> kutusunda <b>tek kelimelik cihaz adının</b> (boşluksuz) yazılı olduğundan emin ol. Kutularda hâlâ açıklama yazısı duruyorsa video inmez.</li>
-                        <li><b>403</b> görürsen: anahtar yanlış/eksik olabilir, <b>Kestirme erişimin kapalı</b> olabilir ya da <b>3-cihaz sınırını</b> aşmış olabilirsin. <b>Yukarıdaki anahtar kutusundan</b> güncel anahtarını al; erişim/cihaz sınırı için <b>yöneticiden</b> açmasını veya cihazlarını sıfırlamasını iste.</li>
+                        <li><b>403</b> görürsen: anahtar yanlış/eksik olabilir, <b>Kestirme erişimin kapalı</b> olabilir ya da <b>cihaz sınırını</b> aşmış olabilirsin. <b>Yukarıdaki anahtar kutusundan</b> güncel anahtarını al; erişim/cihaz sınırı için <b>yöneticiden</b> açmasını veya cihazlarını sıfırlamasını iste.</li>
                     </ul>
                     </div><!-- /kv-blok xvid -->
 
