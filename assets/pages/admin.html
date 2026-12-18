@@ -517,7 +517,7 @@
   // [EKLENTI SURUM] Kullanicinin KULLANDIGI eklenti surumu: "surum·hash" -> yalniz surum + guncel/eski/cevrimdisi rozeti.
   function eklentiSurum(u, sonSurum){
     var v = (u.ext_version || "").trim();
-    if(!v){ return "<span class=\"na\" title=\"Bu kullanıcının eklentisi aktif değil (kaldırıldı/kapalı ya da hiç göstermedi)\">yok</span>"; }
+    if(!v){ return "<span class=\"na\" title=\"Bu kullanıcının eklentisi aktif değil (kaldırılmış, kapalı ya da henüz hiç kullanılmamış olabilir)\">yok</span>"; }
     var man = v.split("·")[0];
     var ttl = "Eklenti en son görülme: " + tarihStr(u.ext_seen);
     var cevrimdisi = (u.ext_seen && (NOW - u.ext_seen) > 60);
