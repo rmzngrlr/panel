@@ -146,6 +146,7 @@ def _merkezi_sema_garanti(raw):
         "ADD COLUMN p_dl TINYINT(1) NOT NULL DEFAULT 0",
         "ADD COLUMN p_vx TINYINT(1) NOT NULL DEFAULT 0",
         "ADD COLUMN p_cy TINYINT(1) NOT NULL DEFAULT 0",
+        "ADD COLUMN p_cy_rec TINYINT(1) NOT NULL DEFAULT 0",   # [CY KAYIT] Canli Yayin KAYIT izni (izlemeden BAGIMSIZ; default kapali, admin muaf)
         "ADD COLUMN p_gx TINYINT(1) NOT NULL DEFAULT 1",
         "ADD COLUMN locked TINYINT(1) NOT NULL DEFAULT 0",
         "ADD COLUMN approved TINYINT(1) NOT NULL DEFAULT 1",
@@ -276,7 +277,7 @@ def _auth_db_init():
         for _es_tanim in ("locked INTEGER DEFAULT 0", "ext_version TEXT", "ext_seen REAL",
                           "sec_q TEXT", "sec_a_hash TEXT", "xvid_key TEXT",
                           "xvid_enabled INTEGER DEFAULT 0", "approved INTEGER DEFAULT 1",
-                          "p_cy INTEGER DEFAULT 0", "p_gx INTEGER DEFAULT 1", "sira INTEGER",
+                          "p_cy INTEGER DEFAULT 0", "p_cy_rec INTEGER DEFAULT 0", "p_gx INTEGER DEFAULT 1", "sira INTEGER",
                           "xvid_dev_limit INTEGER DEFAULT 1", "kvkk_onay INTEGER DEFAULT 0", "kvkk_kapsam TEXT",
                           "req_gx INTEGER DEFAULT 0", "req_cy INTEGER DEFAULT 0", "req_acct INTEGER DEFAULT 0"):
             try:
@@ -406,6 +407,7 @@ def _auth_user_dict(row):
         "username": row["username"], "is_admin": bool(row["is_admin"]),
         "perms": {"extension": bool(row["p_ext"]), "download": bool(row["p_dl"]),
                   "videox": bool(row["p_vx"]), "canliyayin": bool(_row_val(row, "p_cy", 0)),
+                  "canlikayit": bool(_row_val(row, "p_cy_rec", 0)),
                   "goruntux": bool(_row_val(row, "p_gx", 1))},
         "locked": _row_locked(row),
         "approved": _row_approved(row),
@@ -601,6 +603,14 @@ def _auth_set_cy(username, enabled):
         _auth_db().execute("UPDATE users SET p_cy=? WHERE username=?", (1 if enabled else 0, username))
         if enabled:
             _auth_clear_req(username, "req_cy")   # [ERISIM TALEBI] izin verildi -> bekleyen talebi temizle
+        _auth_db().commit()
+
+
+def _auth_set_cy_rec(username, enabled):
+    # [CY KAYIT] Canli Yayin KAYIT izni (p_cy_rec) — izlemeden BAGIMSIZ bagimsiz toggle. Kapali -> kullanici
+    # CY'de kayit butonunu GORMEZ (enforcement CY istemci tarafinda; panel yalniz izni tutar). Admin daima muaf.
+    with _AUTH_LOCK:
+        _auth_db().execute("UPDATE users SET p_cy_rec=? WHERE username=?", (1 if enabled else 0, username))
         _auth_db().commit()
 
 
@@ -1732,6 +1742,21 @@ def api_admin_cy():
     if target == GX_ADMIN_KULLANICI:
         return jsonify({"ok": False, "error": "Admin daima erişimli."}), 400
     _auth_set_cy(target, bool(d.get("enabled")))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/users/cy-rec", methods=["POST"])
+def api_admin_cy_rec():
+    # [CY KAYIT] Canli Yayin KAYIT izni ac/kapat (izlemeden bagimsiz). Admin daima kaydedebilir.
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    d = request.get_json(silent=True) or {}
+    _, target = _auth_ad_gecerli(d.get("username"))
+    if not _auth_get_user(target):
+        return jsonify({"ok": False, "error": "Kullanıcı yok."}), 404
+    if target == GX_ADMIN_KULLANICI:
+        return jsonify({"ok": False, "error": "Admin daima kaydedebilir."}), 400
+    _auth_set_cy_rec(target, bool(d.get("enabled")))
     return jsonify({"ok": True})
 
 

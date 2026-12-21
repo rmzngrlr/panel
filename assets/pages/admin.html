@@ -286,15 +286,15 @@
           <tr>
             <th rowspan="2">Kullanıcı</th><th rowspan="2">Son görülme</th><th class="c" rowspan="2">Eklenti Sürümü</th>
             <th class="c grp col-gx-start" colspan="5"><img class="grp-logo" src="/logos/goruntux.png" alt="">GörüntüX</th>
-            <th class="c grp col-cy-start" colspan="1"><img class="grp-logo" src="/logos/canliyayin.svg" alt="">Canlı Yayın</th>
+            <th class="c grp col-cy-start" colspan="2"><img class="grp-logo" src="/logos/canliyayin.svg" alt="">Canlı Yayın</th>
             <th class="c col-islem-start" rowspan="2"></th>
           </tr>
           <tr>
             <th class="c col-gx-start">GörüntüX</th><th class="c">Eklenti</th><th class="c">Video İndirme</th><th class="c th-kslink" id="thKsLink" title="Kestirme erişimi sütunu · başlığa tıkla → iPhone Kestirme linkini düzenle">Kestirme</th><th class="c">VideoX</th>
-            <th class="c col-cy-start th-kslink" id="thHkLink" title="Canlı Yayın erişimi sütunu · başlığa tıkla → Hazır Kanalları yönet">Canlı Yayın</th>
+            <th class="c col-cy-start th-kslink" id="thHkLink" title="Canlı Yayın erişimi sütunu · başlığa tıkla → Hazır Kanalları yönet">Canlı Yayın</th><th class="c" title="Canlı Yayın KAYIT izni · kapalıysa kullanıcı ekran kaydı düğmesini görmez (izlemeden bağımsız)">Kayıt</th>
           </tr>
         </thead>
-        <tbody id="rows"><tr><td colspan="10" class="empty">Yükleniyor...</td></tr></tbody>
+        <tbody id="rows"><tr><td colspan="11" class="empty">Yükleniyor...</td></tr></tbody>
       </table>
     </div>
     <!-- [HAZIR KANALLAR] Canli Yayin preset kanallari (panel -> CY API proxy). Tablo "Canlı Yayın" basligina TIK -> modal. -->
@@ -442,6 +442,10 @@
   function cyToggleHtml(user, enabled, disabled){
     return "<label class=\"sw\"><input type=\"checkbox\" data-cy=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
   }
+  // [CY KAYIT] p_cy_rec toggle (data-cyrec -> /api/admin/users/cy-rec). Izlemeden BAGIMSIZ; kapali -> kullanici kayit dugmesini gormez.
+  function cyRecToggleHtml(user, enabled, disabled){
+    return "<label class=\"sw\"><input type=\"checkbox\" data-cyrec=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
+  }
   // [GX] GörüntüX ANA erisim toggle (data-gx -> /api/admin/users/gx). Kapali -> alt GX toggle'lari pasif (deger korunur).
   function gxToggleHtml(user, enabled, disabled){
     return "<label class=\"sw\"><input type=\"checkbox\" data-gx=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
@@ -484,7 +488,7 @@
         NOW = d.now || (Date.now()/1000);
         gxSurumKontrol(d.app_build);
         window.__sonUsers = (d.users || []);   // [SIRALAMA] modal prefill icin son liste (sunucu sirali)
-        if(!d.users || !d.users.length){ rows.innerHTML = "<tr><td colspan=\"10\" class=\"empty\">Henüz kullanıcı yok.</td></tr>"; return; }
+        if(!d.users || !d.users.length){ rows.innerHTML = "<tr><td colspan=\"11\" class=\"empty\">Henüz kullanıcı yok.</td></tr>"; return; }
         var sonSurum = d.ext_latest_version || "";
         var html = "";
         d.users.forEach(function(u){
@@ -506,6 +510,7 @@
             + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : xvidHucre(u, kilitli || !gxOn)) + "</td>"
             + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"videox", u.perms.videox, permDis) : "<span class=\"na\">—</span>") + "</td>"
             + "<td class=\"c col-cy-start\">" + (adm ? cyToggleHtml(u.username, true, true) : (cyToggleHtml(u.username, u.perms.canliyayin, cyDis) + reqRozet(u.req_cy))) + "</td>"
+            + "<td class=\"c\">" + (adm ? cyRecToggleHtml(u.username, true, true) : cyRecToggleHtml(u.username, u.perms.canlikayit, cyDis)) + "</td>"
             + "<td class=\"c col-islem-start\">" + (adm ? "<span class=\"na\">—</span>" : ("<button class=\"gear\" data-gear=\"" + esc(u.username) + "\" data-locked=\"" + (kilitli?"1":"0") + "\" data-approved=\"" + (pending?"0":"1") + "\" title=\"İşlemler\" aria-label=\"İşlemler\">" + GEAR + "</button>")) + "</td>"
             + "</tr>";
         });
@@ -514,7 +519,7 @@
         if(html !== rows.__sonHtml){ rows.innerHTML = html; rows.__sonHtml = html; }
       })
       .catch(function(e){
-        rows.innerHTML = "<tr><td colspan=\"10\" class=\"empty\">" + (e.message==="yetkisiz"?"Bu sayfaya erişim yetkiniz yok.":"Liste alınamadı.") + "</td></tr>";
+        rows.innerHTML = "<tr><td colspan=\"11\" class=\"empty\">" + (e.message==="yetkisiz"?"Bu sayfaya erişim yetkiniz yok.":"Liste alınamadı.") + "</td></tr>";
         rows.__sonHtml = null;  // [FLICKER] hata sonrasi sonraki basarili poll DAIMA yeniden cizsin
       });
   }
@@ -547,6 +552,13 @@
     fetch("/api/admin/users/cy",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, enabled:enabled})})
       .then(function(r){ return r.json(); })
       .then(function(j){ apBildir((j&&j.ok)?((enabled?"Canlı Yayın açıldı: ":"Canlı Yayın kapatıldı: ")+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); })
+      .catch(function(){ apBildir("Bağlantı hatası.","err"); });
+  }
+  // [CY KAYIT] p_cy_rec ac/kapat (izlemeden bagimsiz). Kapali -> kullanici CY'de kayit dugmesini gormez.
+  function cyRecAcKapat(user, enabled){
+    fetch("/api/admin/users/cy-rec",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, enabled:enabled})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ apBildir((j&&j.ok)?((enabled?"Kayıt izni açıldı: ":"Kayıt izni kapatıldı: ")+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); })
       .catch(function(){ apBildir("Bağlantı hatası.","err"); });
   }
   // [GX] GörüntüX ANA erisim ac/kapat. Alt-izinler korunur; GX kapaliyken pasif gorunur. j.ok -> cek() grup yeniden ciz.
@@ -648,6 +660,7 @@
   rows.addEventListener("change", function(ev){ var t=ev.target; if(!t||!t.dataset){ return; }
     if(t.dataset.gx){ gxAcKapat(t.dataset.gx, t.checked); return; }      // [GX] ANA erisim toggle
     if(t.dataset.cy){ cyAcKapat(t.dataset.cy, t.checked); return; }      // [CANLI YAYIN] ayri toggle
+    if(t.dataset.cyrec){ cyRecAcKapat(t.dataset.cyrec, t.checked); return; }  // [CY KAYIT] izlemeden bagimsiz
     if(t.dataset.xvid){ xvidAcKapat(t.dataset.xvid, t.checked); return; }  // [KESTIRME] ayri toggle
     if(t.dataset.u){ perm(t.dataset.u, t.dataset.k === "extension"); }
   });
