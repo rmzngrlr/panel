@@ -853,6 +853,10 @@
             // -> sunucu gate kilitte LOCKED_PAGE, oturumsuzda login servis eder (hemen kilitlenir).
             if(d && (d.locked || !d.loggedIn)){ location.reload(); return; }
             gxSurumKontrol(d && d.app_build);   // yeni sürüm deploy -> toast
+            // [KILAVUZ CANLI] her ~4sn gate'i tazele -> admin izin VERINCE (not gizlenir) ya da talebi IPTAL
+            // edince ("Yöneticiden iste"e döner) Kilavuz butonu ANINDA guncellensin. (Sadece gorunurluk/buton
+            // durumu; input alanlarina DOKUNMAZ -> hesapDoldur DEGIL, yalniz gxKilavuzGate.)
+            try{ gxKilavuzGate(d); }catch(e){}
           }).catch(function(){});
         }).catch(function(){});
       }catch(e){}

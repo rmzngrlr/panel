@@ -88,6 +88,12 @@
   .sira-ta:focus{ outline:none; border-color:var(--accent); }
   .card{ background:linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary); border:1px solid var(--border); border-radius:16px; overflow-x:auto; }
   table{ width:100%; border-collapse:collapse; min-width:720px; }
+  /* [SABİT KOLON] Ana tablo sabit düzen: 'talep' rozeti gelince/gidince kolon GENİŞLEMESİN/DARALMASIN
+     (içerik kolon genişliğini belirlemez; colgroup yüzdeleri belirler). Rozet geniş ekranda toggle yanında,
+     dar ekranda altına sarar — her iki halde kolon genişliği SABİT. */
+  #tbl{ table-layout:fixed; }
+  #tbl td, #tbl th{ overflow:hidden; }
+  #tbl td.c{ overflow:visible; }   /* toggle/rozet dışa taşabilsin (sarmada kırpılmasın) */
   th,td{ padding:13px 14px; text-align:left; border-bottom:1px solid var(--border); font-size:13.5px; }
   th{ color:var(--text-secondary); font-weight:600; font-size:12.5px; text-transform:none; letter-spacing:.2px; }
   tr:last-child td{ border-bottom:0; }
@@ -285,6 +291,11 @@
     </div>
     <div class="card">
       <table id="tbl">
+        <colgroup>
+          <col style="width:15%"><col style="width:11%"><col style="width:9%">
+          <col style="width:7.5%"><col style="width:7.5%"><col style="width:9%"><col style="width:9%"><col style="width:7.5%">
+          <col style="width:8%"><col style="width:8.5%"><col style="width:5%">
+        </colgroup>
         <thead>
           <tr>
             <th rowspan="2">Kullanıcı</th><th rowspan="2">Son görülme</th><th class="c" rowspan="2">Eklenti Sürümü</th>
@@ -394,6 +405,7 @@
   var IK_SIL = "<svg width=\"15\" height=\"15\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h12M8 6V4.5h4V6M6 6l.7 10.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L14 6\"/></svg>";
   var IK_SIL_BUYUK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.55\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4.5 6h11\"/><path d=\"M8 6V4.5h4V6\"/><path d=\"M6 6l.7 10h6.6L14 6\"/><path d=\"M8.6 9v4M11.4 9v4\"/></svg>";
   var IK_YENILE = "<svg width=\"15\" height=\"15\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15.5 6.5A6 6 0 1 0 16 10\"/><path d=\"M16 3.5V7h-3.5\"/></svg>";
+  var IK_IPTAL_BUYUK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.55\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"10\" cy=\"10\" r=\"7\"/><path d=\"M7.4 7.4l5.2 5.2M12.6 7.4l-5.2 5.2\"/></svg>";   // [TALEP IPTAL] axOnay ikonu (x-daire)
   var IK_YENILE_BUYUK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15.5 6.5A6 6 0 1 0 16 10\"/><path d=\"M16 3.5V7h-3.5\"/></svg>";
   var IK_LIMIT = "<svg width=\"15\" height=\"15\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h8M15 6h1M4 14h1M9 14h7\"/><circle cx=\"13\" cy=\"6\" r=\"2\"/><circle cx=\"7\" cy=\"14\" r=\"2\"/></svg>";
   // [UI ONAY MODAL] native confirm() yerine panel-UI onay modali. axOnay(opts)->Promise<bool>.
@@ -679,12 +691,15 @@
   });
   function reqIptal(user, col, btn){
     if(!user || !col){ return; }
-    if(!confirm("Bu talebi iptal et? Kullanıcıya bildirilmez.")){ return; }
-    if(btn){ btn.disabled = true; }
-    fetch("/api/admin/users/req-clear",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, col:col})})
-      .then(function(r){ return r.json().catch(function(){ return {}; }); })
-      .then(function(j){ apBildir((j&&j.ok)?("Talep iptal edildi: "+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); if(j&&j.ok){ cek(); } else if(btn){ btn.disabled = false; } })
-      .catch(function(){ apBildir("Bağlantı hatası.","err"); if(btn){ btn.disabled = false; } });
+    // [UI ONAY] native confirm() yerine panel-UI onay modali (axOnay).
+    axOnay({ title:"Talebi iptal et", message:user + " kullanıcısının bu talebi iptal edilsin mi?\nKullanıcıya bildirilmez.", okText:"Talebi iptal et", cancelText:"Vazgeç", danger:true, icon:IK_IPTAL_BUYUK }).then(function(ok){
+      if(!ok){ return; }
+      if(btn){ btn.disabled = true; }
+      fetch("/api/admin/users/req-clear",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, col:col})})
+        .then(function(r){ return r.json().catch(function(){ return {}; }); })
+        .then(function(j){ apBildir((j&&j.ok)?("Talep iptal edildi: "+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); if(j&&j.ok){ cek(); } else if(btn){ btn.disabled = false; } })
+        .catch(function(){ apBildir("Bağlantı hatası.","err"); if(btn){ btn.disabled = false; } });
+    });
   }
   // [AYAR MENUSU] Kilit + Sil tek cark butonu altinda. Menu fixed konumlu, body'ye bagli.
   function gmenuKapat(){
