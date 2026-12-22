@@ -202,6 +202,13 @@
   .kv-not svg{ flex:0 0 auto; width:16px; height:16px; margin-top:1px; stroke:#d9971e; }
   .kv-blok.kv-yok > :not(.kv-not){ opacity:.42; }
   .kv-dim.kv-yok{ opacity:.42; }
+  /* [ERISIM TALEBI] Kilavuz uyari notunun altinda "Yoneticiden iste" butonu (same-origin POST /api/auth/talep) */
+  .kv-talep-wrap{ margin-top:9px; }
+  .kv-talep{ display:inline-flex; align-items:center; gap:6px; padding:7px 13px; border-radius:9px; border:1px solid rgba(217,151,30,0.5); background:rgba(217,151,30,0.14); color:var(--text-primary); font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; transition:background .15s ease, border-color .15s ease; }
+  .kv-talep:hover{ background:rgba(217,151,30,0.22); }
+  .kv-talep:disabled{ cursor:default; opacity:.8; }
+  .kv-talep svg{ width:14px; height:14px; stroke:currentColor; margin:0; flex:0 0 auto; }
+  .kv-talep.iletildi, .kv-talep.iletildi:hover, .kv-talep.iletildi:disabled{ background:rgba(0,186,124,0.16); border-color:rgba(0,186,124,0.5); color:#2fcf93; cursor:default; opacity:1; }
   /* [GIZLILIK] /ayarlar Gizlilik sekmesi icerigi (public /gizlilik ile ayni metin, sayfa temasina uyarlanmis) */
   .gizlilik-icerik{ font-size:13px; line-height:1.7; color:var(--text-secondary); }
   .gizlilik-icerik .gz-tarih{ font-size:12px; color:var(--text-secondary); opacity:.8; margin:-2px 0 14px; }
@@ -732,6 +739,32 @@
   // [KILAVUZ GATING] Kullanicinin izni OLMAYAN ozellik bolumunun ustune "erisimin yok -> yoneticiyle gorus"
   // notu + bolum govdesini soluk goster (icerik GIZLENMEZ, gorunur-bilgi kalir). __gxUser (veya /api/auth/me)
   // izinlerinden senkron. Per-ozellik: download/xvid/videox; eklenti temeli (1-3,5) tek genel not.
+  // [ERISIM TALEBI] Uyari notuna (yok iken) "Yoneticiden iste" butonu enjekte et (tek sefer). data-kv-not ->
+  // talep anahtari: extension->ext, digerleri ayni (download/xvid/videox). POST /api/auth/talep (same-origin).
+  function _kvTalepKur(not){
+    try{
+      if(!not || not.querySelector('.kv-talep')) return;
+      var kv = not.getAttribute('data-kv-not') || '';
+      var app = (kv === 'extension') ? 'ext' : kv;
+      if(!app) return;
+      var sp = not.querySelector('span') || not;
+      var wrap = document.createElement('div'); wrap.className = 'kv-talep-wrap';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'kv-talep';
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Yöneticiden iste';
+      b.addEventListener('click', function(){ gxKilavuzTalep(app, b); });
+      wrap.appendChild(b); sp.appendChild(wrap);
+    }catch(e){}
+  }
+  // [ERISIM TALEBI] durum ekranlarindaki _talepGonder ile ayni akis: ok -> "Talebiniz iletildi ✓" + .iletildi.
+  function gxKilavuzTalep(app, btn){
+    try{
+      if(btn){ btn.disabled = true; }
+      fetch("/api/auth/talep",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({app:app})})
+        .then(function(r){ return r.json(); })
+        .then(function(j){ if(j && j.ok){ if(btn){ btn.textContent = "Talebiniz iletildi ✓"; btn.classList.add("iletildi"); } } else if(btn){ btn.disabled = false; } })
+        .catch(function(){ if(btn){ btn.disabled = false; } });
+    }catch(e){ if(btn){ btn.disabled = false; } }
+  }
   function gxKilavuzGate(d){
     try{
       var src = d || window.__gxUser || {};
@@ -744,10 +777,10 @@
         var b = bloklar[i];
         var yok = !have[b.getAttribute('data-kv-perm')];
         b.classList.toggle('kv-yok', yok);
-        var not = b.querySelector('.kv-not'); if(not){ not.hidden = !yok; }
+        var not = b.querySelector('.kv-not'); if(not){ not.hidden = !yok; if(yok) _kvTalepKur(not); }
       }
       var extYok = !have.extension;
-      var genel = document.querySelector('.kv-not[data-kv-not="extension"]'); if(genel){ genel.hidden = !extYok; }
+      var genel = document.querySelector('.kv-not[data-kv-not="extension"]'); if(genel){ genel.hidden = !extYok; if(extYok) _kvTalepKur(genel); }
       var dimler = document.querySelectorAll('.kv-dim[data-kv-dim="extension"]');
       for(var k=0;k<dimler.length;k++){ dimler[k].classList.toggle('kv-yok', extYok); }
       // [ANAHTAR KUTUSU] Kestirme izni YOKsa anahtar oluştur/kopyala/sil kutusu TAMAMEN gizli (admin=açık).
