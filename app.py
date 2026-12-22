@@ -163,6 +163,11 @@ def _merkezi_sema_garanti(raw):
         "ADD COLUMN req_gx BIGINT NOT NULL DEFAULT 0",    # [ERISIM TALEBI] GörüntüX acilma talebi (epoch; 0=yok)
         "ADD COLUMN req_cy BIGINT NOT NULL DEFAULT 0",    # [ERISIM TALEBI] Canli Yayin acilma talebi
         "ADD COLUMN req_acct BIGINT NOT NULL DEFAULT 0",  # [ERISIM TALEBI] Hesap (kilit/onay) acilma talebi
+        "ADD COLUMN req_ext BIGINT NOT NULL DEFAULT 0",       # [ERISIM TALEBI] Eklenti izni talebi
+        "ADD COLUMN req_download BIGINT NOT NULL DEFAULT 0",  # [ERISIM TALEBI] Video Indirme izni talebi
+        "ADD COLUMN req_videox BIGINT NOT NULL DEFAULT 0",    # [ERISIM TALEBI] VideoX izni talebi
+        "ADD COLUMN req_cy_rec BIGINT NOT NULL DEFAULT 0",    # [ERISIM TALEBI] Canli Yayin Kayit izni talebi
+        "ADD COLUMN req_xvid BIGINT NOT NULL DEFAULT 0",      # [ERISIM TALEBI] Kestirme izni talebi
     ]
     with raw.cursor() as cur:
         for a in eklemeler:
@@ -279,7 +284,9 @@ def _auth_db_init():
                           "xvid_enabled INTEGER DEFAULT 0", "approved INTEGER DEFAULT 1",
                           "p_cy INTEGER DEFAULT 0", "p_cy_rec INTEGER DEFAULT 0", "p_gx INTEGER DEFAULT 1", "sira INTEGER",
                           "xvid_dev_limit INTEGER DEFAULT 1", "kvkk_onay INTEGER DEFAULT 0", "kvkk_kapsam TEXT",
-                          "req_gx INTEGER DEFAULT 0", "req_cy INTEGER DEFAULT 0", "req_acct INTEGER DEFAULT 0"):
+                          "req_gx INTEGER DEFAULT 0", "req_cy INTEGER DEFAULT 0", "req_acct INTEGER DEFAULT 0",
+                          "req_ext INTEGER DEFAULT 0", "req_download INTEGER DEFAULT 0", "req_videox INTEGER DEFAULT 0",
+                          "req_cy_rec INTEGER DEFAULT 0", "req_xvid INTEGER DEFAULT 0"):
             try:
                 db.execute("ALTER TABLE users ADD COLUMN " + _es_tanim)
             except Exception:
@@ -501,6 +508,8 @@ def _auth_set_xvid_enabled(username, enabled):
     with _AUTH_LOCK:
         _auth_db().execute("UPDATE users SET xvid_enabled=? WHERE username=?",
                            (1 if enabled else 0, username))
+        if enabled:
+            _auth_clear_req(username, "req_xvid")   # [ERISIM TALEBI] Kestirme izni verildi -> talebi temizle
         _auth_db().commit()
 
 
@@ -593,6 +602,12 @@ def _auth_set_perms(username, extension, download, videox):
     with _AUTH_LOCK:
         _auth_db().execute("UPDATE users SET p_ext=?, p_dl=?, p_vx=? WHERE username=?",
                            (1 if extension else 0, 1 if download else 0, 1 if videox else 0, username))
+        if extension:
+            _auth_clear_req(username, "req_ext")        # [ERISIM TALEBI] izin verildi -> bekleyen talebi temizle
+        if download:
+            _auth_clear_req(username, "req_download")
+        if videox:
+            _auth_clear_req(username, "req_videox")
         _auth_db().commit()
 
 
@@ -611,6 +626,8 @@ def _auth_set_cy_rec(username, enabled):
     # CY'de kayit butonunu GORMEZ (enforcement CY istemci tarafinda; panel yalniz izni tutar). Admin daima muaf.
     with _AUTH_LOCK:
         _auth_db().execute("UPDATE users SET p_cy_rec=? WHERE username=?", (1 if enabled else 0, username))
+        if enabled:
+            _auth_clear_req(username, "req_cy_rec")   # [ERISIM TALEBI] kayit izni verildi -> talebi temizle
         _auth_db().commit()
 
 
@@ -653,6 +670,11 @@ def _auth_list_users():
         d["req_gx"] = int(_row_val(r, "req_gx", 0) or 0)
         d["req_cy"] = int(_row_val(r, "req_cy", 0) or 0)
         d["req_acct"] = int(_row_val(r, "req_acct", 0) or 0)
+        d["req_ext"] = int(_row_val(r, "req_ext", 0) or 0)
+        d["req_download"] = int(_row_val(r, "req_download", 0) or 0)
+        d["req_videox"] = int(_row_val(r, "req_videox", 0) or 0)
+        d["req_cy_rec"] = int(_row_val(r, "req_cy_rec", 0) or 0)
+        d["req_xvid"] = int(_row_val(r, "req_xvid", 0) or 0)
         out.append(d)
     return out
 
@@ -714,7 +736,7 @@ def _auth_set_approved(username, approved):
 
 # [ERISIM TALEBI] Kullanicinin atanmamis uygulama (req_gx/req_cy) ya da hesabi (req_acct: kilit/onay)
 # icin yoneticiye gonderdigi talep. Epoch yazilir (0=yok); admin ilgili izni acinca temizlenir.
-_REQ_KOLONLAR = ("req_gx", "req_cy", "req_acct")
+_REQ_KOLONLAR = ("req_gx", "req_cy", "req_acct", "req_ext", "req_download", "req_videox", "req_cy_rec", "req_xvid")
 
 
 def _auth_set_req(username, col, ts):
@@ -1366,6 +1388,26 @@ def api_auth_talep():
         if not (_row_locked(row) or not _row_approved(row)):
             return jsonify({"ok": True})   # hesap zaten acik/onayli
         _auth_set_req(u, "req_acct", now)
+    elif app_key == "ext":
+        if _row_val(row, "p_ext", 0):
+            return jsonify({"ok": True})   # eklenti izni zaten var
+        _auth_set_req(u, "req_ext", now)
+    elif app_key == "download":
+        if _row_val(row, "p_dl", 0):
+            return jsonify({"ok": True})
+        _auth_set_req(u, "req_download", now)
+    elif app_key == "videox":
+        if _row_val(row, "p_vx", 0):
+            return jsonify({"ok": True})
+        _auth_set_req(u, "req_videox", now)
+    elif app_key == "cy_rec":
+        if _row_val(row, "p_cy_rec", 0):
+            return jsonify({"ok": True})
+        _auth_set_req(u, "req_cy_rec", now)
+    elif app_key == "xvid":
+        if _row_val(row, "xvid_enabled", 0):
+            return jsonify({"ok": True})
+        _auth_set_req(u, "req_xvid", now)
     else:
         return jsonify({"ok": False, "error": "Geçersiz talep."}), 400
     return jsonify({"ok": True})

@@ -505,12 +505,12 @@
             + "<td>" + sonGorulme(u.last_seen) + "</td>"
             + "<td class=\"c\">" + eklentiSurum(u, sonSurum) + "</td>"
             + "<td class=\"c col-gx-start\">" + (adm ? gxToggleHtml(u.username, true, true) : (gxToggleHtml(u.username, gxOn, gxDis) + reqRozet(u.req_gx))) + "</td>"
-            + "<td class=\"c\">" + toggleHtml(u.username,"extension", u.perms.extension, permDis) + "</td>"
-            + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"download", u.perms.download, permDis) : "<span class=\"na\">—</span>") + "</td>"
-            + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : xvidHucre(u, kilitli || !gxOn)) + "</td>"
-            + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"videox", u.perms.videox, permDis) : "<span class=\"na\">—</span>") + "</td>"
+            + "<td class=\"c\">" + toggleHtml(u.username,"extension", u.perms.extension, permDis) + reqRozet(u.req_ext) + "</td>"
+            + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"download", u.perms.download, permDis) : "<span class=\"na\">—</span>") + reqRozet(u.req_download) + "</td>"
+            + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : xvidHucre(u, kilitli || !gxOn)) + reqRozet(u.req_xvid) + "</td>"
+            + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"videox", u.perms.videox, permDis) : "<span class=\"na\">—</span>") + reqRozet(u.req_videox) + "</td>"
             + "<td class=\"c col-cy-start\">" + (adm ? cyToggleHtml(u.username, true, true) : (cyToggleHtml(u.username, u.perms.canliyayin, cyDis) + reqRozet(u.req_cy))) + "</td>"
-            + "<td class=\"c\">" + (adm ? cyRecToggleHtml(u.username, true, true) : (extOn ? cyRecToggleHtml(u.username, u.perms.canlikayit, cyDis) : "<span class=\"na\">—</span>")) + "</td>"  // [BAGIMLILIK] kayit GX eklentisiyle alinir -> eklenti izni kapaliyken Video Indirme/VideoX gibi gizli ("—"), p_cy_rec degeri korunur
+            + "<td class=\"c\">" + (adm ? cyRecToggleHtml(u.username, true, true) : (extOn ? cyRecToggleHtml(u.username, u.perms.canlikayit, cyDis) : "<span class=\"na\">—</span>")) + reqRozet(u.req_cy_rec) + "</td>"  // [BAGIMLILIK] kayit GX eklentisiyle alinir -> eklenti izni kapaliyken Video Indirme/VideoX gibi gizli ("—"), p_cy_rec degeri korunur
             + "<td class=\"c col-islem-start\">" + (adm ? "<span class=\"na\">—</span>" : ("<button class=\"gear\" data-gear=\"" + esc(u.username) + "\" data-locked=\"" + (kilitli?"1":"0") + "\" data-approved=\"" + (pending?"0":"1") + "\" title=\"İşlemler\" aria-label=\"İşlemler\">" + GEAR + "</button>")) + "</td>"
             + "</tr>";
         });
