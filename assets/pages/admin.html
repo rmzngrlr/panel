@@ -274,7 +274,7 @@
         </div>
       </div>
     </div>
-    <p class="sub">Kullanıcıların uygulama izinlerini ve hesap kilidini buradan yönetirsin. Video İndirme ve VideoX, Eklenti iznine bağlıdır; eklenti kapalıyken görünmez. Merkezî hesap deposu — izinler ilgili uygulamalarda geçerlidir.</p>
+    <p class="sub">Kullanıcıların uygulama izinlerini ve hesap kilidini buradan yönetirsin. Video İndirme, VideoX ve Canlı Yayın Kaydı, Eklenti iznine bağlıdır; eklenti kapalıyken görünmez. Merkezî hesap deposu — izinler ilgili uygulamalarda geçerlidir.</p>
     <div class="sec-head">
       <span class="hk-title"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="3"/><path d="M1.8 17a5.2 5.2 0 0 1 10.4 0"/><path d="M13 4.4a3 3 0 0 1 0 5.6"/><path d="M14.6 17a5.2 5.2 0 0 0-1.4-3.5"/></svg> Kullanıcılar</span>
       <!-- [SIRALAMA] Sira uygulandi -> dugme GIZLI (kod+modal+endpoint KALIR; gerekince style kaldir). -->
@@ -510,7 +510,7 @@
             + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : xvidHucre(u, kilitli || !gxOn)) + "</td>"
             + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"videox", u.perms.videox, permDis) : "<span class=\"na\">—</span>") + "</td>"
             + "<td class=\"c col-cy-start\">" + (adm ? cyToggleHtml(u.username, true, true) : (cyToggleHtml(u.username, u.perms.canliyayin, cyDis) + reqRozet(u.req_cy))) + "</td>"
-            + "<td class=\"c\">" + (adm ? cyRecToggleHtml(u.username, true, true) : cyRecToggleHtml(u.username, u.perms.canlikayit, cyDis)) + "</td>"
+            + "<td class=\"c\">" + (adm ? cyRecToggleHtml(u.username, true, true) : (extOn ? cyRecToggleHtml(u.username, u.perms.canlikayit, cyDis) : "<span class=\"na\">—</span>")) + "</td>"  // [BAGIMLILIK] kayit GX eklentisiyle alinir -> eklenti izni kapaliyken Video Indirme/VideoX gibi gizli ("—"), p_cy_rec degeri korunur
             + "<td class=\"c col-islem-start\">" + (adm ? "<span class=\"na\">—</span>" : ("<button class=\"gear\" data-gear=\"" + esc(u.username) + "\" data-locked=\"" + (kilitli?"1":"0") + "\" data-approved=\"" + (pending?"0":"1") + "\" title=\"İşlemler\" aria-label=\"İşlemler\">" + GEAR + "</button>")) + "</td>"
             + "</tr>";
         });
