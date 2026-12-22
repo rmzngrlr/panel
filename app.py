@@ -1306,6 +1306,14 @@ def ayarlar_page():
             "videox": bool(ud and ud["perms"]["videox"]),
         },
         "xvidOn": bool(ud and (ud["xvid_enabled"] or ud["is_admin"])),
+        # [ERISIM TALEBI] Bekleyen talepler (senkron ilk-render: Kilavuz butonu flash'siz dogru acilir). /api/auth/me
+        # 'req' ile ayni; admin -> bos. Admin IPTAL edince sonraki /me gate'inde false olur -> buton geri aktif.
+        "req": ({
+            "ext": bool(int(_row_val(row, "req_ext", 0) or 0)),
+            "download": bool(int(_row_val(row, "req_download", 0) or 0)),
+            "videox": bool(int(_row_val(row, "req_videox", 0) or 0)),
+            "xvid": bool(int(_row_val(row, "req_xvid", 0) or 0)),
+        } if (row and not (ud and ud["is_admin"])) else {}),
     }
     enjekte = ("<script>window.__gxUser=" + json.dumps(gxu, ensure_ascii=False)
                + ";window.__gxXvidLimit=" + json.dumps((ud or {}).get("xvid_dev_limit", _XVID_CIHAZ_LIMIT))
@@ -1463,6 +1471,20 @@ def api_auth_me():
         "perms": {"extension": bool(r["p_ext"]), "download": bool(r["p_dl"]),
                   "videox": bool(r["p_vx"]), "canliyayin": bool(_row_val(r, "p_cy", 0)) or bool(r["is_admin"]),
                   "goruntux": bool(_row_val(r, "p_gx", 1)) or bool(r["is_admin"])},
+        # [ERISIM TALEBI] Bekleyen talepler (req_ epoch>0 -> true). Kilavuz "Yoneticiden iste" butonu bunu okur:
+        # talep varken "iletildi", admin IPTAL/izin verince (req_ sifirlanir) -> buton tekrar aktif ("iste").
+        # Boylece kullanici iptali YALNIZ Kilavuz butonundan anlar (modallar anlik/yerel kalir). Admin -> hepsi False.
+        "req": ({"gx": False, "cy": False, "acct": False, "ext": False, "download": False,
+                 "videox": False, "cy_rec": False, "xvid": False} if r["is_admin"] else {
+                    "gx": bool(int(_row_val(r, "req_gx", 0) or 0)),
+                    "cy": bool(int(_row_val(r, "req_cy", 0) or 0)),
+                    "acct": bool(int(_row_val(r, "req_acct", 0) or 0)),
+                    "ext": bool(int(_row_val(r, "req_ext", 0) or 0)),
+                    "download": bool(int(_row_val(r, "req_download", 0) or 0)),
+                    "videox": bool(int(_row_val(r, "req_videox", 0) or 0)),
+                    "cy_rec": bool(int(_row_val(r, "req_cy_rec", 0) or 0)),
+                    "xvid": bool(int(_row_val(r, "req_xvid", 0) or 0)),
+                }),
         "sec_q": _row_val(r, "sec_q", "") or "",
         "has_sec": bool(_row_val(r, "sec_a_hash", "")),
         "xvid_enabled": bool(_row_val(r, "xvid_enabled", 0)) or bool(r["is_admin"]),
@@ -1799,6 +1821,29 @@ def api_admin_cy_rec():
     if target == GX_ADMIN_KULLANICI:
         return jsonify({"ok": False, "error": "Admin daima kaydedebilir."}), 400
     _auth_set_cy_rec(target, bool(d.get("enabled")))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/users/req-clear", methods=["POST"])
+def api_admin_req_clear():
+    # [ERISIM TALEBI IPTAL] Admin bekleyen bir talebi IZIN VERMEDEN iptal eder (req_ kolonunu sifirlar).
+    # Kullaniciya bildirim YOK; kullanici iptali yalniz Kilavuz "Yoneticiden iste" butonunun tekrar
+    # aktiflesmesinden (/api/auth/me req.* false) anlar. Yalniz gecerli req_ kolonlari kabul edilir.
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    d = request.get_json(silent=True) or {}
+    _, target = _auth_ad_gecerli(d.get("username"))
+    if not _auth_get_user(target):
+        return jsonify({"ok": False, "error": "Kullanıcı yok."}), 404
+    col = str(d.get("col") or "")
+    if col not in _REQ_KOLONLAR:
+        return jsonify({"ok": False, "error": "Geçersiz talep kolonu."}), 400
+    with _AUTH_LOCK:
+        _auth_clear_req(target, col)   # caller lock tutar varsayar -> burada tutuyoruz
+        try:
+            _auth_db().commit()
+        except Exception:
+            pass
     return jsonify({"ok": True})
 
 

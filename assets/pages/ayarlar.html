@@ -739,23 +739,35 @@
   // [KILAVUZ GATING] Kullanicinin izni OLMAYAN ozellik bolumunun ustune "erisimin yok -> yoneticiyle gorus"
   // notu + bolum govdesini soluk goster (icerik GIZLENMEZ, gorunur-bilgi kalir). __gxUser (veya /api/auth/me)
   // izinlerinden senkron. Per-ozellik: download/xvid/videox; eklenti temeli (1-3,5) tek genel not.
-  // [ERISIM TALEBI] Uyari notuna (yok iken) "Yoneticiden iste" butonu enjekte et (tek sefer). data-kv-not ->
-  // talep anahtari: extension->ext, digerleri ayni (download/xvid/videox). POST /api/auth/talep (same-origin).
-  function _kvTalepKur(not){
+  // [ERISIM TALEBI] Uyari notuna (yok iken) "Yoneticiden iste" butonu enjekte et (tek sefer) + DURUMU tazele.
+  // data-kv-not -> talep anahtari: extension->ext, digerleri ayni (download/xvid/videox). POST /api/auth/talep.
+  // reqs = /api/auth/me 'req' objesi: ilgili talep bekliyorsa buton "Talebiniz iletildi"; YONETICI IPTAL edince
+  // (req_ sifirlanir -> reqs[app] false) buton TEKRAR AKTIF olur -> kullanici iptali YALNIZ buradan anlar.
+  var _KV_ZIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+  function _kvTalepDurum(b, pending){
+    if(!b) return;
+    if(pending){ b.classList.add('iletildi'); b.disabled = true; b.textContent = 'Talebiniz iletildi \u2713'; }
+    else { b.classList.remove('iletildi'); b.disabled = false; b.innerHTML = _KV_ZIL + 'Yöneticiden iste'; }
+  }
+  function _kvTalepKur(not, reqs){
     try{
-      if(!not || not.querySelector('.kv-talep')) return;
+      if(!not) return;
       var kv = not.getAttribute('data-kv-not') || '';
       var app = (kv === 'extension') ? 'ext' : kv;
       if(!app) return;
-      var sp = not.querySelector('span') || not;
-      var wrap = document.createElement('div'); wrap.className = 'kv-talep-wrap';
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'kv-talep';
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Yöneticiden iste';
-      b.addEventListener('click', function(){ gxKilavuzTalep(app, b); });
-      wrap.appendChild(b); sp.appendChild(wrap);
+      var b = not.querySelector('.kv-talep');
+      if(!b){
+        var sp = not.querySelector('span') || not;
+        var wrap = document.createElement('div'); wrap.className = 'kv-talep-wrap';
+        b = document.createElement('button'); b.type = 'button'; b.className = 'kv-talep';
+        b.addEventListener('click', function(){ gxKilavuzTalep(app, b); });
+        wrap.appendChild(b); sp.appendChild(wrap);
+      }
+      _kvTalepDurum(b, !!(reqs && reqs[app]));   // sunucu talep durumunu yansit (iptal -> geri aktif)
     }catch(e){}
   }
   // [ERISIM TALEBI] durum ekranlarindaki _talepGonder ile ayni akis: ok -> "Talebiniz iletildi ✓" + .iletildi.
+  // (Sonraki /api/auth/me gate'inde reqs[app]=true oldugundan durum korunur; admin iptal edince geri doner.)
   function gxKilavuzTalep(app, btn){
     try{
       if(btn){ btn.disabled = true; }
@@ -777,10 +789,10 @@
         var b = bloklar[i];
         var yok = !have[b.getAttribute('data-kv-perm')];
         b.classList.toggle('kv-yok', yok);
-        var not = b.querySelector('.kv-not'); if(not){ not.hidden = !yok; if(yok) _kvTalepKur(not); }
+        var not = b.querySelector('.kv-not'); if(not){ not.hidden = !yok; if(yok) _kvTalepKur(not, src.req); }
       }
       var extYok = !have.extension;
-      var genel = document.querySelector('.kv-not[data-kv-not="extension"]'); if(genel){ genel.hidden = !extYok; if(extYok) _kvTalepKur(genel); }
+      var genel = document.querySelector('.kv-not[data-kv-not="extension"]'); if(genel){ genel.hidden = !extYok; if(extYok) _kvTalepKur(genel, src.req); }
       var dimler = document.querySelectorAll('.kv-dim[data-kv-dim="extension"]');
       for(var k=0;k<dimler.length;k++){ dimler[k].classList.toggle('kv-yok', extYok); }
       // [ANAHTAR KUTUSU] Kestirme izni YOKsa anahtar oluştur/kopyala/sil kutusu TAMAMEN gizli (admin=açık).

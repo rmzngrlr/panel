@@ -105,9 +105,12 @@
   .adm{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:var(--accent); color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
   .lk{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:var(--err); color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
   .pend{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:#c17e0a; color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }   /* [ONAY] yeni kayit, onay bekliyor (kilitten AYRI; amber) */
-  /* [ERISIM TALEBI] kullanici yoneticiden acma istedi: hesap-adi pili (AÇMA TALEBİ) + GX/CY toggle altinda kucuk 'talep' rozeti. Izin/kilit acilinca sunucu bayragi sifirlar -> rozet kaybolur. */
-  .talep{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700; background:#e0245e; color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
-  .req-rozet{ display:inline-block; margin-top:4px; font-size:9.5px; font-weight:700; letter-spacing:.02em; background:rgba(224,36,94,0.16); border:1px solid rgba(224,36,94,0.5); color:#ff5a7a; padding:1px 6px; border-radius:99px; line-height:1.55; cursor:help; }
+  /* [ERISIM TALEBI] kullanici yoneticiden acma istedi: hesap-adi pili (AÇMA TALEBİ) + GX/CY toggle altinda kucuk 'talep' rozeti. Izin/kilit acilinca sunucu bayragi sifirlar -> rozet kaybolur. TIKLA = talebi IPTAL et (kullaniciya bildirilmez; kullanici yalniz Kilavuz butonundan anlar). */
+  .talep{ display:inline-flex; align-items:center; gap:4px; margin-left:6px; font-size:10px; font-weight:700; background:#e0245e; color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; border:0; font-family:inherit; cursor:pointer; }
+  .talep:hover{ background:#c21d4e; }
+  .req-rozet{ display:inline-flex; align-items:center; gap:3px; margin-top:4px; font-size:9.5px; font-weight:700; letter-spacing:.02em; background:rgba(224,36,94,0.16); border:1px solid rgba(224,36,94,0.5); color:#ff5a7a; padding:1px 6px; border-radius:99px; line-height:1.55; font-family:inherit; cursor:pointer; }
+  .req-rozet:hover{ background:rgba(224,36,94,0.32); border-color:rgba(224,36,94,0.8); }
+  .req-rozet .rx, .talep .rx{ font-size:1.05em; line-height:1; opacity:.85; }
   .ev{ font-weight:600; font-variant-numeric:tabular-nums; }
   .evb{ display:inline-block; margin-left:5px; font-size:10px; font-weight:700; color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
   .evb.ok{ background:var(--ok); }
@@ -451,8 +454,10 @@
     return "<label class=\"sw\"><input type=\"checkbox\" data-gx=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
   }
   function tarihKisa(ts){ if(!ts){ return "-"; } try{ return new Date(ts*1000).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(/\s+/g,"\u00a0"); }catch(e){ return "-"; } }
-  // [ERISIM TALEBI] GX/CY toggle altinda kucuk "talep" rozeti (ts=epoch; 0/yok -> bos). Izin acilinca sunucu bayragi sifirlar.
-  function reqRozet(ts){ if(!ts){ return ""; } return "<div class=\"req-rozet\" title=\"Kullanıcı erişim istedi: " + esc(tarihKisa(ts)) + "\">talep</div>"; }
+  // [ERISIM TALEBI] GX/CY toggle altinda kucuk "talep" rozeti (ts=epoch; 0/yok -> bos). Izin acilinca sunucu
+  // bayragi sifirlar. TIKLA = talebi IPTAL et (izin VERMEDEN; data-reqclear/data-reqcol -> delege click).
+  function reqRozet(ts, user, col){ if(!ts){ return ""; }
+    return "<button type=\"button\" class=\"req-rozet\" data-reqclear=\"" + esc(user) + "\" data-reqcol=\"" + col + "\" title=\"Talebi iptal et (kullanıcıya bildirilmez) — istendi: " + esc(tarihKisa(ts)) + "\">talep<span class=\"rx\">×</span></button>"; }
   // [KESTIRME] ayri toggle (data-xvid -> /api/admin/users/xvid) + 'x/3 cihaz' rozeti
   function xvidToggleHtml(user, enabled, disabled){
     return "<label class=\"sw\"><input type=\"checkbox\" data-xvid=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
@@ -501,16 +506,16 @@
           var cyDis = adm || kilitli || pending;          // CY: admin daima acik; kilit/onay pasif
           var extOn = !!u.perms.extension;                // [BAGIMLILIK] indirme+videox eklentiye bagli
           html += "<tr" + (kilitli?" class=\"lkd\"":(pending?" class=\"pend-row\"":"")) + ">"
-            + "<td class=\"u\">" + esc(u.username) + (adm?"<span class=\"adm\">ADMIN</span>":"") + (kilitli?"<span class=\"lk\">KİLİTLİ</span>":"") + (pending?"<span class=\"pend\">ONAY BEKLİYOR</span>":"") + ((!adm && u.req_acct)?("<span class=\"talep\" title=\"Hesabın açılması/onayı istendi: " + esc(tarihKisa(u.req_acct)) + "\">AÇMA TALEBİ</span>"):"") + "</td>"
+            + "<td class=\"u\">" + esc(u.username) + (adm?"<span class=\"adm\">ADMIN</span>":"") + (kilitli?"<span class=\"lk\">KİLİTLİ</span>":"") + (pending?"<span class=\"pend\">ONAY BEKLİYOR</span>":"") + ((!adm && u.req_acct)?("<button type=\"button\" class=\"talep\" data-reqclear=\"" + esc(u.username) + "\" data-reqcol=\"req_acct\" title=\"Talebi iptal et (kullanıcıya bildirilmez) — istendi: " + esc(tarihKisa(u.req_acct)) + "\">AÇMA TALEBİ<span class=\"rx\">×</span></button>"):"") + "</td>"
             + "<td>" + sonGorulme(u.last_seen) + "</td>"
             + "<td class=\"c\">" + eklentiSurum(u, sonSurum) + "</td>"
-            + "<td class=\"c col-gx-start\">" + (adm ? gxToggleHtml(u.username, true, true) : (gxToggleHtml(u.username, gxOn, gxDis) + reqRozet(u.req_gx))) + "</td>"
-            + "<td class=\"c\">" + toggleHtml(u.username,"extension", u.perms.extension, permDis) + reqRozet(u.req_ext) + "</td>"
-            + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"download", u.perms.download, permDis) : "<span class=\"na\">—</span>") + reqRozet(u.req_download) + "</td>"
-            + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : xvidHucre(u, kilitli || !gxOn)) + reqRozet(u.req_xvid) + "</td>"
-            + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"videox", u.perms.videox, permDis) : "<span class=\"na\">—</span>") + reqRozet(u.req_videox) + "</td>"
-            + "<td class=\"c col-cy-start\">" + (adm ? cyToggleHtml(u.username, true, true) : (cyToggleHtml(u.username, u.perms.canliyayin, cyDis) + reqRozet(u.req_cy))) + "</td>"
-            + "<td class=\"c\">" + (adm ? cyRecToggleHtml(u.username, true, true) : (extOn ? cyRecToggleHtml(u.username, u.perms.canlikayit, cyDis) : "<span class=\"na\">—</span>")) + reqRozet(u.req_cy_rec) + "</td>"  // [BAGIMLILIK] kayit GX eklentisiyle alinir -> eklenti izni kapaliyken Video Indirme/VideoX gibi gizli ("—"), p_cy_rec degeri korunur
+            + "<td class=\"c col-gx-start\">" + (adm ? gxToggleHtml(u.username, true, true) : (gxToggleHtml(u.username, gxOn, gxDis) + reqRozet(u.req_gx, u.username, "req_gx"))) + "</td>"
+            + "<td class=\"c\">" + toggleHtml(u.username,"extension", u.perms.extension, permDis) + reqRozet(u.req_ext, u.username, "req_ext") + "</td>"
+            + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"download", u.perms.download, permDis) : "<span class=\"na\">—</span>") + reqRozet(u.req_download, u.username, "req_download") + "</td>"
+            + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : xvidHucre(u, kilitli || !gxOn)) + reqRozet(u.req_xvid, u.username, "req_xvid") + "</td>"
+            + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"videox", u.perms.videox, permDis) : "<span class=\"na\">—</span>") + reqRozet(u.req_videox, u.username, "req_videox") + "</td>"
+            + "<td class=\"c col-cy-start\">" + (adm ? cyToggleHtml(u.username, true, true) : (cyToggleHtml(u.username, u.perms.canliyayin, cyDis) + reqRozet(u.req_cy, u.username, "req_cy"))) + "</td>"
+            + "<td class=\"c\">" + (adm ? cyRecToggleHtml(u.username, true, true) : (extOn ? cyRecToggleHtml(u.username, u.perms.canlikayit, cyDis) : "<span class=\"na\">—</span>")) + reqRozet(u.req_cy_rec, u.username, "req_cy_rec") + "</td>"  // [BAGIMLILIK] kayit GX eklentisiyle alinir -> eklenti izni kapaliyken Video Indirme/VideoX gibi gizli ("—"), p_cy_rec degeri korunur
             + "<td class=\"c col-islem-start\">" + (adm ? "<span class=\"na\">—</span>" : ("<button class=\"gear\" data-gear=\"" + esc(u.username) + "\" data-locked=\"" + (kilitli?"1":"0") + "\" data-approved=\"" + (pending?"0":"1") + "\" title=\"İşlemler\" aria-label=\"İşlemler\">" + GEAR + "</button>")) + "</td>"
             + "</tr>";
         });
@@ -664,6 +669,23 @@
     if(t.dataset.xvid){ xvidAcKapat(t.dataset.xvid, t.checked); return; }  // [KESTIRME] ayri toggle
     if(t.dataset.u){ perm(t.dataset.u, t.dataset.k === "extension"); }
   });
+  // [ERISIM TALEBI IPTAL] talep rozeti / AÇMA TALEBİ pili (data-reqclear/data-reqcol) -> talebi iptal et.
+  // closest: tiklama ic <span class="rx"> uzerine de gelebilir. Kullaniciya bildirilmez (yalniz Kilavuz'dan anlar).
+  rows.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-reqclear]") : null;
+    if(!b){ return; }
+    ev.preventDefault();
+    reqIptal(b.getAttribute("data-reqclear"), b.getAttribute("data-reqcol"), b);
+  });
+  function reqIptal(user, col, btn){
+    if(!user || !col){ return; }
+    if(!confirm("Bu talebi iptal et? Kullanıcıya bildirilmez.")){ return; }
+    if(btn){ btn.disabled = true; }
+    fetch("/api/admin/users/req-clear",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, col:col})})
+      .then(function(r){ return r.json().catch(function(){ return {}; }); })
+      .then(function(j){ apBildir((j&&j.ok)?("Talep iptal edildi: "+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); if(j&&j.ok){ cek(); } else if(btn){ btn.disabled = false; } })
+      .catch(function(){ apBildir("Bağlantı hatası.","err"); if(btn){ btn.disabled = false; } });
+  }
   // [AYAR MENUSU] Kilit + Sil tek cark butonu altinda. Menu fixed konumlu, body'ye bagli.
   function gmenuKapat(){
     if(gmenu.hidden){ return; }
