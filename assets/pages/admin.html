@@ -88,12 +88,20 @@
   .sira-ta:focus{ outline:none; border-color:var(--accent); }
   .card{ background:linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary); border:1px solid var(--border); border-radius:16px; overflow-x:auto; }
   table{ width:100%; border-collapse:collapse; min-width:720px; }
-  /* [SABİT KOLON] Ana tablo sabit düzen: 'talep' rozeti gelince/gidince kolon GENİŞLEMESİN/DARALMASIN
-     (içerik kolon genişliğini belirlemez; colgroup yüzdeleri belirler). Rozet geniş ekranda toggle yanında,
-     dar ekranda altına sarar — her iki halde kolon genişliği SABİT. */
+  /* [SABİT DÜZEN FORMÜLÜ] 'talep' rozeti gelince/gidince tabloda ASLA yatay/dikey kayma (daralma/genişleme) olmaz.
+     3 KATMAN (her biri bağımsız garanti):
+     (1) table-layout:fixed + colgroup% → kolon genişliği İÇERİKTEN TAMAMEN bağımsız; tablo hep aynı genişlik.
+     (2) rozet AKIŞ-DIŞI (position:absolute) → hücrenin min-içerik genişliğine SIFIR katkı. table-layout:auto'ya
+         düşülse (ya da colgroup bozulsa) BİLE kolonu genişletemez — rozet pill'i toggle'dan geniş olsa dahi.
+     (3) izin hücrelerinde SABİT rezerve alt boşluk (padding-bottom) → rozet oraya oturur; satır yüksekliği rozet
+         OLSA DA OLMASA DA aynı. Böylece yatay (kolon/tablo) + dikey (satır) kayma matematiksel olarak imkânsız. */
   #tbl{ table-layout:fixed; }
   #tbl td, #tbl th{ overflow:hidden; }
-  #tbl td.c{ overflow:visible; }   /* toggle/rozet dışa taşabilsin (sarmada kırpılmasın) */
+  #tbl td.c{ overflow:visible; }
+  /* (2)+(3): rezerve SADECE izin hücrelerinde (sütun 4..10 = GörüntüX/Eklenti/İndirme/Kestirme/VideoX/CanlıYayın/Kayıt).
+     Dişli(İşlem, sütun 11) ve Sürüm(sütun 3) hücrelerine DOKUNMAZ → onlar şişmez. Satır doğal ~59px'ten yalnız
+     ~+3px (62px) olur ve rozet OLSA DA OLMASA DA aynı kalır → "buton kalkınca geri daralma" OLMAZ. */
+  #tbl tbody td:nth-child(n+4):nth-child(-n+10){ position:relative; padding-bottom:26px; }
   th,td{ padding:13px 14px; text-align:left; border-bottom:1px solid var(--border); font-size:13.5px; }
   th{ color:var(--text-secondary); font-weight:600; font-size:12.5px; text-transform:none; letter-spacing:.2px; }
   tr:last-child td{ border-bottom:0; }
@@ -114,7 +122,10 @@
   /* [ERISIM TALEBI] kullanici yoneticiden acma istedi: hesap-adi pili (AÇMA TALEBİ) + GX/CY toggle altinda kucuk 'talep' rozeti. Izin/kilit acilinca sunucu bayragi sifirlar -> rozet kaybolur. TIKLA = talebi IPTAL et (kullaniciya bildirilmez; kullanici yalniz Kilavuz butonundan anlar). */
   .talep{ display:inline-flex; align-items:center; gap:4px; margin-left:6px; font-size:10px; font-weight:700; background:#e0245e; color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; border:0; font-family:inherit; cursor:pointer; }
   .talep:hover{ background:#c21d4e; }
-  .req-rozet{ display:inline-flex; align-items:center; gap:3px; margin-top:4px; font-size:9.5px; font-weight:700; letter-spacing:.02em; background:rgba(224,36,94,0.16); border:1px solid rgba(224,36,94,0.5); color:#ff5a7a; padding:1px 6px; border-radius:99px; line-height:1.55; font-family:inherit; cursor:pointer; }
+  /* [AKIŞ-DIŞI ROZET] position:absolute → kolon genişliğine/satır yüksekliğine SIFIR katkı (katman 2). İzin
+     hücresinde DAİMA rezerve alt boşluk (yukarıdaki nth-child padding-bottom) olduğundan rozet gelse de gitse de
+     düzen AYNI → ne yatay ne dikey kayma; buton kalkınca geri daralma YOK. */
+  .req-rozet{ position:absolute; left:50%; bottom:5px; transform:translateX(-50%); display:flex; align-items:center; gap:3px; white-space:nowrap; font-size:9.5px; font-weight:700; letter-spacing:.02em; background:rgba(224,36,94,0.16); border:1px solid rgba(224,36,94,0.5); color:#ff5a7a; padding:1px 6px; border-radius:99px; line-height:1.55; font-family:inherit; cursor:pointer; }
   .req-rozet:hover{ background:rgba(224,36,94,0.32); border-color:rgba(224,36,94,0.8); }
   .req-rozet .rx, .talep .rx{ font-size:1.05em; line-height:1; opacity:.85; }
   .ev{ font-weight:600; font-variant-numeric:tabular-nums; }
