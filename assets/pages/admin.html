@@ -88,19 +88,12 @@
   .sira-ta:focus{ outline:none; border-color:var(--accent); }
   .card{ background:linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary); border:1px solid var(--border); border-radius:16px; overflow-x:auto; }
   table{ width:100%; border-collapse:collapse; min-width:720px; }
-  /* [SABİT DÜZEN FORMÜLÜ] 'talep' rozeti gelince/gidince tabloda ASLA yatay/dikey kayma (daralma/genişleme/uzama) olmaz.
-     3 KATMAN (her biri bağımsız; HİÇBİRİ satıra yükseklik EKLEMEZ → tablo gereksiz uzamaz):
-     (1) table-layout:fixed + colgroup% → kolon genişliği İÇERİKTEN TAMAMEN bağımsız; tablo hep aynı genişlik.
-     (2) rozet AKIŞ-DIŞI (position:absolute) → hücrenin genişliğine VE yüksekliğine SIFIR katkı. table-layout:auto'ya
-         düşülse BİLE kolonu genişletemez; satırı da uzatamaz (rozet gelse de gitse de satır yüksekliği AYNI).
-     (3) rozet, toggle'ın ALTINDAKİ MEVCUT boşluğa oturur (rezerve/padding YOK): rozetli satırlar zaten dişli(⚙)
-         butonundan ötürü ~57px'tir ve ortalı toggle'ın altında ~18px boş alan vardır → kompakt rozet (≤15px) oraya
-         sığar. Böylece ne geri daralma ne gereksiz uzama olur; tablo doğal (en kompakt) yüksekliğinde kalır. */
+  /* [SABİT KOLON] Talep varken hücrede toggle YERİNE 'talep' etiketi (pill) geçer. table-layout:fixed + colgroup%
+     → kolon genişliği İÇERİKTEN bağımsız; etiket toggle'dan geniş olsa da tablo/kolon genişlemez/daralmaz. Etiket
+     in-flow + toggle yüksekliğinde → satır da uzamaz. Ayrıntı/izin-ver için etikete hover → #reqpop popover. */
   #tbl{ table-layout:fixed; }
   #tbl td, #tbl th{ overflow:hidden; }
   #tbl td.c{ overflow:visible; }
-  /* (2): akış-dışı rozete konum bağlamı — SADECE izin hücreleri (sütun 4..10). padding/rezerve EKLEMEZ → satır uzamaz. */
-  #tbl tbody td:nth-child(n+4):nth-child(-n+10){ position:relative; }
   th,td{ padding:13px 14px; text-align:left; border-bottom:1px solid var(--border); font-size:13.5px; }
   th{ color:var(--text-secondary); font-weight:600; font-size:12.5px; text-transform:none; letter-spacing:.2px; }
   tr:last-child td{ border-bottom:0; }
@@ -121,12 +114,28 @@
   /* [ERISIM TALEBI] kullanici yoneticiden acma istedi: hesap-adi pili (AÇMA TALEBİ) + GX/CY toggle altinda kucuk 'talep' rozeti. Izin/kilit acilinca sunucu bayragi sifirlar -> rozet kaybolur. TIKLA = talebi IPTAL et (kullaniciya bildirilmez; kullanici yalniz Kilavuz butonundan anlar). */
   .talep{ display:inline-flex; align-items:center; gap:4px; margin-left:6px; font-size:10px; font-weight:700; background:#e0245e; color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; border:0; font-family:inherit; cursor:pointer; }
   .talep:hover{ background:#c21d4e; }
-  /* [AKIŞ-DIŞI ROZET] position:absolute → kolon genişliğine VE satır yüksekliğine SIFIR katkı (katman 2). KOMPAKT
-     (≤15px: 9.5px font + sıkı satır + ince dikey padding) → toggle'ın altındaki ~18px doğal boşluğa biner, satırı
-     UZATMAZ. Rozet gelse de gitse de düzen AYNI → ne yatay ne dikey kayma; ne geri daralma ne gereksiz uzama. */
-  .req-rozet{ position:absolute; left:50%; bottom:1px; transform:translateX(-50%); display:flex; align-items:center; gap:3px; white-space:nowrap; font-size:9.5px; line-height:1.3; font-weight:700; letter-spacing:.02em; background:rgba(224,36,94,0.16); border:1px solid rgba(224,36,94,0.5); color:#ff5a7a; padding:0 6px; border-radius:99px; font-family:inherit; cursor:pointer; }
-  .req-rozet:hover{ background:rgba(224,36,94,0.32); border-color:rgba(224,36,94,0.8); }
-  .req-rozet .rx, .talep .rx{ font-size:1.05em; line-height:1; opacity:.85; }
+  /* [TALEP ETİKETİ] Talep varken hücrede toggle YERİNE geçer (in-flow, toggle yüksekliğinde). Hover/tık → #reqpop. */
+  .req-etiket{ display:inline-flex; align-items:center; gap:4px; white-space:nowrap; font-size:10px; font-weight:700; letter-spacing:.02em; background:rgba(224,36,94,0.16); border:1px solid rgba(224,36,94,0.5); color:#ff5a7a; padding:3px 9px; border-radius:99px; font-family:inherit; cursor:help; transition:background .15s, border-color .15s; }
+  .req-etiket:hover{ background:rgba(224,36,94,0.30); border-color:rgba(224,36,94,0.85); }
+  .req-etiket.acct{ margin-left:6px; vertical-align:middle; }
+  .req-etiket .rc{ font-size:8px; opacity:.65; margin-left:-1px; }
+  body.light-theme .req-etiket{ background:rgba(224,36,94,0.10); color:#c21d4e; }
+  /* [TALEP POPOVER] etiket hover/tık → özellik açıklaması + izin-ver (toggle / onay butonu) + Reddet. body-seviyesi,
+     position:fixed → kartın overflow'undan kaçar; tema-duyarlı (gmenu ile aynı opak yüzey). */
+  #reqpop{ position:fixed; z-index:6050; width:272px; max-width:calc(100vw - 16px); background:linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary); border:1px solid var(--border); border-radius:14px; box-shadow:0 16px 44px rgba(0,0,0,0.5); padding:13px 14px 12px; }
+  #reqpop[hidden]{ display:none; }
+  .reqpop-ad{ font:800 12px 'Outfit',sans-serif; letter-spacing:.02em; color:var(--text-secondary); margin-bottom:5px; }
+  .reqpop-cumle{ font-size:12.5px; line-height:1.5; color:var(--text-secondary); }
+  .reqpop-cumle b{ color:var(--text-primary); font-weight:700; }
+  .reqpop-not{ margin-top:7px; font-size:11.5px; line-height:1.45; color:var(--text-secondary); opacity:.85; }
+  .reqpop-meta{ margin-top:8px; font-size:11px; color:var(--text-secondary); opacity:.7; }
+  .reqpop-ctrl{ display:flex; align-items:center; gap:10px; margin-top:12px; padding-top:11px; border-top:1px solid var(--border); }
+  .reqpop-izin{ display:inline-flex; align-items:center; gap:8px; margin-right:auto; font-weight:700; font-size:12px; color:var(--text-primary); }
+  .ret-ok{ margin-right:auto; display:inline-flex; align-items:center; gap:7px; background:var(--accent); color:#fff; border:0; border-radius:9px; padding:8px 13px; font:700 12px 'Outfit',sans-serif; cursor:pointer; }
+  .ret-ok:hover{ filter:brightness(1.08); }
+  .ret-red{ background:transparent; color:#ff5a7a; border:1px solid rgba(224,36,94,0.5); border-radius:9px; padding:8px 13px; font:700 12px 'Outfit',sans-serif; cursor:pointer; }
+  .ret-red:hover{ background:rgba(224,36,94,0.12); border-color:rgba(224,36,94,0.85); }
+  body.light-theme .ret-red{ color:#c21d4e; }
   .ev{ font-weight:600; font-variant-numeric:tabular-nums; }
   .evb{ display:inline-block; margin-left:5px; font-size:10px; font-weight:700; color:#fff; padding:1.5px 7px; border-radius:99px; vertical-align:middle; }
   .evb.ok{ background:var(--ok); }
@@ -350,6 +359,7 @@
     </div>
   </div>
   <div id="gmenu" class="gmenu" hidden></div>
+  <div id="reqpop" hidden></div>
   <div id="axov" class="axov" role="dialog" aria-modal="true">
     <div class="axbox">
       <div class="axhd" id="axhd"><span class="axico" id="axico"></span><h3 id="axttl">Onay</h3></div>
@@ -476,10 +486,18 @@
     return "<label class=\"sw\"><input type=\"checkbox\" data-gx=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
   }
   function tarihKisa(ts){ if(!ts){ return "-"; } try{ return new Date(ts*1000).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(/\s+/g,"\u00a0"); }catch(e){ return "-"; } }
-  // [ERISIM TALEBI] GX/CY toggle altinda kucuk "talep" rozeti (ts=epoch; 0/yok -> bos). Izin acilinca sunucu
-  // bayragi sifirlar. TIKLA = talebi IPTAL et (izin VERMEDEN; data-reqclear/data-reqcol -> delege click).
-  function reqRozet(ts, user, col){ if(!ts){ return ""; }
-    return "<button type=\"button\" class=\"req-rozet\" data-reqclear=\"" + esc(user) + "\" data-reqcol=\"" + col + "\" title=\"Talebi iptal et (kullanıcıya bildirilmez) — istendi: " + esc(tarihKisa(ts)) + "\">talep<span class=\"rx\">×</span></button>"; }
+  // [TALEP ETİKETİ] Talep varken (req_* epoch > 0) hücrede toggle YERİNE geçer; yoksa "" döner (toggle gösterilir).
+  // Hover/tık → #reqpop (özellik açıklaması + izin-ver + Reddet). Veri: kind + user + col + ts + mevcut dl/vx + pending/locked.
+  var RET_COL = { gx:"req_gx", ext:"req_ext", download:"req_download", xvid:"req_xvid", videox:"req_videox", cy:"req_cy", cyrec:"req_cy_rec", acct:"req_acct" };
+  function talepEtiket(kind, u){
+    var ts = u[RET_COL[kind]]; if(!ts){ return ""; }
+    var txt = (kind==="acct") ? "AÇMA TALEBİ" : "talep";
+    var pend = (u.approved===false && !u.is_admin) ? 1 : 0;
+    return "<button type=\"button\" class=\"req-etiket" + (kind==="acct"?" acct":"") + "\""
+      + " data-ret-kind=\"" + kind + "\" data-ret-user=\"" + esc(u.username) + "\" data-ret-col=\"" + RET_COL[kind] + "\""
+      + " data-ret-ts=\"" + ts + "\" data-ret-dl=\"" + ((u.perms&&u.perms.download)?1:0) + "\" data-ret-vx=\"" + ((u.perms&&u.perms.videox)?1:0) + "\""
+      + " data-ret-pending=\"" + pend + "\" data-ret-locked=\"" + (u.locked?1:0) + "\" aria-label=\"Talep ayrıntısı\">"
+      + txt + "<span class=\"rc\">&#9662;</span></button>"; }
   // [KESTIRME] ayri toggle (data-xvid -> /api/admin/users/xvid) + 'x/3 cihaz' rozeti
   function xvidToggleHtml(user, enabled, disabled){
     return "<label class=\"sw\"><input type=\"checkbox\" data-xvid=\"" + esc(user) + "\"" + (enabled?" checked":"") + (disabled?" disabled":"") + "><span class=\"sl\"></span></label>";
@@ -528,16 +546,16 @@
           var cyDis = adm || kilitli || pending;          // CY: admin daima acik; kilit/onay pasif
           var extOn = !!u.perms.extension;                // [BAGIMLILIK] indirme+videox eklentiye bagli
           html += "<tr" + (kilitli?" class=\"lkd\"":(pending?" class=\"pend-row\"":"")) + ">"
-            + "<td class=\"u\">" + esc(u.username) + (adm?"<span class=\"adm\">ADMIN</span>":"") + (kilitli?"<span class=\"lk\">KİLİTLİ</span>":"") + (pending?"<span class=\"pend\">ONAY BEKLİYOR</span>":"") + ((!adm && u.req_acct)?("<button type=\"button\" class=\"talep\" data-reqclear=\"" + esc(u.username) + "\" data-reqcol=\"req_acct\" title=\"Talebi iptal et (kullanıcıya bildirilmez) — istendi: " + esc(tarihKisa(u.req_acct)) + "\">AÇMA TALEBİ<span class=\"rx\">×</span></button>"):"") + "</td>"
+            + "<td class=\"u\">" + esc(u.username) + (adm?"<span class=\"adm\">ADMIN</span>":"") + (kilitli?"<span class=\"lk\">KİLİTLİ</span>":"") + (pending?"<span class=\"pend\">ONAY BEKLİYOR</span>":"") + talepEtiket("acct", u) + "</td>"
             + "<td>" + sonGorulme(u.last_seen) + "</td>"
             + "<td class=\"c\">" + eklentiSurum(u, sonSurum) + "</td>"
-            + "<td class=\"c col-gx-start\">" + (adm ? gxToggleHtml(u.username, true, true) : (gxToggleHtml(u.username, gxOn, gxDis) + reqRozet(u.req_gx, u.username, "req_gx"))) + "</td>"
-            + "<td class=\"c\">" + toggleHtml(u.username,"extension", u.perms.extension, permDis) + reqRozet(u.req_ext, u.username, "req_ext") + "</td>"
-            + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"download", u.perms.download, permDis) : "<span class=\"na\">—</span>") + reqRozet(u.req_download, u.username, "req_download") + "</td>"
-            + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : xvidHucre(u, kilitli || !gxOn)) + reqRozet(u.req_xvid, u.username, "req_xvid") + "</td>"
-            + "<td class=\"c\">" + (extOn ? toggleHtml(u.username,"videox", u.perms.videox, permDis) : "<span class=\"na\">—</span>") + reqRozet(u.req_videox, u.username, "req_videox") + "</td>"
-            + "<td class=\"c col-cy-start\">" + (adm ? cyToggleHtml(u.username, true, true) : (cyToggleHtml(u.username, u.perms.canliyayin, cyDis) + reqRozet(u.req_cy, u.username, "req_cy"))) + "</td>"
-            + "<td class=\"c\">" + (adm ? cyRecToggleHtml(u.username, true, true) : (extOn ? cyRecToggleHtml(u.username, u.perms.canlikayit, cyDis) : "<span class=\"na\">—</span>")) + reqRozet(u.req_cy_rec, u.username, "req_cy_rec") + "</td>"  // [BAGIMLILIK] kayit GX eklentisiyle alinir -> eklenti izni kapaliyken Video Indirme/VideoX gibi gizli ("—"), p_cy_rec degeri korunur
+            + "<td class=\"c col-gx-start\">" + (adm ? gxToggleHtml(u.username, true, true) : (talepEtiket("gx", u) || gxToggleHtml(u.username, gxOn, gxDis))) + "</td>"
+            + "<td class=\"c\">" + (talepEtiket("ext", u) || toggleHtml(u.username,"extension", u.perms.extension, permDis)) + "</td>"
+            + "<td class=\"c\">" + (talepEtiket("download", u) || (extOn ? toggleHtml(u.username,"download", u.perms.download, permDis) : "<span class=\"na\">—</span>")) + "</td>"
+            + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : (talepEtiket("xvid", u) || xvidHucre(u, kilitli || !gxOn))) + "</td>"
+            + "<td class=\"c\">" + (talepEtiket("videox", u) || (extOn ? toggleHtml(u.username,"videox", u.perms.videox, permDis) : "<span class=\"na\">—</span>")) + "</td>"
+            + "<td class=\"c col-cy-start\">" + (adm ? cyToggleHtml(u.username, true, true) : (talepEtiket("cy", u) || cyToggleHtml(u.username, u.perms.canliyayin, cyDis))) + "</td>"
+            + "<td class=\"c\">" + (adm ? cyRecToggleHtml(u.username, true, true) : (talepEtiket("cyrec", u) || (extOn ? cyRecToggleHtml(u.username, u.perms.canlikayit, cyDis) : "<span class=\"na\">—</span>"))) + "</td>"  // [BAGIMLILIK] kayit GX eklentisiyle alinir -> eklenti izni kapaliyken Video Indirme/VideoX gibi gizli ("—"), p_cy_rec degeri korunur
             + "<td class=\"c col-islem-start\">" + (adm ? "<span class=\"na\">—</span>" : ("<button class=\"gear\" data-gear=\"" + esc(u.username) + "\" data-locked=\"" + (kilitli?"1":"0") + "\" data-approved=\"" + (pending?"0":"1") + "\" title=\"İşlemler\" aria-label=\"İşlemler\">" + GEAR + "</button>")) + "</td>"
             + "</tr>";
         });
@@ -691,25 +709,112 @@
     if(t.dataset.xvid){ xvidAcKapat(t.dataset.xvid, t.checked); return; }  // [KESTIRME] ayri toggle
     if(t.dataset.u){ perm(t.dataset.u, t.dataset.k === "extension"); }
   });
-  // [ERISIM TALEBI IPTAL] talep rozeti / AÇMA TALEBİ pili (data-reqclear/data-reqcol) -> talebi iptal et.
-  // closest: tiklama ic <span class="rx"> uzerine de gelebilir. Kullaniciya bildirilmez (yalniz Kilavuz'dan anlar).
-  rows.addEventListener("click", function(ev){
-    var b = ev.target && ev.target.closest ? ev.target.closest("[data-reqclear]") : null;
-    if(!b){ return; }
-    ev.preventDefault();
-    reqIptal(b.getAttribute("data-reqclear"), b.getAttribute("data-reqcol"), b);
+  // ============ [TALEP POPOVER] Talep etiketine hover/tık → özellik açıklaması + izin-ver + Reddet. ============
+  // Her özelliğe özel açıklama (anladığını anlatır): ad=başlık, c=cümle ("Kullanıcı … talep etti."), n=ek not.
+  var RET_META = {
+    gx:       { ad:"GörüntüX",      c:"GörüntüX eklentisine ana erişim izni",                       n:"Kapalıyken alt izinler (İndirme/VideoX/Kestirme) pasif kalır." },
+    ext:      { ad:"Eklenti",       c:"tarayıcı eklentisini (yakalama/rapor) kullanma izni",        n:"Eklenti açık olmadan hiçbir eklenti özelliği çalışmaz." },
+    download: { ad:"Video İndirme", c:"X (Twitter) videolarını cihazına indirme izni",              n:"Eklenti açık olmalı." },
+    xvid:     { ad:"Kestirme",      c:"iPhone Kestirmesiyle video indirme izni",                     n:"Cihaz limitli; mobilde kişisel anahtarla çalışır." },
+    videox:   { ad:"VideoX",        c:"VideoX ile birden çok tweet’i tek videoda birleştirme izni", n:"Eklenti açık olmalı." },
+    cy:       { ad:"Canlı Yayın",   c:"Canlı Yayın uygulamasına erişim izni",                        n:"Yayın izleme erişimi." },
+    cyrec:    { ad:"Kayıt",         c:"Canlı Yayında kayıt alma izni",                               n:"İzlemeden bağımsız; kapalıyken kullanıcı kayıt düğmesini görmez." },
+    acct:     { ad:"Hesap Açma",    c:"hesabının açılmasını (panele erişim)",                        n:"Onaylarsan/kilidi açarsan kullanıcı panele girebilir." }
+  };
+  var reqpop = document.getElementById("reqpop");
+  var _retEt = null, _retPin = false, _retTmr = null;
+  function reqpopHtml(ds){
+    var m = RET_META[ds.retKind] || { ad:"Talep", c:"bu izni", n:"" };
+    var cumle = "<b>" + esc(ds.retUser) + "</b>, " + m.c + " talep etti.";
+    var ctrl;
+    if(ds.retKind==="acct"){
+      ctrl = "<button type=\"button\" class=\"ret-ok\" data-ret-grant=\"1\">" + (ds.retPending==="1"?"Hesabı onayla":"Kilidi aç") + "</button>";
+    } else {
+      ctrl = "<span class=\"reqpop-izin\"><label class=\"sw\"><input type=\"checkbox\" data-ret-grant=\"1\"><span class=\"sl\"></span></label>İzin ver</span>";
+    }
+    return "<div class=\"reqpop-ad\">" + esc(m.ad) + "</div>"
+      + "<div class=\"reqpop-cumle\">" + cumle + "</div>"
+      + (m.n ? "<div class=\"reqpop-not\">" + esc(m.n) + "</div>" : "")
+      + "<div class=\"reqpop-meta\">İstendi: " + esc(tarihKisa(+ds.retTs)) + "</div>"
+      + "<div class=\"reqpop-ctrl\">" + ctrl + "<button type=\"button\" class=\"ret-red\" data-ret-red=\"1\">Reddet</button></div>";
+  }
+  function reqpopAc(et, pin){
+    _retEt = et; if(pin){ _retPin = true; }
+    reqpop.innerHTML = reqpopHtml(et.dataset);
+    reqpop.hidden = false;
+    var r = et.getBoundingClientRect();
+    var pw = reqpop.offsetWidth || 272, ph = reqpop.offsetHeight || 150;
+    var left = Math.round(r.left + r.width/2 - pw/2);
+    if(left < 8){ left = 8; } if(left + pw > window.innerWidth - 8){ left = window.innerWidth - pw - 8; }
+    var top = Math.round(r.bottom + 8);
+    if(top + ph > window.innerHeight - 8){ top = Math.round(r.top - ph - 8); }
+    if(top < 8){ top = 8; }
+    reqpop.style.left = left + "px"; reqpop.style.top = top + "px";
+  }
+  function reqpopKapat(){ reqpop.hidden = true; _retEt = null; _retPin = false; }
+  function reqpopGecik(){ clearTimeout(_retTmr); _retTmr = setTimeout(function(){ if(!_retPin){ reqpopKapat(); } }, 170); }
+  rows.addEventListener("mouseover", function(ev){
+    var et = ev.target && ev.target.closest ? ev.target.closest(".req-etiket") : null;
+    if(!et){ return; }
+    clearTimeout(_retTmr);
+    if(_retEt !== et){ reqpopAc(et, false); }
   });
-  function reqIptal(user, col, btn){
-    if(!user || !col){ return; }
-    // [UI ONAY] native confirm() yerine panel-UI onay modali (axOnay).
-    axOnay({ title:"Talebi iptal et", message:user + " kullanıcısının bu talebi iptal edilsin mi?\nKullanıcıya bildirilmez.", okText:"Talebi iptal et", cancelText:"Vazgeç", danger:true, icon:IK_IPTAL_BUYUK }).then(function(ok){
-      if(!ok){ return; }
-      if(btn){ btn.disabled = true; }
-      fetch("/api/admin/users/req-clear",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:user, col:col})})
-        .then(function(r){ return r.json().catch(function(){ return {}; }); })
-        .then(function(j){ apBildir((j&&j.ok)?("Talep iptal edildi: "+user):((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); if(j&&j.ok){ cek(); } else if(btn){ btn.disabled = false; } })
-        .catch(function(){ apBildir("Bağlantı hatası.","err"); if(btn){ btn.disabled = false; } });
-    });
+  rows.addEventListener("mouseout", function(ev){
+    var et = ev.target && ev.target.closest ? ev.target.closest(".req-etiket") : null;
+    if(!et){ return; }
+    var to = ev.relatedTarget;
+    if(to && ((reqpop.contains && reqpop.contains(to)) || (to.closest && to.closest(".req-etiket")===et))){ return; }
+    reqpopGecik();
+  });
+  reqpop.addEventListener("mouseenter", function(){ clearTimeout(_retTmr); });
+  reqpop.addEventListener("mouseleave", function(){ reqpopGecik(); });
+  rows.addEventListener("click", function(ev){
+    var et = ev.target && ev.target.closest ? ev.target.closest(".req-etiket") : null;
+    if(!et){ return; }
+    ev.preventDefault(); ev.stopPropagation();
+    if(!reqpop.hidden && _retEt===et && _retPin){ reqpopKapat(); } else { reqpopAc(et, true); }
+  });
+  document.addEventListener("click", function(ev){
+    if(reqpop.hidden){ return; }
+    if(reqpop.contains(ev.target)){ return; }
+    if(ev.target.closest && ev.target.closest(".req-etiket")){ return; }
+    reqpopKapat();
+  });
+  reqpop.addEventListener("change", function(ev){
+    var t = ev.target;
+    if(t && t.matches && t.matches("input[data-ret-grant]") && t.checked){ retIzinVer(); }
+  });
+  reqpop.addEventListener("click", function(ev){
+    if(ev.target.closest && ev.target.closest("button[data-ret-grant]")){ retIzinVer(); return; }
+    if(ev.target.closest && ev.target.closest("[data-ret-red]")){ retReddet(); return; }
+  });
+  function _retPOST(url, body, okMsg){
+    fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }); })
+      .then(function(j){ apBildir((j&&j.ok)?okMsg:((j&&j.error)||"Hata"), (j&&j.ok)?"ok":"err"); if(j&&j.ok){ reqpopKapat(); cek(); } })
+      .catch(function(){ apBildir("Bağlantı hatası.","err"); });
+  }
+  function retIzinVer(){
+    if(!_retEt){ return; }
+    var ds = _retEt.dataset, kind = ds.retKind, user = ds.retUser;
+    if(kind==="gx"){ _retPOST("/api/admin/users/gx",{username:user,enabled:true},"GörüntüX açıldı: "+user); }
+    else if(kind==="cy"){ _retPOST("/api/admin/users/cy",{username:user,enabled:true},"Canlı Yayın açıldı: "+user); }
+    else if(kind==="cyrec"){ _retPOST("/api/admin/users/cy-rec",{username:user,enabled:true},"Kayıt izni açıldı: "+user); }
+    else if(kind==="xvid"){ _retPOST("/api/admin/users/xvid",{username:user,enabled:true},"Kestirme açıldı: "+user); }
+    else if(kind==="ext" || kind==="download" || kind==="videox"){
+      _retPOST("/api/admin/users/perms",{ username:user, extension:true,
+        download: (kind==="download") ? true : (ds.retDl==="1"),
+        videox:   (kind==="videox")  ? true : (ds.retVx==="1") }, "İzin verildi: "+user);
+    }
+    else if(kind==="acct"){
+      if(ds.retPending==="1"){ _retPOST("/api/admin/users/approve",{username:user,approved:true},"Onaylandı: "+user); }
+      else { _retPOST("/api/admin/users/lock",{username:user,locked:false},"Kilit açıldı: "+user); }
+    }
+  }
+  function retReddet(){
+    if(!_retEt){ return; }
+    var ds = _retEt.dataset;
+    _retPOST("/api/admin/users/req-clear",{username:ds.retUser, col:ds.retCol},"Talep reddedildi: "+ds.retUser);
   }
   // [AYAR MENUSU] Kilit + Sil tek cark butonu altinda. Menu fixed konumlu, body'ye bagli.
   function gmenuKapat(){
@@ -941,6 +1046,7 @@
   setInterval(function(){
     try {
       var gm = document.getElementById("gmenu"); if(gm && !gm.hidden){ return; }
+      var rp = document.getElementById("reqpop"); if(rp && !rp.hidden){ return; }  // [TALEP POPOVER] acikken re-render atla (etkilesim bozulmasin)
       if(document.querySelector(".axov.acik")){ return; }
       cek();
     } catch(e){}
