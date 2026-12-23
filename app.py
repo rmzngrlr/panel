@@ -395,7 +395,10 @@ def _kvkk_tam(row):
 
 
 def _auth_ad_gecerli(u):
-    u = (u or "").strip().lower()
+    # [CASE-DUYARLI] Kullanici adlari YALNIZ kucuk harf (a-z0-9_.-). Girdiyi kucuge CEVIRMEYIZ:
+    # buyuk harf iceren ad artik GECERSIZ sayilir (RGURLER, RG_IS -> ok=False). Boylece "rgurler"
+    # hesabina buyuk harfle girilemez. (Turkce 'İ' zaten regex'e takiliyordu.)
+    u = (u or "").strip()
     return bool(re.fullmatch(r"[a-z0-9_.-]{3,32}", u)), u
 
 
@@ -428,8 +431,13 @@ def _auth_user_dict(row):
 
 
 def _auth_get_user(username):
+    # [CASE-DUYARLI] MySQL varsayilan collation (..._ci) buyuk/kucuk harfi goz ardi eder; o yuzden
+    # SQL eslesmesine GUVENME, saklanan adi birebir karsilastir. (Adlar daima kucuk-harf saklanir.)
     with _AUTH_LOCK:
-        return _auth_db().execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+        r = _auth_db().execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+    if r is not None and r["username"] != username:
+        return None
+    return r
 
 
 def _auth_create_user(username, password, is_admin=False, perms=(0, 0, 0), approved=True, canliyayin=False):
@@ -1330,7 +1338,7 @@ def api_auth_register():
     ok, u = _auth_ad_gecerli(d.get("username"))
     pw = str(d.get("password") or "")
     if not ok:
-        return jsonify({"ok": False, "error": "Kullanıcı adı 3-32 karakter olmalı (harf, rakam, . _ -)."}), 400
+        return jsonify({"ok": False, "error": "Kullanıcı adı 3-32 karakter ve yalnız küçük harf olmalı (a-z, rakam, . _ -)."}), 400
     if len(pw) < 6:
         return jsonify({"ok": False, "error": "Parola en az 6 karakter olmalı."}), 400
     sec_q = str(d.get("sec_q") or "").strip()
@@ -1424,9 +1432,9 @@ def api_auth_talep():
 @app.route("/api/auth/login", methods=["POST"])
 def api_auth_login():
     d = request.get_json(silent=True) or {}
-    _, u = _auth_ad_gecerli(d.get("username"))
+    ok, u = _auth_ad_gecerli(d.get("username"))   # [CASE-DUYARLI] gecersiz ( or. buyuk harf) ad = giris reddi
     pw = str(d.get("password") or "")
-    if not _auth_verify(u, pw):
+    if not ok or not _auth_verify(u, pw):
         return jsonify({"ok": False, "error": "Kullanıcı adı veya parola hatalı."}), 401
     tok = _auth_new_session(u, request.headers.get("User-Agent", ""))
     _auth_touch(u)
@@ -1967,7 +1975,7 @@ def api_admin_create():
     ok, u = _auth_ad_gecerli(d.get("username"))
     pw = str(d.get("password") or "")
     if not ok:
-        return jsonify({"ok": False, "error": "Kullanıcı adı 3-32 karakter olmalı (harf, rakam, . _ -)."}), 400
+        return jsonify({"ok": False, "error": "Kullanıcı adı 3-32 karakter ve yalnız küçük harf olmalı (a-z, rakam, . _ -)."}), 400
     if len(pw) < 6:
         return jsonify({"ok": False, "error": "Parola en az 6 karakter olmalı."}), 400
     if u == GX_ADMIN_KULLANICI or _auth_get_user(u):

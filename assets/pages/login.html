@@ -257,7 +257,7 @@
       .then(function(r){ return r.json(); })
       .then(function(d){
         ruBusy = false;
-        if(d && d.valid === false){ msg.textContent = "Kullanıcı adı 3-32 karakter olmalı (harf, rakam, . _ -)."; msg.style.color = "#ff7a90"; ruOk = false; }
+        if(d && d.valid === false){ msg.textContent = "Kullanıcı adı 3-32 karakter ve yalnız küçük harf olmalı (a-z, rakam, . _ -)."; msg.style.color = "#ff7a90"; ruOk = false; }
         else if(d && (d.exists || d.reserved)){ msg.textContent = "Bu kullanıcı adı zaten alınmış."; msg.style.color = "#ff7a90"; ruOk = false; }
         else { msg.textContent = "Bu kullanıcı adı uygun."; msg.style.color = "#49d39e"; ruOk = true; }
       })
@@ -347,7 +347,7 @@
       .then(function(r){ return r.json(); })
       .then(function(d){
         s1busy = false; if(btnSpan){ btnSpan.textContent = eski; }
-        if(d && d.valid === false){ adim(1); hata("Kullanıcı adı 3-32 karakter olmalı (harf, rakam, . _ -)."); return; }
+        if(d && d.valid === false){ adim(1); hata("Kullanıcı adı 3-32 karakter ve yalnız küçük harf olmalı (a-z, rakam, . _ -)."); return; }
         if(mode === "login"){
           if(d && d.exists){ adim(2); }
           else { adim(1); hata("Bu kullanıcı adı bulunamadı. Hesabınız yoksa Kayıt Ol."); }
