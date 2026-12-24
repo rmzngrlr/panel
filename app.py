@@ -148,6 +148,7 @@ def _merkezi_sema_garanti(raw):
         "ADD COLUMN p_cy TINYINT(1) NOT NULL DEFAULT 0",
         "ADD COLUMN p_cy_rec TINYINT(1) NOT NULL DEFAULT 0",   # [CY KAYIT] Canli Yayin KAYIT izni (izlemeden BAGIMSIZ; default kapali, admin muaf)
         "ADD COLUMN p_gx TINYINT(1) NOT NULL DEFAULT 1",
+        "ADD COLUMN p_gx_linkrapor TINYINT(1) NOT NULL DEFAULT 0",   # [GX LINK RAPORU] profil taramasi sonuc ekraninda 'sadece linkler' raporu izni (default kapali, admin muaf)
         "ADD COLUMN locked TINYINT(1) NOT NULL DEFAULT 0",
         "ADD COLUMN approved TINYINT(1) NOT NULL DEFAULT 1",
         "ADD COLUMN ext_version VARCHAR(255) NULL",
@@ -282,7 +283,7 @@ def _auth_db_init():
         for _es_tanim in ("locked INTEGER DEFAULT 0", "ext_version TEXT", "ext_seen REAL",
                           "sec_q TEXT", "sec_a_hash TEXT", "xvid_key TEXT",
                           "xvid_enabled INTEGER DEFAULT 0", "approved INTEGER DEFAULT 1",
-                          "p_cy INTEGER DEFAULT 0", "p_cy_rec INTEGER DEFAULT 0", "p_gx INTEGER DEFAULT 1", "sira INTEGER",
+                          "p_cy INTEGER DEFAULT 0", "p_cy_rec INTEGER DEFAULT 0", "p_gx INTEGER DEFAULT 1", "p_gx_linkrapor INTEGER DEFAULT 0", "sira INTEGER",
                           "xvid_dev_limit INTEGER DEFAULT 1", "kvkk_onay INTEGER DEFAULT 0", "kvkk_kapsam TEXT",
                           "req_gx INTEGER DEFAULT 0", "req_cy INTEGER DEFAULT 0", "req_acct INTEGER DEFAULT 0",
                           "req_ext INTEGER DEFAULT 0", "req_download INTEGER DEFAULT 0", "req_videox INTEGER DEFAULT 0",
@@ -418,7 +419,8 @@ def _auth_user_dict(row):
         "perms": {"extension": bool(row["p_ext"]), "download": bool(row["p_dl"]),
                   "videox": bool(row["p_vx"]), "canliyayin": bool(_row_val(row, "p_cy", 0)),
                   "canlikayit": bool(_row_val(row, "p_cy_rec", 0)),
-                  "goruntux": bool(_row_val(row, "p_gx", 1))},
+                  "goruntux": bool(_row_val(row, "p_gx", 1)),
+                  "linkrapor": bool(_row_val(row, "p_gx_linkrapor", 0))},
         "locked": _row_locked(row),
         "approved": _row_approved(row),
         "ext_version": _row_val(row, "ext_version", ""),
@@ -636,6 +638,15 @@ def _auth_set_cy_rec(username, enabled):
         _auth_db().execute("UPDATE users SET p_cy_rec=? WHERE username=?", (1 if enabled else 0, username))
         if enabled:
             _auth_clear_req(username, "req_cy_rec")   # [ERISIM TALEBI] kayit izni verildi -> talebi temizle
+        _auth_db().commit()
+
+
+def _auth_set_gx_linkrapor(username, enabled):
+    # [GX LINK RAPORU] Profil taramasi sonuc ekranindaki 'sadece linkler' raporu izni (p_gx_linkrapor) —
+    # default kapali, admin daima muaf. Enforcement eklenti istemci tarafinda (buton izinsize gizli); panel
+    # yalniz izni tutar. cy_rec deseniyle ayni.
+    with _AUTH_LOCK:
+        _auth_db().execute("UPDATE users SET p_gx_linkrapor=? WHERE username=?", (1 if enabled else 0, username))
         _auth_db().commit()
 
 
@@ -1829,6 +1840,21 @@ def api_admin_cy_rec():
     if target == GX_ADMIN_KULLANICI:
         return jsonify({"ok": False, "error": "Admin daima kaydedebilir."}), 400
     _auth_set_cy_rec(target, bool(d.get("enabled")))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/users/gx-linkrapor", methods=["POST"])
+def api_admin_gx_linkrapor():
+    # [GX LINK RAPORU] Profil 'sadece linkler' raporu izni ac/kapat. Admin daima muaf.
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    d = request.get_json(silent=True) or {}
+    _, target = _auth_ad_gecerli(d.get("username"))
+    if not _auth_get_user(target):
+        return jsonify({"ok": False, "error": "Kullanıcı yok."}), 404
+    if target == GX_ADMIN_KULLANICI:
+        return jsonify({"ok": False, "error": "Admin daima kullanabilir."}), 400
+    _auth_set_gx_linkrapor(target, bool(d.get("enabled")))
     return jsonify({"ok": True})
 
 
