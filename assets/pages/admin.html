@@ -96,6 +96,14 @@
   #tbl td.c{ overflow:visible; }
   th,td{ padding:13px 14px; text-align:left; border-bottom:1px solid var(--border); font-size:13.5px; }
   th{ color:var(--text-secondary); font-weight:600; font-size:12.5px; text-transform:none; letter-spacing:.2px; }
+  /* [LINK RAPORU SÜTUNU] Varsayılan GİZLİ; Eklenti başlığındaki açılır-üçgen tüm sütunu aç/kapat. table-layout:fixed olduğundan col genişliğini de 0'la. */
+  #tbl.lr-gizli .lr-col{ display:none; }
+  #tbl.lr-gizli col.lr-col{ width:0; }
+  .lr-th{ display:inline-flex; align-items:center; gap:6px; }
+  .lr-tri{ display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; padding:0; border:none; background:transparent; border-radius:5px; cursor:pointer; flex:none; }
+  .lr-tri:hover{ background:var(--accent-glow); }
+  .lr-tri .t{ width:0; height:0; border-top:4px solid transparent; border-bottom:4px solid transparent; border-right:7px solid var(--text-secondary); transition:transform .18s ease, border-right-color .18s ease; }
+  .lr-tri[aria-expanded="true"] .t{ transform:rotate(-90deg); border-right-color:var(--accent); }
   tr:last-child td{ border-bottom:0; }
   td.c,th.c{ text-align:center; }
   .u{ font-weight:600; color:var(--text-primary); }
@@ -312,7 +320,7 @@
       <table id="tbl">
         <colgroup>
           <col style="width:15%"><col style="width:11%"><col style="width:9%">
-          <col style="width:7.5%"><col style="width:7.5%"><col style="width:9%"><col style="width:9%"><col style="width:7.5%">
+          <col style="width:7.5%"><col class="lr-col" style="width:7.5%"><col style="width:9%"><col style="width:9%"><col style="width:7.5%">
           <col style="width:8%"><col style="width:8.5%"><col style="width:5%">
         </colgroup>
         <thead>
@@ -323,7 +331,7 @@
             <th class="c col-islem-start" rowspan="2"></th>
           </tr>
           <tr>
-            <th class="c col-gx-start">GörüntüX</th><th class="c" title="Profil taraması sonuç ekranında 'sadece linkler' raporu izni · kapalıysa buton görünmez (şimdilik yalnız admin)">Link Raporu</th><th class="c">Eklenti</th><th class="c">Video İndirme</th><th class="c th-kslink" id="thKsLink" title="Kestirme erişimi sütunu · başlığa tıkla → iPhone Kestirme linkini düzenle">Kestirme</th><th class="c">VideoX</th>
+            <th class="c col-gx-start">GörüntüX</th><th class="c lr-col" title="Profil taraması sonuç ekranında 'sadece linkler' raporu izni · kapalıysa buton görünmez (şimdilik yalnız admin)">Link Raporu</th><th class="c"><span class="lr-th"><button type="button" class="lr-tri" id="lrTri" aria-expanded="false" aria-label="Link Raporu sütununu göster/gizle" title="Link Raporu sütununu göster/gizle"><span class="t"></span></button>Eklenti</span></th><th class="c">Video İndirme</th><th class="c th-kslink" id="thKsLink" title="Kestirme erişimi sütunu · başlığa tıkla → iPhone Kestirme linkini düzenle">Kestirme</th><th class="c">VideoX</th>
             <th class="c col-cy-start th-kslink" id="thHkLink" title="Canlı Yayın erişimi sütunu · başlığa tıkla → Hazır Kanalları yönet">Canlı Yayın</th><th class="c" title="Canlı Yayın KAYIT izni · kapalıysa kullanıcı ekran kaydı düğmesini görmez (izlemeden bağımsız)">Kayıt</th>
           </tr>
         </thead>
@@ -407,6 +415,16 @@
 <script>
 (function(){
   var rows = document.getElementById("rows");
+  // [LINK RAPORU SÜTUNU] Varsayılan GİZLİ; Eklenti başlığındaki üçgen tüm sütunu aç/kapat. localStorage'da hatırlanır
+  // (thead statik -> üçgen bir kez bağlanır; tbody ~2sn'de yeniden çizilse de #tbl.lr-gizli sınıfı KALIR -> yeni lr-col hücreleri de gizli).
+  (function(){
+    var tbl=document.getElementById("tbl"), tri=document.getElementById("lrTri");
+    if(!tbl||!tri) return;
+    var acik=false; try{ acik=(localStorage.getItem("lr_sutun")==="acik"); }catch(e){}
+    function uygula(){ tbl.classList.toggle("lr-gizli", !acik); tri.setAttribute("aria-expanded", acik?"true":"false"); }
+    uygula();
+    tri.addEventListener("click", function(){ acik=!acik; try{ localStorage.setItem("lr_sutun", acik?"acik":"gizli"); }catch(e){} uygula(); });
+  })();
   function apBildir(text, tip){
     var wrap = document.getElementById("apToastWrap");
     if(!wrap){ return; }
@@ -554,7 +572,7 @@
             + "<td>" + sonGorulme(u.last_seen) + "</td>"
             + "<td class=\"c\">" + eklentiSurum(u, sonSurum) + "</td>"
             + "<td class=\"c col-gx-start\">" + (adm ? gxToggleHtml(u.username, true, true) : (talepEtiket("gx", u) || gxToggleHtml(u.username, gxOn, gxDis))) + "</td>"
-            + "<td class=\"c\">" + (adm ? gxLinkRaporToggleHtml(u.username, true, true) : (extOn ? gxLinkRaporToggleHtml(u.username, u.perms.linkrapor, permDis) : "<span class=\"na\">—</span>")) + "</td>"  // [GX LINK RAPORU] Eklenti'nin SOLUNDA: profil 'sadece linkler' raporu izni (admin muaf; eklenti kapaliyken "—"; GX sub-perm gibi permDis)
+            + "<td class=\"c lr-col\">" + (adm ? gxLinkRaporToggleHtml(u.username, true, true) : (extOn ? gxLinkRaporToggleHtml(u.username, u.perms.linkrapor, permDis) : "<span class=\"na\">—</span>")) + "</td>"  // [GX LINK RAPORU] Eklenti'nin SOLUNDA, VARSAYILAN GİZLİ (lr-col; Eklenti başlığı üçgeniyle aç/kapa): profil 'sadece linkler' raporu izni (admin muaf; eklenti kapaliyken "—")
             + "<td class=\"c\">" + (talepEtiket("ext", u) || toggleHtml(u.username,"extension", u.perms.extension, permDis)) + "</td>"
             + "<td class=\"c\">" + (talepEtiket("download", u) || (extOn ? toggleHtml(u.username,"download", u.perms.download, permDis) : "<span class=\"na\">—</span>")) + "</td>"
             + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : (talepEtiket("xvid", u) || xvidHucre(u, kilitli || !gxOn))) + "</td>"
