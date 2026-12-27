@@ -323,7 +323,7 @@
             <th class="c col-islem-start" rowspan="2"></th>
           </tr>
           <tr>
-            <th class="c col-gx-start">GörüntüX</th><th class="c">Eklenti</th><th class="c">Video İndirme</th><th class="c th-kslink" id="thKsLink" title="Kestirme erişimi sütunu · başlığa tıkla → iPhone Kestirme linkini düzenle">Kestirme</th><th class="c">VideoX</th><th class="c" title="Profil taraması sonuç ekranında 'sadece linkler' raporu izni · kapalıysa buton görünmez (şimdilik yalnız admin)">Link Raporu</th>
+            <th class="c col-gx-start">GörüntüX</th><th class="c" title="Profil taraması sonuç ekranında 'sadece linkler' raporu izni · kapalıysa buton görünmez (şimdilik yalnız admin)">Link Raporu</th><th class="c">Eklenti</th><th class="c">Video İndirme</th><th class="c th-kslink" id="thKsLink" title="Kestirme erişimi sütunu · başlığa tıkla → iPhone Kestirme linkini düzenle">Kestirme</th><th class="c">VideoX</th>
             <th class="c col-cy-start th-kslink" id="thHkLink" title="Canlı Yayın erişimi sütunu · başlığa tıkla → Hazır Kanalları yönet">Canlı Yayın</th><th class="c" title="Canlı Yayın KAYIT izni · kapalıysa kullanıcı ekran kaydı düğmesini görmez (izlemeden bağımsız)">Kayıt</th>
           </tr>
         </thead>
@@ -554,11 +554,11 @@
             + "<td>" + sonGorulme(u.last_seen) + "</td>"
             + "<td class=\"c\">" + eklentiSurum(u, sonSurum) + "</td>"
             + "<td class=\"c col-gx-start\">" + (adm ? gxToggleHtml(u.username, true, true) : (talepEtiket("gx", u) || gxToggleHtml(u.username, gxOn, gxDis))) + "</td>"
+            + "<td class=\"c\">" + (adm ? gxLinkRaporToggleHtml(u.username, true, true) : (extOn ? gxLinkRaporToggleHtml(u.username, u.perms.linkrapor, permDis) : "<span class=\"na\">—</span>")) + "</td>"  // [GX LINK RAPORU] Eklenti'nin SOLUNDA: profil 'sadece linkler' raporu izni (admin muaf; eklenti kapaliyken "—"; GX sub-perm gibi permDis)
             + "<td class=\"c\">" + (talepEtiket("ext", u) || toggleHtml(u.username,"extension", u.perms.extension, permDis)) + "</td>"
             + "<td class=\"c\">" + (talepEtiket("download", u) || (extOn ? toggleHtml(u.username,"download", u.perms.download, permDis) : "<span class=\"na\">—</span>")) + "</td>"
             + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : (talepEtiket("xvid", u) || xvidHucre(u, kilitli || !gxOn))) + "</td>"
             + "<td class=\"c\">" + (talepEtiket("videox", u) || (extOn ? toggleHtml(u.username,"videox", u.perms.videox, permDis) : "<span class=\"na\">—</span>")) + "</td>"
-            + "<td class=\"c\">" + (adm ? gxLinkRaporToggleHtml(u.username, true, true) : (extOn ? gxLinkRaporToggleHtml(u.username, u.perms.linkrapor, permDis) : "<span class=\"na\">—</span>")) + "</td>"  // [GX LINK RAPORU] profil 'sadece linkler' raporu izni (admin muaf; eklenti kapaliyken "—"; GX sub-perm gibi permDis)
             + "<td class=\"c col-cy-start\">" + (adm ? cyToggleHtml(u.username, true, true) : (talepEtiket("cy", u) || cyToggleHtml(u.username, u.perms.canliyayin, cyDis))) + "</td>"
             + "<td class=\"c\">" + (adm ? cyRecToggleHtml(u.username, true, true) : (talepEtiket("cyrec", u) || (extOn ? cyRecToggleHtml(u.username, u.perms.canlikayit, cyDis) : "<span class=\"na\">—</span>"))) + "</td>"  // [BAGIMLILIK] kayit GX eklentisiyle alinir -> eklenti izni kapaliyken Video Indirme/VideoX gibi gizli ("—"), p_cy_rec degeri korunur
             + "<td class=\"c col-islem-start\">" + (adm ? "<span class=\"na\">—</span>" : ("<button class=\"gear\" data-gear=\"" + esc(u.username) + "\" data-locked=\"" + (kilitli?"1":"0") + "\" data-approved=\"" + (pending?"0":"1") + "\" title=\"İşlemler\" aria-label=\"İşlemler\">" + GEAR + "</button>")) + "</td>"
