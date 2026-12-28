@@ -96,14 +96,19 @@
   #tbl td.c{ overflow:visible; }
   th,td{ padding:13px 14px; text-align:left; border-bottom:1px solid var(--border); font-size:13.5px; }
   th{ color:var(--text-secondary); font-weight:600; font-size:12.5px; text-transform:none; letter-spacing:.2px; }
-  /* [LINK RAPORU SÜTUNU] Varsayılan GİZLİ; Eklenti başlığındaki açılır-üçgen tüm sütunu aç/kapat. table-layout:fixed olduğundan col genişliğini de 0'la. */
-  #tbl.lr-gizli .lr-col{ display:none; }
-  #tbl.lr-gizli col.lr-col{ width:0; }
-  .lr-th{ display:inline-flex; align-items:center; gap:6px; }
+  /* [LINK RAPORU TAKAS] Video İndirme sütunu, başlığındaki açılır-üçgenle Video İndirme <-> Link Raporu arası TAKAS olur
+     (varsayılan kapalı=Video İndirme). Sütun eklenip-çıkmadığından tablo KAYMAZ; #tbl.lr-acik ile anında takas (render'dan bağımsız). */
+  .vhead{ display:inline-flex; align-items:center; gap:6px; justify-content:center; }
   .lr-tri{ display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; padding:0; border:none; background:transparent; border-radius:5px; cursor:pointer; flex:none; }
   .lr-tri:hover{ background:var(--accent-glow); }
   .lr-tri .t{ width:0; height:0; border-top:4px solid transparent; border-bottom:4px solid transparent; border-right:7px solid var(--text-secondary); transition:transform .18s ease, border-right-color .18s ease; }
   .lr-tri[aria-expanded="true"] .t{ transform:rotate(-90deg); border-right-color:var(--accent); }
+  .lbl-lr{ display:none; color:var(--accent); }
+  #tbl.lr-acik .lbl-dl{ display:none; }
+  #tbl.lr-acik .lbl-lr{ display:inline; }
+  .cell-lr{ display:none; }
+  #tbl.lr-acik .cell-dl{ display:none; }
+  #tbl.lr-acik .cell-lr{ display:inline-block; }
   tr:last-child td{ border-bottom:0; }
   td.c,th.c{ text-align:center; }
   .u{ font-weight:600; color:var(--text-primary); }
@@ -319,23 +324,23 @@
     <div class="card">
       <table id="tbl">
         <colgroup>
-          <col style="width:15%"><col style="width:11%"><col style="width:9%">
-          <col style="width:7.5%"><col class="lr-col" style="width:7.5%"><col style="width:9%"><col style="width:9%"><col style="width:7.5%">
-          <col style="width:8%"><col style="width:8.5%"><col style="width:5%">
+          <col style="width:16%"><col style="width:12%"><col style="width:10%">
+          <col style="width:8%"><col style="width:9.5%"><col style="width:10%"><col style="width:8%">
+          <col style="width:8.5%"><col style="width:9%"><col style="width:6%">
         </colgroup>
         <thead>
           <tr>
             <th rowspan="2">Kullanıcı</th><th rowspan="2">Son görülme</th><th class="c" rowspan="2">Eklenti Sürümü</th>
-            <th class="c grp col-gx-start" colspan="6"><img class="grp-logo" src="/logos/goruntux.png" alt="">GörüntüX</th>
+            <th class="c grp col-gx-start" colspan="5"><img class="grp-logo" src="/logos/goruntux.png" alt="">GörüntüX</th>
             <th class="c grp col-cy-start" colspan="2"><img class="grp-logo" src="/logos/canliyayin.svg" alt="">Canlı Yayın</th>
             <th class="c col-islem-start" rowspan="2"></th>
           </tr>
           <tr>
-            <th class="c col-gx-start">GörüntüX</th><th class="c lr-col" title="Profil taraması sonuç ekranında 'sadece linkler' raporu izni · kapalıysa buton görünmez (şimdilik yalnız admin)">Link Raporu</th><th class="c"><span class="lr-th"><button type="button" class="lr-tri" id="lrTri" aria-expanded="false" aria-label="Link Raporu sütununu göster/gizle" title="Link Raporu sütununu göster/gizle"><span class="t"></span></button>Eklenti</span></th><th class="c">Video İndirme</th><th class="c th-kslink" id="thKsLink" title="Kestirme erişimi sütunu · başlığa tıkla → iPhone Kestirme linkini düzenle">Kestirme</th><th class="c">VideoX</th>
+            <th class="c col-gx-start">GörüntüX</th><th class="c">Eklenti</th><th class="c" title="Üçgen: Video İndirme ↔ Link Raporu (profil 'sadece linkler' raporu izni). Varsayılan Video İndirme."><span class="vhead"><button type="button" class="lr-tri" id="lrTri" aria-expanded="false" aria-label="Sütunu Video İndirme ile Link Raporu arasında değiştir" title="Video İndirme ↔ Link Raporu"><span class="t"></span></button><span class="lbl-dl">Video İndirme</span><span class="lbl-lr">Link Raporu</span></span></th><th class="c th-kslink" id="thKsLink" title="Kestirme erişimi sütunu · başlığa tıkla → iPhone Kestirme linkini düzenle">Kestirme</th><th class="c">VideoX</th>
             <th class="c col-cy-start th-kslink" id="thHkLink" title="Canlı Yayın erişimi sütunu · başlığa tıkla → Hazır Kanalları yönet">Canlı Yayın</th><th class="c" title="Canlı Yayın KAYIT izni · kapalıysa kullanıcı ekran kaydı düğmesini görmez (izlemeden bağımsız)">Kayıt</th>
           </tr>
         </thead>
-        <tbody id="rows"><tr><td colspan="12" class="empty">Yükleniyor...</td></tr></tbody>
+        <tbody id="rows"><tr><td colspan="11" class="empty">Yükleniyor...</td></tr></tbody>
       </table>
     </div>
     <!-- [HAZIR KANALLAR] Canli Yayin preset kanallari (panel -> CY API proxy). Tablo "Canlı Yayın" basligina TIK -> modal. -->
@@ -415,13 +420,14 @@
 <script>
 (function(){
   var rows = document.getElementById("rows");
-  // [LINK RAPORU SÜTUNU] Varsayılan GİZLİ; Eklenti başlığındaki üçgen tüm sütunu aç/kapat. localStorage'da hatırlanır
-  // (thead statik -> üçgen bir kez bağlanır; tbody ~2sn'de yeniden çizilse de #tbl.lr-gizli sınıfı KALIR -> yeni lr-col hücreleri de gizli).
+  // [LINK RAPORU TAKAS] Video İndirme sütunu başlığındaki üçgen, o slotu Video İndirme <-> Link Raporu arası takas eder.
+  // Varsayılan KAPALI (Video İndirme). localStorage'da hatırlanır. thead statik -> üçgen bir kez bağlanır; tbody ~2sn'de
+  // yeniden çizilse de #tbl.lr-acik sınıfı KALIR -> yeni hücrelerdeki cell-dl/cell-lr CSS ile doğru takas gösterilir.
   (function(){
     var tbl=document.getElementById("tbl"), tri=document.getElementById("lrTri");
     if(!tbl||!tri) return;
     var acik=false; try{ acik=(localStorage.getItem("lr_sutun")==="acik"); }catch(e){}
-    function uygula(){ tbl.classList.toggle("lr-gizli", !acik); tri.setAttribute("aria-expanded", acik?"true":"false"); }
+    function uygula(){ tbl.classList.toggle("lr-acik", acik); tri.setAttribute("aria-expanded", acik?"true":"false"); }
     uygula();
     tri.addEventListener("click", function(){ acik=!acik; try{ localStorage.setItem("lr_sutun", acik?"acik":"gizli"); }catch(e){} uygula(); });
   })();
@@ -555,7 +561,7 @@
         NOW = d.now || (Date.now()/1000);
         gxSurumKontrol(d.app_build);
         window.__sonUsers = (d.users || []);   // [SIRALAMA] modal prefill icin son liste (sunucu sirali)
-        if(!d.users || !d.users.length){ rows.innerHTML = "<tr><td colspan=\"12\" class=\"empty\">Henüz kullanıcı yok.</td></tr>"; return; }
+        if(!d.users || !d.users.length){ rows.innerHTML = "<tr><td colspan=\"11\" class=\"empty\">Henüz kullanıcı yok.</td></tr>"; return; }
         var sonSurum = d.ext_latest_version || "";
         var html = "";
         d.users.forEach(function(u){
@@ -572,9 +578,11 @@
             + "<td>" + sonGorulme(u.last_seen) + "</td>"
             + "<td class=\"c\">" + eklentiSurum(u, sonSurum) + "</td>"
             + "<td class=\"c col-gx-start\">" + (adm ? gxToggleHtml(u.username, true, true) : (talepEtiket("gx", u) || gxToggleHtml(u.username, gxOn, gxDis))) + "</td>"
-            + "<td class=\"c lr-col\">" + (adm ? gxLinkRaporToggleHtml(u.username, true, true) : (extOn ? gxLinkRaporToggleHtml(u.username, u.perms.linkrapor, permDis) : "<span class=\"na\">—</span>")) + "</td>"  // [GX LINK RAPORU] Eklenti'nin SOLUNDA, VARSAYILAN GİZLİ (lr-col; Eklenti başlığı üçgeniyle aç/kapa): profil 'sadece linkler' raporu izni (admin muaf; eklenti kapaliyken "—")
             + "<td class=\"c\">" + (talepEtiket("ext", u) || toggleHtml(u.username,"extension", u.perms.extension, permDis)) + "</td>"
-            + "<td class=\"c\">" + (talepEtiket("download", u) || (extOn ? toggleHtml(u.username,"download", u.perms.download, permDis) : "<span class=\"na\">—</span>")) + "</td>"
+            + "<td class=\"c\">"   // [LINK RAPORU TAKAS] Bu slot Video İndirme (varsayılan) <-> Link Raporu arası başlıktaki üçgenle takas olur (ayrı sütun YOK -> tablo kaymaz). İkisi de her render'da basılır; CSS #tbl.lr-acik ile biri gösterilir.
+                + "<span class=\"cell-dl\">" + (talepEtiket("download", u) || (extOn ? toggleHtml(u.username,"download", u.perms.download, permDis) : "<span class=\"na\">—</span>")) + "</span>"
+                + "<span class=\"cell-lr\">" + (adm ? gxLinkRaporToggleHtml(u.username, true, true) : (extOn ? gxLinkRaporToggleHtml(u.username, u.perms.linkrapor, permDis) : "<span class=\"na\">—</span>")) + "</span>"
+              + "</td>"
             + "<td class=\"c\">" + (adm ? xvidToggleHtml(u.username, true, true) : (talepEtiket("xvid", u) || xvidHucre(u, kilitli || !gxOn))) + "</td>"
             + "<td class=\"c\">" + (talepEtiket("videox", u) || (extOn ? toggleHtml(u.username,"videox", u.perms.videox, permDis) : "<span class=\"na\">—</span>")) + "</td>"
             + "<td class=\"c col-cy-start\">" + (adm ? cyToggleHtml(u.username, true, true) : (talepEtiket("cy", u) || cyToggleHtml(u.username, u.perms.canliyayin, cyDis))) + "</td>"
@@ -587,7 +595,7 @@
         if(html !== rows.__sonHtml){ rows.innerHTML = html; rows.__sonHtml = html; }
       })
       .catch(function(e){
-        rows.innerHTML = "<tr><td colspan=\"12\" class=\"empty\">" + (e.message==="yetkisiz"?"Bu sayfaya erişim yetkiniz yok.":"Liste alınamadı.") + "</td></tr>";
+        rows.innerHTML = "<tr><td colspan=\"11\" class=\"empty\">" + (e.message==="yetkisiz"?"Bu sayfaya erişim yetkiniz yok.":"Liste alınamadı.") + "</td></tr>";
         rows.__sonHtml = null;  // [FLICKER] hata sonrasi sonraki basarili poll DAIMA yeniden cizsin
       });
   }
