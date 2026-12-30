@@ -113,7 +113,10 @@
   #tbl.cyrc-acik .cyrc .sw-a{ display:none; } #tbl.cyrc-acik .cyrc .sw-b{ display:inline-block; }
   tr:last-child td{ border-bottom:0; }
   td.c,th.c{ text-align:center; }
-  .u{ font-weight:600; color:var(--text-primary); }
+  .u{ color:var(--text-primary); }
+  .uwrap{ display:inline-flex; align-items:center; vertical-align:middle; }
+  .uav{ display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; font-size:11px; text-transform:uppercase; margin-right:9px; flex:none; }
+  .un{ font-weight:700; font-size:14px; color:var(--text-primary); }
   .na{ color:var(--text-secondary); opacity:.5; }
   /* [PROGRAM GRUPLARI] GörüntüX vs Canlı Yayın ayri programlar: iki-seviyeli baslik + dikey ayrac + logo */
   .grp{ font-weight:800; font-size:12px; letter-spacing:.01em; text-transform:none; color:var(--text-secondary); padding-bottom:7px; white-space:nowrap; }
@@ -337,8 +340,8 @@
             <th class="c col-islem-start" rowspan="2"></th>
           </tr>
           <tr>
-            <th class="c gxvx col-gx-start" title="Bu sütunu GörüntüX ile VideoX arasında değiştirir. Varsayılan: GörüntüX."><span class="vhead"><span class="sw-a">GörüntüX</span><span class="sw-b">VideoX</span><button type="button" class="lr-tri" id="tri-gxvx" aria-expanded="false" aria-label="Sütunu GörüntüX ile VideoX arasında değiştir" title="GörüntüX ↔ VideoX"><span class="t"></span></button></span></th><th class="c ekrr" title="Bu sütunu Eklenti ile Link Raporu arasında değiştirir. Varsayılan: Eklenti. Link Raporu: profilden 'sadece linkler' raporu izni."><span class="vhead"><span class="sw-a">Eklenti</span><span class="sw-b">Link Raporu</span><button type="button" class="lr-tri" id="tri-ekrr" aria-expanded="false" aria-label="Sütunu Eklenti ile Link Raporu arasında değiştir" title="Eklenti ↔ Link Raporu"><span class="t"></span></button></span></th><th class="c vdks" title="Bu sütunu Video İndirme ile Kestirme arasında değiştirir. Varsayılan: Video İndirme."><span class="vhead"><span class="sw-a">Video İndirme</span><span class="sw-b th-kslink" id="thKsLink" title="iPhone Kestirme linkini düzenle (tıkla)">Kestirme</span><button type="button" class="lr-tri" id="tri-vdks" aria-expanded="false" aria-label="Sütunu Video İndirme ile Kestirme arasında değiştir" title="Video İndirme ↔ Kestirme"><span class="t"></span></button></span></th>
-            <th class="c cyrc col-cy-start" title="Bu sütunu Canlı Yayın ile Kayıt arasında değiştirir. Varsayılan: Canlı Yayın."><span class="vhead"><span class="sw-a th-kslink" id="thHkLink" title="Hazır Kanalları yönet (tıkla)">Canlı Yayın</span><span class="sw-b">Kayıt</span><button type="button" class="lr-tri" id="tri-cyrc" aria-expanded="false" aria-label="Sütunu Canlı Yayın ile Kayıt arasında değiştir" title="Canlı Yayın ↔ Kayıt"><span class="t"></span></button></span></th>
+            <th class="c gxvx col-gx-start" title="Sütun görünümünü GörüntüX ve VideoX arasında değiştirmek için ok simgesine tıklayın. Varsayılan: GörüntüX."><span class="vhead"><span class="sw-a">GörüntüX</span><span class="sw-b">VideoX</span><button type="button" class="lr-tri" id="tri-gxvx" aria-expanded="false" aria-label="Sütun görünümünü GörüntüX ve VideoX arasında değiştir" title="GörüntüX ↔ VideoX"><span class="t"></span></button></span></th><th class="c ekrr" title="Sütun görünümünü Eklenti ve Link Raporu arasında değiştirmek için ok simgesine tıklayın. Varsayılan: Eklenti. Link Raporu: profilden yalnızca linkleri rapora aktarma izni."><span class="vhead"><span class="sw-a">Eklenti</span><span class="sw-b">Link Raporu</span><button type="button" class="lr-tri" id="tri-ekrr" aria-expanded="false" aria-label="Sütun görünümünü Eklenti ve Link Raporu arasında değiştir" title="Eklenti ↔ Link Raporu"><span class="t"></span></button></span></th><th class="c vdks" title="Sütun görünümünü Video İndirme ve Kestirme arasında değiştirmek için ok simgesine tıklayın. Varsayılan: Video İndirme."><span class="vhead"><span class="sw-a">Video İndirme</span><span class="sw-b th-kslink" id="thKsLink" title="iPhone Kestirme linkini düzenle (tıkla)">Kestirme</span><button type="button" class="lr-tri" id="tri-vdks" aria-expanded="false" aria-label="Sütun görünümünü Video İndirme ve Kestirme arasında değiştir" title="Video İndirme ↔ Kestirme"><span class="t"></span></button></span></th>
+            <th class="c cyrc col-cy-start" title="Sütun görünümünü Canlı Yayın ve Kayıt arasında değiştirmek için ok simgesine tıklayın. Varsayılan: Canlı Yayın."><span class="vhead"><span class="sw-a th-kslink" id="thHkLink" title="Hazır Kanalları yönet (tıkla)">Canlı Yayın</span><span class="sw-b">Kayıt</span><button type="button" class="lr-tri" id="tri-cyrc" aria-expanded="false" aria-label="Sütun görünümünü Canlı Yayın ve Kayıt arasında değiştir" title="Canlı Yayın ↔ Kayıt"><span class="t"></span></button></span></th>
           </tr>
         </thead>
         <tbody id="rows"><tr><td colspan="8" class="empty">Yükleniyor...</td></tr></tbody>
@@ -579,7 +582,7 @@
           var cyDis = adm || kilitli || pending;          // CY: admin daima acik; kilit/onay pasif
           var extOn = !!u.perms.extension;                // [BAGIMLILIK] indirme+videox eklentiye bagli
           html += "<tr" + (kilitli?" class=\"lkd\"":(pending?" class=\"pend-row\"":"")) + ">"
-            + "<td class=\"u\">" + esc(u.username) + (adm?"<span class=\"adm\">ADMIN</span>":"") + (kilitli?"<span class=\"lk\">KİLİTLİ</span>":"") + (pending?"<span class=\"pend\">ONAY BEKLİYOR</span>":"") + talepEtiket("acct", u) + "</td>"
+            + "<td class=\"u\"><span class=\"uwrap\"><span class=\"uav\">" + esc((u.username||"").charAt(0).toUpperCase()) + "</span><span class=\"un\">" + esc(u.username) + "</span></span>" + (adm?"<span class=\"adm\">ADMIN</span>":"") + (kilitli?"<span class=\"lk\">KİLİTLİ</span>":"") + (pending?"<span class=\"pend\">ONAY BEKLİYOR</span>":"") + talepEtiket("acct", u) + "</td>"
             + "<td>" + sonGorulme(u.last_seen) + "</td>"
             + "<td class=\"c\">" + eklentiSurum(u, sonSurum) + "</td>"
             // [TAKAS SÜTUNLARI] GX/CY grubu 4 sütuna katlandı; her td iki izni basar (sw-a=varsayılan, sw-b=takas arkası), CSS #tbl.<key>-acik ile biri gösterilir.
