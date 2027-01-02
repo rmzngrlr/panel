@@ -208,6 +208,10 @@ def _merkezi_sema_garanti(raw):
         # tabloya ALTER YOK (prod-kesinti riski yok); yeni global ayarlar buraya eklenir.
         cur.execute("""CREATE TABLE IF NOT EXISTS app_config (
             k VARCHAR(191) PRIMARY KEY, v TEXT)""")
+        # [SURUM KANALI] app_meta = GX ile ORTAK global KV (surum_kanal + GX'in ext_latest_version'u burada).
+        # app_config panel-yerel; app_meta cross-app (GX okur). GX de CREATE eder (idempotent); panel-once boot icin burada da.
+        cur.execute("""CREATE TABLE IF NOT EXISTS app_meta (
+            k VARCHAR(64) PRIMARY KEY, v TEXT)""")
     raw.commit()
 
 
@@ -302,6 +306,8 @@ def _auth_db_init():
         # [GENEL AYAR] Merkezi app_config ile ayni (key/value global ayar).
         db.execute("""CREATE TABLE IF NOT EXISTS app_config(
             k TEXT PRIMARY KEY, v TEXT)""")
+        # [SURUM KANALI] app_meta = GX ile ortak global KV (dev SQLite'ta da olsun).
+        db.execute("CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT)")
         db.commit()
 
 
@@ -325,6 +331,30 @@ def _config_set(key, val):
         db = _auth_db()
         db.execute("DELETE FROM app_config WHERE k=?", (key,))
         db.execute("INSERT INTO app_config(k,v) VALUES(?,?)", (key, val))
+        db.commit()
+
+
+def _meta_get(key, default=""):
+    # [SURUM KANALI] app_meta = GX ile ORTAK global KV (app_config'tan AYRI tablo; GX surum_kanal'i buradan okur).
+    # best-effort: tablo/satir yok veya NULL -> default.
+    try:
+        with _AUTH_LOCK:
+            r = _auth_db().execute("SELECT v FROM app_meta WHERE k=?", (key,)).fetchone()
+        if r is None:
+            return default
+        v = _row_val(r, "v", None)
+        return default if v is None else v
+    except Exception as e:
+        print(f"[meta] okuma hatasi ({key}): {e}", flush=True)
+        return default
+
+
+def _meta_set(key, val):
+    # [SURUM KANALI] app_meta upsert (DELETE+INSERT, _AUTH_LOCK atomik). GX ayni tabloyu okur -> flip aninda GX'e yansir.
+    with _AUTH_LOCK:
+        db = _auth_db()
+        db.execute("DELETE FROM app_meta WHERE k=?", (key,))
+        db.execute("INSERT INTO app_meta(k,v) VALUES(?,?)", (key, val))
         db.commit()
 
 
@@ -1512,6 +1542,7 @@ def api_auth_me():
         "xvid_dev_count": _xvid_device_count(r["username"]),
         "xvid_dev_limit": _xvid_limit_from_row(r),
         "xvid_devices": _xvid_device_list(r["username"]),
+        "yeni_sistem": (str(_meta_get("surum_kanal", "admin")).strip().lower() == "genel") or bool(r["is_admin"]),   # [SURUM KANALI] iki-katmanli yayin: admin DAIMA; kanal 'genel' -> herkes (GX ile AYNI coz)
     })
     return jsonify(out)
 
@@ -1759,6 +1790,26 @@ def api_admin_xvid_shortcut():
         print(f"[config] xvid_shortcut_url kaydedilemedi: {e}", flush=True)
         return jsonify({"ok": False, "error": "Kaydedilemedi."}), 500
     return jsonify({"ok": True, "url": url})
+
+
+@app.route("/api/admin/surum-kanal", methods=["GET", "POST"])
+def api_admin_surum_kanal():
+    # [SURUM KANALI] Iki-katmanli yayin anahtari (app_meta.surum_kanal; GX+panel+CY /me'de coz). GET -> {ok, kanal}.
+    # POST {kanal:'admin'|'genel'}. 'admin' (varsayilan) = yeni ozellikler YALNIZ admin'de (deneme). 'genel' = herkese.
+    if not _admin_guard():
+        return jsonify({"ok": False}), 403
+    if request.method == "GET":
+        return jsonify({"ok": True, "kanal": (str(_meta_get("surum_kanal", "admin")).strip().lower() or "admin")})
+    d = request.get_json(silent=True) or {}
+    kanal = str(d.get("kanal", "")).strip().lower()
+    if kanal not in ("admin", "genel"):
+        return jsonify({"ok": False, "error": "kanal 'admin' veya 'genel' olmalı."}), 400
+    try:
+        _meta_set("surum_kanal", kanal)
+    except Exception as e:
+        print(f"[surum_kanal] kaydedilemedi: {e}", flush=True)
+        return jsonify({"ok": False, "error": "Kaydedilemedi."}), 500
+    return jsonify({"ok": True, "kanal": kanal})
 
 
 @app.route("/api/admin/presets", methods=["GET"])

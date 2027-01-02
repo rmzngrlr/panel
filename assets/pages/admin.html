@@ -321,6 +321,33 @@
       </div>
     </div>
     <p class="sub">Kullanıcıların uygulama izinlerini ve hesap kilidini buradan yönetirsin. Video İndirme, VideoX ve Canlı Yayın Kaydı, Eklenti iznine bağlıdır; eklenti kapalıyken görünmez. Merkezî hesap deposu — izinler ilgili uygulamalarda geçerlidir.</p>
+    <!-- [SURUM KANALI] Iki-katmanli yayin anahtari (app_meta.surum_kanal). admin=yalniz yonetici (deneme) / genel=herkes. -->
+    <style>
+      .surk-card{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:13px 18px;margin:0 0 18px;}
+      .surk-info{display:flex;flex-direction:column;gap:3px;min-width:0;}
+      .surk-title{font-weight:700;font-size:13.5px;color:var(--text-primary);display:flex;align-items:center;gap:7px;}
+      .surk-title svg{width:16px;height:16px;flex:none;color:var(--accent);}
+      .surk-desc{font-size:12px;line-height:1.5;color:var(--text-secondary);max-width:640px;}
+      .surk-ctrl{display:flex;align-items:center;gap:11px;flex:none;}
+      .surk-state{font-size:12px;font-weight:700;letter-spacing:.2px;white-space:nowrap;}
+      .surk-state.admin{color:var(--text-secondary);}
+      .surk-state.genel{color:#00ba7c;}
+      .surk-toggle{position:relative;width:46px;height:26px;border-radius:999px;border:none;background:#38444d;cursor:pointer;padding:0;transition:background .18s;flex:none;}
+      .surk-toggle.on{background:#00ba7c;}
+      .surk-knob{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .18s;box-shadow:0 1px 3px rgba(0,0,0,.35);}
+      .surk-toggle.on .surk-knob{left:23px;}
+      .surk-toggle:disabled{opacity:.55;cursor:default;}
+    </style>
+    <div class="surk-card" id="surkCard">
+      <div class="surk-info">
+        <span class="surk-title"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5l2.2 4.5 4.8.7-3.5 3.4.8 4.9L10 14.6 5.4 16l.8-4.9L2.7 7.7l4.8-.7z"/></svg>Yeni sistem · yayın kanalı</span>
+        <span class="surk-desc">Yeni özellikler (ör. tık/video teşhisi) açıkken yalnızca <b>yöneticide</b> görünür. “Herkese aç” ile <b>tüm kullanıcılara</b> yayılır. İstediğin an geri alabilirsin.</span>
+      </div>
+      <div class="surk-ctrl">
+        <span class="surk-state admin" id="surkState">Yalnızca yönetici</span>
+        <button type="button" class="surk-toggle" id="surkToggle" role="switch" aria-checked="false" aria-label="Yeni sistemi herkese aç"><span class="surk-knob"></span></button>
+      </div>
+    </div>
     <div class="sec-head">
       <span class="hk-title"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="3"/><path d="M1.8 17a5.2 5.2 0 0 1 10.4 0"/><path d="M13 4.4a3 3 0 0 1 0 5.6"/><path d="M14.6 17a5.2 5.2 0 0 0-1.4-3.5"/></svg> Kullanıcılar</span>
       <!-- [SIRALAMA] Sira uygulandi -> dugme GIZLI (kod+modal+endpoint KALIR; gerekince style kaldir). -->
@@ -1037,6 +1064,40 @@
   if(document.getElementById("ksNo")){ document.getElementById("ksNo").addEventListener("click", ksKapat); }
   if(_ksov){ _ksov.addEventListener("click", function(ev){ if(ev.target===_ksov){ ksKapat(); } }); }
   if(ksLink){ ksLink.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); ksKaydet((ksLink.value||"").trim()); } else if(e.key==="Escape"){ e.preventDefault(); ksKapat(); } }); }
+  // [SURUM KANALI] Iki-katmanli yayin: GET durum + toggle -> POST /api/admin/surum-kanal (app_meta.surum_kanal; GX+CY ayni anahtari okur).
+  (function(){
+    var tg = document.getElementById("surkToggle"), st = document.getElementById("surkState");
+    if(!tg || !st){ return; }
+    var kanal = "admin", mesgul = false;
+    function ciz(){
+      var genel = (kanal === "genel");
+      tg.classList.toggle("on", genel);
+      tg.setAttribute("aria-checked", genel ? "true" : "false");
+      st.textContent = genel ? "Herkese açık" : "Yalnızca yönetici";
+      st.className = "surk-state " + (genel ? "genel" : "admin");
+    }
+    function yukle(){
+      fetch("/api/admin/surum-kanal",{credentials:"same-origin"})
+        .then(function(r){ return r.json(); })
+        .then(function(d){ if(d && d.ok){ kanal = (d.kanal === "genel") ? "genel" : "admin"; ciz(); } })
+        .catch(function(){});
+    }
+    function yaz(yeni){
+      if(mesgul){ return; }
+      mesgul = true; tg.disabled = true;
+      fetch("/api/admin/surum-kanal",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({kanal:yeni})})
+        .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+        .then(function(x){
+          if(!x.ok || !x.j || !x.j.ok){ throw new Error((x.j&&x.j.error)||"Kaydedilemedi"); }
+          kanal = (x.j.kanal === "genel") ? "genel" : "admin"; ciz();
+          apBildir(kanal === "genel" ? "Yeni sistem HERKESE açıldı." : "Yeni sistem yalnızca yöneticide.", "ok");
+        })
+        .catch(function(e){ apBildir(e.message || "Kaydedilemedi", "err"); ciz(); })
+        .then(function(){ mesgul = false; tg.disabled = false; });
+    }
+    tg.addEventListener("click", function(){ yaz(kanal === "genel" ? "admin" : "genel"); });
+    yukle();
+  })();
   var hkTur = document.getElementById("hkTur"), hkLinkLbl = document.getElementById("hkLinkLbl"), hkHlsHint = document.getElementById("hkHlsHint"), hkLink = document.getElementById("hkLink");
   if(hkTur){ hkTur.addEventListener("change", function(){
     var yt = hkTur.value === "youtube";
